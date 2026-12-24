@@ -52,7 +52,7 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
       🔥 연속으로 수익 내면 배율이 올라가요<br>
       📰 뉴스가 뜨면 곧 크게 움직여요. 가끔은 가짜예요!<br>
       💸 살 때마다 수수료가 있어요</p>
-      <input id="name" maxlength="10" placeholder="이름을 입력하세요" autocomplete="off">
+      <input id="name" maxlength="10" placeholder="별명 (랭킹에 공개돼요)" autocomplete="off">
       <button id="start">장 시작!</button>
       <table id="rank"></table>
       <p style="font-size:12px;color:#778">가짜 차트로 하는 게임이며 실제 투자와는 관련 없어요.</p>
@@ -72,22 +72,33 @@ const NEWS=[["🚀 대형 수주 소식!",1],["💊 신제품 대박 조짐!",1]
 let price,hist,cash,pos,streak,left,running=false,trend,trendT,ev,nextEv,acc,last,trades,wins,pops,peak;
 let best=0;try{best=+localStorage.getItem('chartsurf-best')||0}catch(e){}
 const won=v=>Math.round(v).toLocaleString('ko-KR')+'원';
-let ranks=[];try{const v=JSON.parse(localStorage.getItem('chartsurf-ranks'));if(Array.isArray(v))ranks=v}catch(e){}
+const DB='https://kimminho21-default-rtdb.firebaseio.com/scores.json';
 try{$('name').value=localStorage.getItem('chartsurf-name')||''}catch(e){}
-function showRanks(me){
-  const t=$('rank');t.textContent='';
-  if(!ranks.length)return;
-  const cap=t.createCaption();cap.textContent='🏆 이 기기 랭킹 TOP 10';
-  ranks.forEach((r,i)=>{
-    const tr=t.insertRow();if(r===me)tr.className='me';
-    for(const v of [['🥇','🥈','🥉'][i]||i+1,r.name,won(r.score)])tr.insertCell().textContent=v;
-  });
+function rankNote(text){const t=$('rank');t.textContent='';t.createCaption().textContent=text}
+let rankSeq=0;
+async function showRanks(me){
+  const seq=++rankSeq;rankNote('🏆 랭킹 불러오는 중...');
+  try{
+    const res=await fetch(DB+'?orderBy=%22score%22&limitToLast=100',{cache:'no-store'});
+    if(!res.ok)throw new Error(res.status);
+    const seen=new Set(),top=Object.values(await res.json()||{})
+      .sort((a,b)=>b.score-a.score)
+      .filter(r=>!seen.has(r.name)&&seen.add(r.name)).slice(0,10);
+    if(seq!==rankSeq)return;
+    rankNote(top.length?'🏆 전체 랭킹 TOP 10':'🏆 첫 번째 기록의 주인공이 되어보세요!');
+    top.forEach((r,i)=>{
+      const tr=$('rank').insertRow();if(me&&r.name===me)tr.className='me';
+      for(const v of [['🥇','🥈','🥉'][i]||i+1,r.name,won(r.score)])tr.insertCell().textContent=v;
+    });
+  }catch(e){if(seq===rankSeq)rankNote('랭킹을 불러오지 못했어요 😢')}
 }
-function addRank(score){
-  const me={name:player,score:Math.round(score)};
-  ranks.push(me);ranks.sort((a,b)=>b.score-a.score);ranks=ranks.slice(0,10);
-  try{localStorage.setItem('chartsurf-ranks',JSON.stringify(ranks))}catch(e){}
-  showRanks(me);
+async function addRank(score){
+  const name=player;rankSeq++;rankNote('🏆 기록 올리는 중...');
+  let ok=false;
+  try{ok=(await fetch(DB,{method:'POST',body:JSON.stringify({name,score:Math.round(score)})})).ok}catch(e){}
+  if(running)return;
+  await showRanks(name);
+  if(!ok)$('rank').createCaption().textContent='이번 기록은 올리지 못했어요 😢';
 }
 let player='';
 const showBest=()=>$('best').textContent=best?won(best):'-';
