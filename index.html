@@ -22,11 +22,16 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
 .hold small{display:block;font-size:12px;font-weight:500;opacity:.8}
 #long{background:#e5383b}#short{background:#2f6fed}
 .hold.on{transform:scale(.96);filter:brightness(1.3)}
-#screen{position:absolute;inset:0;background:rgba(10,12,28,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:12px;overflow:auto;z-index:2}
+#screen{position:absolute;inset:0;background:rgba(10,12,28,.94);display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:20px;gap:12px;overflow:auto;z-index:2}
 #screen h1{font-size:34px}
 #screen p{line-height:1.7;color:#ccd;font-size:15px}
 #start{background:#f5b301;color:#201600;font-size:20px;padding:14px 40px}
 .hide{display:none!important}
+#name{font:inherit;font-size:18px;text-align:center;width:220px;padding:10px;border-radius:12px;border:2px solid #445;background:#191e36;color:#fff;user-select:text;-webkit-user-select:text}
+#rank{width:100%;max-width:300px;font-size:14px;border-collapse:collapse}
+#rank td{padding:4px 6px;border-bottom:1px solid #2a3050;text-align:left}
+#rank td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#rank tr.me{color:#f5b301;font-weight:800}
 </style>
 </head>
 <body>
@@ -47,7 +52,9 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
       🔥 연속으로 수익 내면 배율이 올라가요<br>
       📰 뉴스가 뜨면 곧 크게 움직여요. 가끔은 가짜예요!<br>
       💸 살 때마다 수수료가 있어요</p>
+      <input id="name" maxlength="10" placeholder="이름을 입력하세요" autocomplete="off">
       <button id="start">장 시작!</button>
+      <table id="rank"></table>
       <p style="font-size:12px;color:#778">가짜 차트로 하는 게임이며 실제 투자와는 관련 없어요.</p>
     </div>
   </div>
@@ -65,6 +72,24 @@ const NEWS=[["🚀 대형 수주 소식!",1],["💊 신제품 대박 조짐!",1]
 let price,hist,cash,pos,streak,left,running=false,trend,trendT,ev,nextEv,acc,last,trades,wins,pops,peak;
 let best=0;try{best=+localStorage.getItem('chartsurf-best')||0}catch(e){}
 const won=v=>Math.round(v).toLocaleString('ko-KR')+'원';
+let ranks=[];try{const v=JSON.parse(localStorage.getItem('chartsurf-ranks'));if(Array.isArray(v))ranks=v}catch(e){}
+try{$('name').value=localStorage.getItem('chartsurf-name')||''}catch(e){}
+function showRanks(me){
+  const t=$('rank');t.textContent='';
+  if(!ranks.length)return;
+  const cap=t.createCaption();cap.textContent='🏆 이 기기 랭킹 TOP 10';
+  ranks.forEach((r,i)=>{
+    const tr=t.insertRow();if(r===me)tr.className='me';
+    for(const v of [['🥇','🥈','🥉'][i]||i+1,r.name,won(r.score)])tr.insertCell().textContent=v;
+  });
+}
+function addRank(score){
+  const me={name:player,score:Math.round(score)};
+  ranks.push(me);ranks.sort((a,b)=>b.score-a.score);ranks=ranks.slice(0,10);
+  try{localStorage.setItem('chartsurf-ranks',JSON.stringify(ranks))}catch(e){}
+  showRanks(me);
+}
+let player='';
 const showBest=()=>$('best').textContent=best?won(best):'-';
 const lev=()=>LEV[Math.min(streak,LEV.length-1)];
 const pnl=()=>pos?pos.amt*((price/pos.entry-1)*pos.dir*pos.lev-FEE):0;
@@ -109,7 +134,7 @@ function end(reason){
   const title=cash<START*.5?'🐣 주린이':cash<START?'🐜 개미':cash<START*1.5?'🐜💪 똑똑한 개미':cash<START*3?'🦸 슈퍼 개미':'👑 여의도의 전설';
   const record=cash>best;
   if(record){best=cash;try{localStorage.setItem('chartsurf-best',Math.round(cash))}catch(e){}}
-  showBest();
+  showBest();addRank(cash);
   $('msg').innerHTML=`${reason}<br><br><span style="font-size:30px;font-weight:800">${title}</span><br><b style="font-size:24px">${won(cash)}</b><br><span style="color:${r>=0?'#ff6b6b':'#6ea0ff'}">수익률 ${r>=0?'+':''}${r.toFixed(1)}%</span><br>매매 ${trades}번 · 승리 ${wins}번${record?'<br>🎉 최고 기록 경신!':''}`;
   $('start').textContent='한 판 더!';
   $('start').disabled=true;setTimeout(()=>$('start').disabled=false,700);
@@ -183,12 +208,15 @@ for(const [id,dir] of [['long',1],['short',-1]]){
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
 const KEY={ArrowLeft:1,ArrowRight:-1};
-addEventListener('keydown',e=>{if(KEY[e.key]){e.preventDefault();if(!e.repeat)press(KEY[e.key])}});
+addEventListener('keydown',e=>{if(running&&KEY[e.key]){e.preventDefault();if(!e.repeat)press(KEY[e.key])}});
 addEventListener('keyup',e=>{if(KEY[e.key])lift(KEY[e.key])});
 addEventListener('blur',()=>{for(const d of [...held])lift(d)});
-$('start').onclick=()=>{reset();running=true;$('screen').classList.add('hide');$('news').textContent='🔔 장이 열렸습니다!';$('start').blur()};
+$('start').onclick=()=>{
+  player=$('name').value.trim()||'익명';
+  try{localStorage.setItem('chartsurf-name',$('name').value.trim())}catch(e){}
+  $('name').blur();reset();running=true;$('screen').classList.add('hide');$('news').textContent='🔔 장이 열렸습니다!';$('start').blur()};
 addEventListener('resize',size);
-reset();showBest();size();requestAnimationFrame(frame);
+reset();showBest();showRanks();size();requestAnimationFrame(frame);
 </script>
 </body>
 </html>
