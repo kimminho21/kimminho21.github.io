@@ -49,19 +49,18 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
   <nav id="tabs"><button id="tabGame" class="sel">🎮 게임</button><button id="tabRank">🏆 랭킹</button></nav>
   <div id="top">
     <div><div style="font-size:13px;color:#9aa">내 자산 (게임 머니)</div><div id="money">1,000,000원</div></div>
-    <div id="info"><div id="time">45초</div>최고 <span id="best">-</span></div>
+    <div id="info"><div id="time">38초</div>최고 <span id="best">-</span></div>
   </div>
   <div id="news">📅 장 시작 전</div>
   <div id="wrap">
     <canvas id="c"></canvas>
     <div id="screen">
       <h1>🏄 차트 타기</h1>
-      <p id="msg">2021년 이후 <b>실제 국내 주가</b>로 90거래일을 매매해요.<br>
+      <p id="msg">2021년 이후 <b>실제 국내 주가</b>로 약 1년(245거래일)을 매매해요.<br>
       어떤 테마인지는 끝나면 공개돼요.<br><br>
       <b style="color:#ff6b6b">오를 것 같으면 빨간 버튼</b>을 꾹,<br>
       <b style="color:#6ea0ff">내릴 것 같으면 파란 버튼</b>을 꾹.<br>
       손을 떼면 청산돼요. (PC: ← → 방향키)<br><br>
-      🕯️ 캔들 1개 = 하루 · <span style="color:#f5b301">노란 선 5일선</span> · <span style="color:#c58bff">보라 선 20일선</span><br>
       🔥 연속으로 수익 내면 배율이 올라가요<br>
       💸 살 때마다 수수료가 있어요</p>
       <input id="name" maxlength="10" placeholder="별명 (랭킹에 공개돼요)" autocomplete="off">
@@ -84,9 +83,9 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
 <script>
 const $=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d');
-const START=1e6,BARS=90,HIST=60,BAR=0.5,DUR=BARS*BAR,FEE=0.002,LEV=[2,2,3,3,4];
+const START=1e6,BARS=245,HIST=90,DUR=37.5,BAR=DUR/BARS,FEE=0.002,LEV=[2,2,3,3,4];
 let price,chart,view,from,idx,cash,pos,streak,left,running=false,acc,last,trades,wins,pops;
-let best=0;try{best=+localStorage.getItem('chartsurf-best-real')||0}catch(e){}
+let best=0;try{best=+localStorage.getItem('chartsurf-best-year')||0}catch(e){}
 const won=v=>Math.round(v).toLocaleString('ko-KR')+'원';
 const DB='https://kimminho21-default-rtdb.firebaseio.com/scores.json';
 try{$('name').value=localStorage.getItem('chartsurf-name')||''}catch(e){}
@@ -165,7 +164,7 @@ function end(reason){
   const r=(cash/START-1)*100;
   const title=cash<START*.5?'🐣 주린이':cash<START?'🐜 개미':cash<START*1.5?'🐜💪 똑똑한 개미':cash<START*3?'🦸 슈퍼 개미':'👑 여의도의 전설';
   const record=cash>best;
-  if(record){best=cash;try{localStorage.setItem('chartsurf-best-real',Math.round(cash))}catch(e){}}
+  if(record){best=cash;try{localStorage.setItem('chartsurf-best-year',Math.round(cash))}catch(e){}}
   showBest();addRank(cash);
   $('msg').innerHTML=`${reason}<br><br><span style="font-size:30px;font-weight:800">${title}</span><br><b style="font-size:24px">${won(cash)}</b><br><span style="color:${r>=0?'#ff6b6b':'#6ea0ff'}">수익률 ${r>=0?'+':''}${r.toFixed(1)}%</span><br>매매 ${trades}번 · 승리 ${wins}번${record?'<br>🎉 최고 기록 경신!':''}`;
   const seen=idx-HIST+1,hold=(price/view[HIST-1][3]-1)*100;
@@ -180,33 +179,23 @@ function size(){
 }
 function draw(dt){
   const w=cv.clientWidth,h=cv.clientHeight;g.clearRect(0,0,w,h);
-  const a=idx-HIST+1,bars=view.slice(a,idx+1);
-  let lo=Math.min(...bars.map(b=>b[2])),hi=Math.max(...bars.map(b=>b[1]));
+  const line=view.slice(idx-HIST+1,idx+1).map(b=>b[3]);
+  let lo=Math.min(...line),hi=Math.max(...line);
   if(pos){lo=Math.min(lo,pos.entry);hi=Math.max(hi,pos.entry)}
-  const pad=Math.max((hi-lo)*.12,price*.01);lo-=pad;hi+=pad;
-  const step=(w-36)/HIST,X=i=>i*step+step/2+4,Y=v=>h-(v-lo)/(hi-lo)*h;
-  g.lineWidth=1;
-  bars.forEach(([o,hg,l,c],i)=>{
-    g.strokeStyle=g.fillStyle=c>=o?'#ff5a5f':'#4d8bff';
-    g.beginPath();g.moveTo(X(i),Y(hg));g.lineTo(X(i),Y(l));g.stroke();
-    g.fillRect(X(i)-step*.35,Y(Math.max(o,c)),step*.7,Math.max(1,Math.abs(Y(o)-Y(c))));
-  });
-  for(const [n,color] of [[5,'#f5b301'],[20,'#c58bff']]){
-    g.strokeStyle=color;g.lineWidth=1.5;g.beginPath();let on=false;
-    for(let i=0;i<bars.length;i++){
-      const j=a+i;if(j<n-1)continue;
-      let sum=0;for(let k=0;k<n;k++)sum+=view[j-k][3];
-      on?g.lineTo(X(i),Y(sum/n)):g.moveTo(X(i),Y(sum/n));on=true;
-    }
-    g.stroke();
+  const pad=Math.max((hi-lo)*.15,price*.01);lo-=pad;hi+=pad;
+  const X=i=>i/(HIST-1)*(w-40),Y=v=>h-(v-lo)/(hi-lo)*h;
+  g.lineWidth=3;g.lineJoin=g.lineCap='round';
+  for(let i=1;i<line.length;i++){
+    g.strokeStyle=line[i]>=line[i-1]?'#ff5a5f':'#4d8bff';
+    g.beginPath();g.moveTo(X(i-1),Y(line[i-1]));g.lineTo(X(i),Y(line[i]));g.stroke();
   }
   if(pos){
-    g.setLineDash([6,6]);g.lineWidth=1.5;g.strokeStyle='#fff';
+    g.setLineDash([6,6]);g.lineWidth=1.5;g.strokeStyle='#f5b301';
     g.beginPath();g.moveTo(0,Y(pos.entry));g.lineTo(w,Y(pos.entry));g.stroke();g.setLineDash([]);
-    g.fillStyle='#fff';g.font='bold 12px system-ui';g.textAlign='left';g.fillText('진입가',8,Y(pos.entry)-6);
+    g.fillStyle='#f5b301';g.font='bold 12px system-ui';g.textAlign='left';g.fillText('진입가',8,Y(pos.entry)-6);
   }
-  g.textAlign='center';g.font='22px system-ui';g.fillStyle='#fff';
-  if(pos)g.fillText(pnl()>0?'🤩':'😱',X(HIST-1)+14,Y(price)+7);
+  g.textAlign='center';g.font='28px system-ui';g.fillStyle='#fff';
+  g.fillText(pos?(pnl()>0?'🤩':'😱'):'🏄',X(HIST-1),Y(price)-8);
   pops=pops.filter(p=>(p.t+=dt)<1);
   g.font='bold 24px system-ui';
   for(const p of pops){g.globalAlpha=1-p.t;g.fillStyle=p.color;g.fillText(p.text,w/2,h*.4-p.t*50)}
