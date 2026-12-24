@@ -27,15 +27,26 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
 #screen p{line-height:1.7;color:#ccd;font-size:15px}
 #start{background:#f5b301;color:#201600;font-size:20px;padding:14px 40px}
 .hide{display:none!important}
+#tabs{display:flex;gap:6px}
+#tabs button{flex:1;padding:9px;border-radius:10px;background:#191e36;color:#889;font-size:15px}
+#tabs button.sel{background:#303a66;color:#fff}
+#tabs button:disabled{opacity:.4;cursor:default}
+#board{display:none;flex:1;min-height:0;overflow:auto;text-align:center}
+#app.board>:not(#tabs):not(#board){display:none}
+#app.board #board{display:block}
+#refresh{margin-top:16px;padding:10px 20px;background:#303a66;font-size:14px}
+#upload{min-height:1.5em;font-size:13px!important}
 #name{font:inherit;font-size:18px;text-align:center;width:220px;padding:10px;border-radius:12px;border:2px solid #445;background:#191e36;color:#fff;user-select:text;-webkit-user-select:text}
-#rank{width:100%;max-width:300px;font-size:14px;border-collapse:collapse}
-#rank td{padding:4px 6px;border-bottom:1px solid #2a3050;text-align:left}
+#rank{width:100%;max-width:420px;margin:8px auto 0;font-size:16px;border-collapse:collapse}
+#rank caption{padding:10px;font-weight:800;font-size:18px}
+#rank td{padding:11px 8px;border-bottom:1px solid #2a3050;text-align:left}
 #rank td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 #rank tr.me{color:#f5b301;font-weight:800}
 </style>
 </head>
 <body>
 <div id="app">
+  <nav id="tabs"><button id="tabGame" class="sel">🎮 게임</button><button id="tabRank">🏆 랭킹</button></nav>
   <div id="top">
     <div><div style="font-size:13px;color:#9aa">내 자산 (게임 머니)</div><div id="money">1,000,000원</div></div>
     <div id="info"><div id="time">45초</div>최고 <span id="best">-</span></div>
@@ -54,7 +65,7 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
       💸 살 때마다 수수료가 있어요</p>
       <input id="name" maxlength="10" placeholder="별명 (랭킹에 공개돼요)" autocomplete="off">
       <button id="start">장 시작!</button>
-      <table id="rank"></table>
+      <p id="upload"></p>
       <p style="font-size:12px;color:#778">가짜 차트로 하는 게임이며 실제 투자와는 관련 없어요.</p>
     </div>
   </div>
@@ -62,6 +73,10 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
   <div id="btns">
     <button class="hold" id="long">📈 올라간다<small>꾹 누르기 (←)</small></button>
     <button class="hold" id="short">📉 내려간다<small>꾹 누르기 (→)</small></button>
+  </div>
+  <div id="board">
+    <table id="rank"></table>
+    <button id="refresh">🔄 새로고침</button>
   </div>
 </div>
 <script>
@@ -93,13 +108,23 @@ async function showRanks(me){
   }catch(e){if(seq===rankSeq)rankNote('랭킹을 불러오지 못했어요 😢')}
 }
 async function addRank(score){
-  const name=player;rankSeq++;rankNote('🏆 기록 올리는 중...');
+  const name=player,note=t=>{if(!running)$('upload').textContent=t};
+  note('랭킹에 기록 올리는 중...');
   let ok=false;
   try{ok=(await fetch(DB,{method:'POST',body:JSON.stringify({name,score:Math.round(score)})})).ok}catch(e){}
-  if(running)return;
-  await showRanks(name);
-  if(!ok)$('rank').createCaption().textContent='이번 기록은 올리지 못했어요 😢';
+  note(ok?'✅ 랭킹에 올렸어요! 위의 🏆 랭킹에서 확인해보세요':'이번 기록은 올리지 못했어요 😢');
+  if($('app').classList.contains('board'))showRanks(name);
 }
+function tab(rank){
+  if(running)return;
+  $('app').classList.toggle('board',rank);
+  $('tabRank').classList.toggle('sel',rank);$('tabGame').classList.toggle('sel',!rank);
+  if(rank)showRanks(player||$('name').value.trim());else size();
+}
+function lockTabs(on){$('tabGame').disabled=$('tabRank').disabled=on}
+$('tabGame').onclick=()=>tab(false);
+$('tabRank').onclick=()=>tab(true);
+$('refresh').onclick=()=>showRanks(player||$('name').value.trim());
 let player='';
 const showBest=()=>$('best').textContent=best?won(best):'-';
 const lev=()=>LEV[Math.min(streak,LEV.length-1)];
@@ -140,7 +165,7 @@ function close(dir){
 }
 function pop(text,color){pops.push({text,color,t:0})}
 function end(reason){
-  close();running=false;release();
+  close();running=false;release();lockTabs(false);
   const r=(cash/START-1)*100;
   const title=cash<START*.5?'🐣 주린이':cash<START?'🐜 개미':cash<START*1.5?'🐜💪 똑똑한 개미':cash<START*3?'🦸 슈퍼 개미':'👑 여의도의 전설';
   const record=cash>best;
@@ -225,9 +250,9 @@ addEventListener('blur',()=>{for(const d of [...held])lift(d)});
 $('start').onclick=()=>{
   player=$('name').value.trim()||'익명';
   try{localStorage.setItem('chartsurf-name',$('name').value.trim())}catch(e){}
-  $('name').blur();reset();running=true;$('screen').classList.add('hide');$('news').textContent='🔔 장이 열렸습니다!';$('start').blur()};
+  $('name').blur();$('upload').textContent='';lockTabs(true);reset();running=true;$('screen').classList.add('hide');$('news').textContent='🔔 장이 열렸습니다!';$('start').blur()};
 addEventListener('resize',size);
-reset();showBest();showRanks();size();requestAnimationFrame(frame);
+reset();showBest();size();requestAnimationFrame(frame);
 </script>
 </body>
 </html>
