@@ -82,7 +82,7 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
 <script>
 const $=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d');
-const START=1e6,DUR=45,STEP=0.08,FEE=0.002,LEV=[2,3,4,5,7];
+const START=1e6,DUR=45,STEP=0.08,SPEED=0.5,FEE=0.002,LEV=[2,3,4,5,7];
 const NEWS=[["🚀 대형 수주 소식!",1],["💊 신제품 대박 조짐!",1],["🏦 외국인 폭풍 매수!",1],["🤝 깜짝 인수설!",1],["🧨 실적 쇼크 우려!",-1],["🏃 기관 대량 매도!",-1],["🚨 공장 화재 속보!",-1],["📉 유상증자 루머!",-1]];
 let price,hist,cash,pos,streak,left,running=false,trend,trendT,ev,nextEv,acc,last,trades,wins,pops,peak;
 let best=0;try{best=+localStorage.getItem('chartsurf-best')||0}catch(e){}
@@ -215,7 +215,7 @@ function hud(){
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000||0);last=now;
   if(running){
-    left-=dt;acc+=dt;
+    left-=dt;acc+=dt*SPEED;
     while(acc>=STEP){
       acc-=STEP;tick();
       if(equity()<START*.2){end('💥 증거금 부족! 강제 청산됐어요');break}
