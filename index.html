@@ -51,22 +51,23 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
     <div><div style="font-size:13px;color:#9aa">내 자산 (게임 머니)</div><div id="money">1,000,000원</div></div>
     <div id="info"><div id="time">45초</div>최고 <span id="best">-</span></div>
   </div>
-  <div id="news">📰 장 시작 전</div>
+  <div id="news">📅 장 시작 전</div>
   <div id="wrap">
     <canvas id="c"></canvas>
     <div id="screen">
       <h1>🏄 차트 타기</h1>
-      <p id="msg">45초 동안 100만원을 최대한 불려보세요!<br>
+      <p id="msg">2021년 이후 <b>실제 국내 주가</b>로 90거래일을 매매해요.<br>
+      어떤 테마인지는 끝나면 공개돼요.<br><br>
       <b style="color:#ff6b6b">오를 것 같으면 빨간 버튼</b>을 꾹,<br>
       <b style="color:#6ea0ff">내릴 것 같으면 파란 버튼</b>을 꾹.<br>
       손을 떼면 청산돼요. (PC: ← → 방향키)<br><br>
+      🕯️ 캔들 1개 = 하루 · <span style="color:#f5b301">노란 선 5일선</span> · <span style="color:#c58bff">보라 선 20일선</span><br>
       🔥 연속으로 수익 내면 배율이 올라가요<br>
-      📰 뉴스가 뜨면 곧 크게 움직여요. 가끔은 가짜예요!<br>
       💸 살 때마다 수수료가 있어요</p>
       <input id="name" maxlength="10" placeholder="별명 (랭킹에 공개돼요)" autocomplete="off">
       <button id="start">장 시작!</button>
       <p id="upload"></p>
-      <p style="font-size:12px;color:#778">가짜 차트로 하는 게임이며 실제 투자와는 관련 없어요.</p>
+      <p style="font-size:12px;color:#778">과거 시세를 바탕으로 한 연습용 게임이에요. 투자 권유가 아니에요.</p>
     </div>
   </div>
   <div id="status"><span id="pos">관망 중</span><span id="combo">배율 x2</span></div>
@@ -79,13 +80,13 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
     <button id="refresh">🔄 새로고침</button>
   </div>
 </div>
+<script src="data.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d');
-const START=1e6,DUR=45,STEP=0.08,SPEED=0.5,FEE=0.002,LEV=[2,3,4,5,7];
-const NEWS=[["🚀 대형 수주 소식!",1],["💊 신제품 대박 조짐!",1],["🏦 외국인 폭풍 매수!",1],["🤝 깜짝 인수설!",1],["🧨 실적 쇼크 우려!",-1],["🏃 기관 대량 매도!",-1],["🚨 공장 화재 속보!",-1],["📉 유상증자 루머!",-1]];
-let price,hist,cash,pos,streak,left,running=false,trend,trendT,ev,nextEv,acc,last,trades,wins,pops,peak;
-let best=0;try{best=+localStorage.getItem('chartsurf-best')||0}catch(e){}
+const START=1e6,BARS=90,HIST=60,BAR=0.5,DUR=BARS*BAR,FEE=0.002,LEV=[2,2,3,3,4];
+let price,chart,view,from,idx,cash,pos,streak,left,running=false,acc,last,trades,wins,pops;
+let best=0;try{best=+localStorage.getItem('chartsurf-best-real')||0}catch(e){}
 const won=v=>Math.round(v).toLocaleString('ko-KR')+'원';
 const DB='https://kimminho21-default-rtdb.firebaseio.com/scores.json';
 try{$('name').value=localStorage.getItem('chartsurf-name')||''}catch(e){}
@@ -132,26 +133,21 @@ const pnl=()=>pos?pos.amt*((price/pos.entry-1)*pos.dir*pos.lev-FEE):0;
 const equity=()=>cash+pnl();
 const rnd=(a,b)=>a+Math.random()*(b-a);
 
+const day=d=>`${String(d).slice(0,4)}.${String(d).slice(4,6)}.${String(d).slice(6)}`;
+const dayNote=()=>{$('news').textContent=`📅 ${idx-HIST+1} / ${BARS}일째 · 테마는 끝나고 공개`};
 function reset(){
-  price=10000;hist=[price];cash=START;pos=null;streak=0;left=DUR;trend=0;trendT=0;
-  ev=null;nextEv=rnd(3,6);acc=0;trades=0;wins=0;pops=[];peak=START;
+  chart=CHARTS[Math.random()*CHARTS.length|0];
+  // 마지막 날은 장중 값일 수 있어 제외
+  const first=HIST+Math.floor(Math.random()*(chart.k.length-HIST-BARS));
+  from=first;
+  const base=chart.k[first-1][3];
+  view=chart.k.slice(first-HIST,first+BARS).map(b=>b.map(v=>v/base*10000));
+  idx=HIST-1;price=view[idx][3];
+  cash=START;pos=null;streak=0;left=DUR;acc=0;trades=0;wins=0;pops=[];
 }
 function tick(){
-  if((trendT-=STEP)<=0){trend=rnd(-.004,.004);trendT=rnd(.8,2.5)}
-  let drift=trend;
-  if(ev){
-    ev.t+=STEP;
-    if(ev.t>1){drift=ev.dir*.006}
-    if(ev.t>2.8){ev=null;nextEv=rnd(3,7);$('news').textContent='📰 시장이 숨을 고르는 중...'}
-  }else if((nextEv-=STEP)<=0){
-    const n=NEWS[Math.random()*NEWS.length|0];
-    const fake=Math.random()<.2;
-    ev={t:0,dir:fake?-n[1]:n[1]};
-    $('news').textContent=n[0];
-  }
-  price*=1+drift+rnd(-.0045,.0045);
-  price=Math.max(1000,price);
-  hist.push(price);if(hist.length>90)hist.shift();
+  if(idx>=view.length-1)return;
+  price=view[++idx][3];dayNote();
 }
 function open(dir){
   if(!running||pos||cash<=0)return;
@@ -169,12 +165,14 @@ function end(reason){
   const r=(cash/START-1)*100;
   const title=cash<START*.5?'🐣 주린이':cash<START?'🐜 개미':cash<START*1.5?'🐜💪 똑똑한 개미':cash<START*3?'🦸 슈퍼 개미':'👑 여의도의 전설';
   const record=cash>best;
-  if(record){best=cash;try{localStorage.setItem('chartsurf-best',Math.round(cash))}catch(e){}}
+  if(record){best=cash;try{localStorage.setItem('chartsurf-best-real',Math.round(cash))}catch(e){}}
   showBest();addRank(cash);
   $('msg').innerHTML=`${reason}<br><br><span style="font-size:30px;font-weight:800">${title}</span><br><b style="font-size:24px">${won(cash)}</b><br><span style="color:${r>=0?'#ff6b6b':'#6ea0ff'}">수익률 ${r>=0?'+':''}${r.toFixed(1)}%</span><br>매매 ${trades}번 · 승리 ${wins}번${record?'<br>🎉 최고 기록 경신!':''}`;
+  const seen=idx-HIST+1,hold=(price/view[HIST-1][3]-1)*100;
+  $('msg').innerHTML+=`<br><br>🔍 <b style="font-size:20px;color:#f5b301">${chart.name}</b><br>${day(chart.d[from])} ~ ${day(chart.d[from+seen-1])}<br>${chart.stocks.length?`<span style="font-size:12px;color:#9aa">${chart.stocks.join(' · ')} 평균</span><br>`:''}그냥 들고 있었다면 ${hold>=0?'+':''}${hold.toFixed(1)}%`;
   $('start').textContent='한 판 더!';
   $('start').disabled=true;setTimeout(()=>$('start').disabled=false,700);
-  $('screen').classList.remove('hide');
+  $('news').textContent='🔍 이번 차트: '+chart.name;$('screen').classList.remove('hide');$('screen').scrollTop=0;
 }
 function size(){
   const d=devicePixelRatio||1,r=cv.getBoundingClientRect();
@@ -182,22 +180,33 @@ function size(){
 }
 function draw(dt){
   const w=cv.clientWidth,h=cv.clientHeight;g.clearRect(0,0,w,h);
-  let lo=Math.min(...hist),hi=Math.max(...hist);
+  const a=idx-HIST+1,bars=view.slice(a,idx+1);
+  let lo=Math.min(...bars.map(b=>b[2])),hi=Math.max(...bars.map(b=>b[1]));
   if(pos){lo=Math.min(lo,pos.entry);hi=Math.max(hi,pos.entry)}
-  const pad=Math.max((hi-lo)*.15,price*.01);lo-=pad;hi+=pad;
-  const X=i=>(i+90-hist.length)/89*(w-40),Y=v=>h-(v-lo)/(hi-lo)*h;
-  g.lineWidth=3;g.lineJoin='round';
-  for(let i=1;i<hist.length;i++){
-    g.strokeStyle=hist[i]>=hist[i-1]?'#ff5a5f':'#4d8bff';
-    g.beginPath();g.moveTo(X(i-1),Y(hist[i-1]));g.lineTo(X(i),Y(hist[i]));g.stroke();
+  const pad=Math.max((hi-lo)*.12,price*.01);lo-=pad;hi+=pad;
+  const step=(w-36)/HIST,X=i=>i*step+step/2+4,Y=v=>h-(v-lo)/(hi-lo)*h;
+  g.lineWidth=1;
+  bars.forEach(([o,hg,l,c],i)=>{
+    g.strokeStyle=g.fillStyle=c>=o?'#ff5a5f':'#4d8bff';
+    g.beginPath();g.moveTo(X(i),Y(hg));g.lineTo(X(i),Y(l));g.stroke();
+    g.fillRect(X(i)-step*.35,Y(Math.max(o,c)),step*.7,Math.max(1,Math.abs(Y(o)-Y(c))));
+  });
+  for(const [n,color] of [[5,'#f5b301'],[20,'#c58bff']]){
+    g.strokeStyle=color;g.lineWidth=1.5;g.beginPath();let on=false;
+    for(let i=0;i<bars.length;i++){
+      const j=a+i;if(j<n-1)continue;
+      let sum=0;for(let k=0;k<n;k++)sum+=view[j-k][3];
+      on?g.lineTo(X(i),Y(sum/n)):g.moveTo(X(i),Y(sum/n));on=true;
+    }
+    g.stroke();
   }
   if(pos){
-    g.setLineDash([6,6]);g.lineWidth=1.5;g.strokeStyle='#f5b301';
+    g.setLineDash([6,6]);g.lineWidth=1.5;g.strokeStyle='#fff';
     g.beginPath();g.moveTo(0,Y(pos.entry));g.lineTo(w,Y(pos.entry));g.stroke();g.setLineDash([]);
-    g.fillStyle='#f5b301';g.font='bold 12px system-ui';g.textAlign='left';g.fillText('진입가',8,Y(pos.entry)-6);
+    g.fillStyle='#fff';g.font='bold 12px system-ui';g.textAlign='left';g.fillText('진입가',8,Y(pos.entry)-6);
   }
-  g.textAlign='center';g.font='28px system-ui';g.fillStyle='#fff';
-  g.fillText(pos?(pnl()>0?'🤩':'😱'):'🏄',X(hist.length-1),Y(price)-8);
+  g.textAlign='center';g.font='22px system-ui';g.fillStyle='#fff';
+  if(pos)g.fillText(pnl()>0?'🤩':'😱',X(HIST-1)+14,Y(price)+7);
   pops=pops.filter(p=>(p.t+=dt)<1);
   g.font='bold 24px system-ui';
   for(const p of pops){g.globalAlpha=1-p.t;g.fillStyle=p.color;g.fillText(p.text,w/2,h*.4-p.t*50)}
@@ -215,12 +224,12 @@ function hud(){
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000||0);last=now;
   if(running){
-    left-=dt;acc+=dt*SPEED;
-    while(acc>=STEP){
-      acc-=STEP;tick();
+    left-=dt;acc+=dt;
+    while(acc>=BAR){
+      acc-=BAR;tick();
       if(equity()<START*.2){end('💥 증거금 부족! 강제 청산됐어요');break}
     }
-    if(running&&left<=0)end('🔔 장 마감!');
+    if(running&&left<=0){while(idx<view.length-1)tick();end('🔔 장 마감!')}
   }
   hud();draw(dt);requestAnimationFrame(frame);
 }
@@ -250,7 +259,7 @@ addEventListener('blur',()=>{for(const d of [...held])lift(d)});
 $('start').onclick=()=>{
   player=$('name').value.trim()||'익명';
   try{localStorage.setItem('chartsurf-name',$('name').value.trim())}catch(e){}
-  $('name').blur();$('upload').textContent='';lockTabs(true);reset();running=true;$('screen').classList.add('hide');$('news').textContent='🔔 장이 열렸습니다!';$('start').blur()};
+  $('name').blur();$('upload').textContent='';lockTabs(true);reset();running=true;$('screen').classList.add('hide');dayNote();$('start').blur()};
 addEventListener('resize',size);
 reset();showBest();size();requestAnimationFrame(frame);
 </script>
