@@ -49,7 +49,7 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
   <nav id="tabs"><button id="tabGame" class="sel">🎮 게임</button><button id="tabRank">🏆 랭킹</button></nav>
   <div id="top">
     <div><div style="font-size:13px;color:#9aa">내 자산 (게임 머니)</div><div id="money">1,000,000원</div></div>
-    <div id="info"><div id="time">38초</div>최고 <span id="best">-</span></div>
+    <div id="info"><div id="time">60초</div>최고 <span id="best">-</span></div>
   </div>
   <div id="news">📅 장 시작 전</div>
   <div id="wrap">
@@ -83,7 +83,7 @@ button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;curso
 <script>
 const $=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d');
-const START=1e6,BARS=245,HIST=90,DUR=37.5,BAR=DUR/BARS,FEE=0.002,LEV=[2,2,3,3,4];
+const START=1e6,BARS=245,HIST=90,DUR=60,BAR=DUR/BARS,FEE=0.002,LEV=[2,2,3,3,4];
 let price,chart,view,from,idx,cash,pos,streak,left,running=false,acc,last,trades,wins,pops;
 let best=0;try{best=+localStorage.getItem('chartsurf-best-year')||0}catch(e){}
 const won=v=>Math.round(v).toLocaleString('ko-KR')+'원';
