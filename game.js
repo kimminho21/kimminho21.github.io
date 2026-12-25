@@ -1,5 +1,5 @@
 'use strict';
-const DB='https://kimminho21-default-rtdb.firebaseio.com/players/';
+const DB='https://kimminho21-default-rtdb.firebaseio.com/';
 const $=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d');
 const W=2600,HOME={x:1300,y:1300},HOME_R=170;
@@ -53,29 +53,58 @@ function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
   if(ITEMS[d.armor])p.armor=d.armor;
   return p;
 }
-const localKey=id=>'stoneage-'+id;
-const url=id=>DB+encodeURIComponent(id)+'.json';
-async function load(id){
-  let local=null,remote=null;cloud=false;
-  try{local=JSON.parse(localStorage.getItem(localKey(id)))}catch(e){}
+// 비밀번호는 저장하지 않고, 아이디+비밀번호로 만든 긴 열쇠로 캐릭터를 찾아요
+let saveKey='';
+const localKey=key=>'stoneage-save-'+key;
+const url=path=>DB+path+'.json';
+async function makeKey(id,pw){
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id+'\n'+pw));
+  return [...new Uint8Array(h)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+const parse=v=>{try{return JSON.parse(v)}catch(e){return null}};
+async function request(path,opt){
+  const r=await fetch(url(path),{cache:'no-store',signal:AbortSignal.timeout(6000),...opt});
+  if(!r.ok)throw new Error(r.status);
+  return r.json();
+}
+class WrongPassword extends Error{}
+async function load(id,pw){
+  const key=await makeKey(id,pw),name=encodeURIComponent(id);
+  const local=parse(store.get(localKey(key))),known=store.get('stoneage-id-'+id);
+  let remote=null;cloud=false;
   try{
-    const r=await fetch(url(id),{cache:'no-store',signal:AbortSignal.timeout(6000)});
-    if(r.ok){remote=await r.json();cloud=true}
-  }catch(e){}
-  const newest=(remote&&(!local||remote.t>=local.t))?remote:local;
+    remote=await request('saves/'+key);
+    if(!remote){
+      if(await request('ids/'+name))throw new WrongPassword();
+      await request('ids/'+name,{method:'PUT',body:'true'});
+    }
+    cloud=true;
+  }catch(e){
+    if(e instanceof WrongPassword)throw e;
+    if(known&&known!==key)throw new WrongPassword();
+  }
+  // 비밀번호가 생기기 전에 이 기기에 저장한 캐릭터는 이어받아요
+  const old=!remote&&!local?parse(store.get('stoneage-'+id)):null;
+  const newest=(remote&&(!local||remote.t>=local.t))?remote:(local||old);
+  saveKey=key;store.set('stoneage-id-'+id,key);store.del('stoneage-'+id);
   return clean(newest,id);
 }
 async function save(){
   if(!me)return;
   me.t=Date.now();
   const body=JSON.stringify(me);
-  try{localStorage.setItem(localKey(me.id),body)}catch(e){}
+  store.set(localKey(saveKey),body);
   dirty=false;
   if(!cloud){$('sync').textContent='⚠️ 이 기기에만 저장 중';return}
   if(saving){dirty=true;return}
   saving=true;
   try{
-    const r=await fetch(url(me.id),{method:'PUT',body,keepalive:true});
+    const r=await fetch(url('saves/'+saveKey),{method:'PUT',body,keepalive:true});
     $('sync').textContent=r.ok?'☁️ 온라인 저장됨':'⚠️ 이 기기에만 저장 중';
   }catch(e){$('sync').textContent='⚠️ 이 기기에만 저장 중'}
   saving=false;
@@ -131,13 +160,24 @@ function moveTo(o,x,y,speed,dt){
   return true;
 }
 const keys={};
+function attack(b){
+  const dmg=Math.round(str()*rnd(.85,1.2));
+  b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=.18;hero.face=b.x>=hero.x?1:-1;
+  float(b.x,b.y-BEASTS[b.type].size,dmg,'#fff');
+  if(b.hp<=0)kill(b);
+}
 function update(dt){
   time+=dt;hero.cd-=dt;hero.swing-=dt;
-  const kx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
-  const ky=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);
+  const held=new Set(Object.keys(keys).map(c=>MOVE[c]));
+  let kx=(held.has('right')?1:0)-(held.has('left')?1:0),ky=(held.has('down')?1:0)-(held.has('up')?1:0);
+  if(press&&press.drag){kx=press.dx/40;ky=press.dy/40}
   let moving=false;
   if(kx||ky){
-    target=dest=null;moving=moveTo(hero,hero.x+kx*50,hero.y+ky*50,190,dt);
+    const len=Math.max(1,Math.hypot(kx,ky));
+    target=dest=null;moving=moveTo(hero,hero.x+kx/len*50,hero.y+ky/len*50,190,dt);
+    // 직접 움직일 때도 가까이 있는 덤비는 동물은 때려요
+    const near=beasts.find(b=>!b.dead&&b.angry&&dist(b,hero)<BEASTS[b.type].size+30);
+    if(near&&hero.cd<=0)attack(near);
   }else{
     if(auto&&!target&&!dest){
       if(me.hp<maxHp()*.4&&me.meat)eat();
@@ -151,10 +191,7 @@ function update(dt){
       else{
         hero.face=target.x>=hero.x?1:-1;
         if(hero.cd<=0){
-          const dmg=Math.round(str()*rnd(.85,1.2));
-          target.hp-=dmg;target.angry=true;hero.cd=.7;hero.swing=.18;
-          float(target.x,target.y-BEASTS[target.type].size,dmg,'#fff');
-          if(target.hp<=0)kill(target);
+          attack(target);
         }
       }
     }else if(dest){
@@ -289,6 +326,10 @@ function draw(){
   if(me)list.push([hero.y,drawHero]);
   list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   for(const t of texts)label(String(t.msg),t.x,t.y-(1-t.t)*30,t.color);
+  if(press&&press.drag){
+    g.setTransform(d,0,0,d,0,0);
+    for(const [x,y,r,c] of [[press.x,press.y,44,'#fff4'],[press.x+press.dx,press.y+press.dy,20,'#fffb']]){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=c;g.fill()}
+  }
 }
 function hud(){
   $('who').textContent=`Lv.${me.lv} ${me.id}`;
@@ -312,16 +353,35 @@ function bag(){
 }
 
 /* ---------- 입력과 시작 ---------- */
+// 터치: 살짝 누르면 그곳으로 이동/공격, 누른 채 끌면 그 방향으로 계속 이동
+let press=null;
+function stopAuto(){auto=false;$('auto').classList.remove('on')}
 cv.addEventListener('pointerdown',e=>{
-  if(!me)return;
-  const p={x:cam.x+e.clientX/zoom,y:cam.y+e.clientY/zoom};
-  const hit=beasts.filter(b=>!b.dead&&Math.hypot(b.x-p.x,b.y-p.y)<BEASTS[b.type].size+22).sort((a,b)=>dist(a,p)-dist(b,p))[0];
-  auto=false;$('auto').classList.remove('on');
-  target=hit||null;dest=hit?null:p;
+  if(!me||press)return;
+  cv.setPointerCapture(e.pointerId);
+  press={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,drag:false};
 });
-addEventListener('keydown',e=>{if(!me)return;keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault()});
-addEventListener('keyup',e=>{keys[e.key]=false});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+cv.addEventListener('pointermove',e=>{
+  if(!press||e.pointerId!==press.id)return;
+  const dx=e.clientX-press.x,dy=e.clientY-press.y,d=Math.hypot(dx,dy);
+  if(d>14&&!press.drag){press.drag=true;stopAuto();target=dest=null}
+  const k=d>40?40/d:1;press.dx=dx*k;press.dy=dy*k;
+});
+function release(e){
+  if(!press||e.pointerId!==press.id)return;
+  if(!press.drag&&e.type==='pointerup'){
+    const p={x:cam.x+e.clientX/zoom,y:cam.y+e.clientY/zoom};
+    const hit=beasts.filter(b=>!b.dead&&Math.hypot(b.x-p.x,b.y-p.y)<BEASTS[b.type].size+22).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+    stopAuto();target=hit||null;dest=hit?null:p;
+  }
+  press=null;
+}
+cv.addEventListener('pointerup',release);
+cv.addEventListener('pointercancel',release);
+const MOVE={KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right'};
+addEventListener('keydown',e=>{if(!me||!MOVE[e.code])return;keys[e.code]=true;stopAuto();e.preventDefault()});
+addEventListener('keyup',e=>{delete keys[e.code]});
+addEventListener('blur',()=>{for(const k in keys)delete keys[k];press=null});
 $('auto').onclick=()=>{auto=!auto;target=dest=null;$('auto').classList.toggle('on',auto)};
 $('eat').onclick=()=>{eat();hud()};
 $('bag').onclick=bag;
@@ -330,8 +390,16 @@ $('home').onclick=()=>{auto=false;$('auto').classList.remove('on');target=null;d
 async function start(){
   const id=$('id').value.trim();
   if(!/^[가-힣a-zA-Z0-9_]{2,10}$/.test(id)){$('loginMsg').textContent='한글, 영문, 숫자, _ 로 2~10자를 입력해주세요';return}
+  const pw=$('pw').value;
+  if(pw.length<4){$('loginMsg').textContent='비밀번호는 4자 이상 입력해주세요';return}
   $('start').disabled=true;$('loginMsg').textContent='불러오는 중...';
-  me=await load(id);me.hp=Math.min(me.hp,maxHp());
+  try{me=await load(id,pw)}
+  catch(e){
+    $('start').disabled=false;
+    $('loginMsg').textContent=e instanceof WrongPassword?'비밀번호가 달라요 (이미 있는 아이디예요)':'접속하지 못했어요. 다시 시도해주세요';
+    return;
+  }
+  me.hp=Math.min(me.hp,maxHp());$('pw').value='';$('pw').blur();
   try{localStorage.setItem('stoneage-last',id)}catch(e){}
   $('id').blur();
   for(const el of ['login'])$(el).classList.add('hide');
@@ -340,7 +408,7 @@ async function start(){
   save();
 }
 $('start').onclick=start;
-$('id').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!me&&!$('start').disabled)start()});
+for(const el of ['id','pw'])$(el).addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!me&&!$('start').disabled)start()});
 try{$('id').value=localStorage.getItem('stoneage-last')||''}catch(e){}
 setInterval(()=>{if(dirty)save()},5000);
 addEventListener('visibilitychange',()=>{if(document.hidden&&me)save()});
