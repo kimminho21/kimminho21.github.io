@@ -506,17 +506,17 @@ function moveTo(o,x,y,speed,dt){
 const keys={};
 function attack(b){
   const bolt=me.weapon==='thunder'&&Math.random()<.25;
-  const crit=Math.random()<Math.min(.8,perk('crit'));
-  const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:crit?2.5:1));
+  const crit=Math.random()<Math.min(.8,.05+perk('crit')); // 치명타는 200% 피해. 누구나 기본 5%
+  const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:crit?2:1));
   if(crit){ring(b.x,b.y+10,'#ffd23f');burst(b.x,b.y-10,'#ffd23f',22,240)}
   if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
   if(!b.chase&&statOf(b).lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
   const steal=perk('steal');if(steal&&me.hp<maxHp()){const h=maxHp()*steal*(map==='cave'?1/(1+floor/80):1)*(b.hidden?.4:1);me.hp=Math.min(maxHp(),me.hp+h);float(hero.x+rnd(-14,14),hero.y-24,'+'+Math.max(1,Math.round(h)).toLocaleString(),'#7dff9a')} // 때릴 때마다 체력 회복
   b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=SWING;hero.combo++;hero.big=bolt||crit||b.hp<=0;hero.face=b.x>=hero.x?1:-1;
   strikeFx(b,bolt||crit||b.hp<=0);
-  float(b.x,b.y-statOf(b).size,dmg,'#fff');
+  float(b.x,b.y-statOf(b).size,dmg,crit?'#ffd23f':'#fff');if(crit)float(b.x,b.y-statOf(b).size-34,'💥 치명타!','#ffb020');
   b.hit=.3;
-  if(b.hp>0&&weaponProc(b))hero.big=true;
+  if(b.hp>0&&(weaponSkill(b)||weaponProc(b)))hero.big=true;
   if(b.hp<=0){fall(b);kill(b)}
 }
 let lastRegion=null;

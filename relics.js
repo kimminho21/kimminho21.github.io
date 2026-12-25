@@ -1,7 +1,7 @@
 'use strict';
 // 전설 유물: 히든 몬스터와 동굴에서만 아주 드물게 나와요. 상점에 없고 팔 수 없어요
 const RELICS={
-  relic_hammer:{item:E('태초의 거인 망치','weapon',600,0,0,'relic'),icon:'🔨',power:'25% 확률로 치명타 (피해 2.5배)'},
+  relic_hammer:{item:E('태초의 거인 망치','weapon',600,0,0,'relic'),icon:'🔨',power:'25% 확률로 치명타 (피해 200%)'},
   relic_helm:{item:E('거신의 황금 투구','hat',150,130,1500,'relicHat'),icon:'👑',power:'힘 +15%'},
   relic_armor:{item:E('영원의 용린갑','armor',80,300,3200,'#d9a520'),icon:'🐉',power:'받는 피해 -25%'},
   relic_boots:{item:E('천공의 날개신','boots',70,120,1000,'#ffe27a'),icon:'🪽',power:'이동속도 +60%'},

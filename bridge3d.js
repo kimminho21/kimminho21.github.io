@@ -55,6 +55,10 @@ function draw3d(){
   for(const t of texts){const p=s(t.x,t.y+38,1.6);if(!p.ok)continue;const n=/^-?[\d,]+$/.test(String(t.msg)),hot=String(t.msg).length>=5;g.globalAlpha=Math.min(1,t.t*2.4);const pop=t.t>.88?1+(t.t-.88)*5:1;
     g.font=`900 ${(n?(hot?25:21):15)*pop}px Georgia,"Apple SD Gothic Neo",serif`;g.textAlign='center';g.lineWidth=4;g.strokeStyle='#120804dd';const y=p.y-(1-t.t)*52;g.strokeText(t.msg,p.x,y);g.fillStyle=t.color;g.fillText(t.msg,p.x,y);g.globalAlpha=1}
   if(!me)return;
+  if(skillName){ // 스킬 이름: 크게 나타났다가 사라져요
+    const n=skillName,a=1.5-n.t,z=a<.14?1.9-a/.14*.9:1+a*.04,px=Math.min(46,vw/10),y=vh*.2;g.save();g.translate(vw/2,y);g.scale(z,z);g.globalAlpha=Math.min(1,n.t*2.5);
+    g.font=`900 ${px}px Georgia,"Apple SD Gothic Neo",serif`;g.textAlign='center';g.lineWidth=7;g.strokeStyle='#0a0408';g.strokeText(n.text,0,0);g.shadowColor=n.color;g.shadowBlur=22;g.fillStyle=n.color;g.fillText(n.text,0,0);g.shadowBlur=0;
+    const w=g.measureText(n.text).width*.62,l=g.createLinearGradient(-w,0,w,0);l.addColorStop(0,'#0000');l.addColorStop(.5,n.color);l.addColorStop(1,'#0000');g.fillStyle=l;g.fillRect(-w,px*.32,w*2,2.5);g.restore()}
   compass();
   if(map==='cave')label(`🕳️ ${floor}층 / ${TOP_FLOOR} · 내 최고 ${me.cave}층`,vw/2,vh-182,'#ffd9a0',15);
   const boss=beasts.find(b=>!b.dead&&b.angry&&(statOf(b).boss||b.hidden));
@@ -80,5 +84,5 @@ $('menu').addEventListener('click',qualText);
   addEventListener('error',e=>{if(/skin\.js/.test(e.filename||'')&&!(window.Skin&&window.Skin.ready))dispatchEvent(new Event('skin3dfail'))});
   addEventListener('skin3dready',()=>{if(failed)return;note.textContent='⚔️ 3D 준비 완료!';draw=draw3d;go.disabled=false;go.textContent='모험 시작';qualText()});
   addEventListener('skin3dfail',()=>{failed=true;note.textContent='3D 화면을 켜지 못했어요. 인터넷 연결을 확인하고 다시 시도하거나, 크롬·사파리 최신 버전으로 열어주세요.';go.disabled=false;go.textContent='다시 시도';go.onclick=()=>location.reload()});
-  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=46';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
+  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=47';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
 }

@@ -76,7 +76,7 @@ const POWERS=[
   [{gold:.2},{xp:.15}],[{crit:.1},{guard:.08}],[{steal:.01},{regen:.01}],[{crit:.12},{xp:.2}],[{gold:.4},{guard:.12}],
   [{steal:.015},{regen:.012}],[{crit:.18},{guard:.15}],[{steal:.02},{xp:.3}],[{crit:.22},{guard:.18}],[{crit:.25,steal:.02},{gold:.6,regen:.015}]
 ];
-const PERK_TEXT={crit:v=>`치명타 ${R(v*100)}%`,steal:v=>`공격 시 체력 ${v*100}% 흡수`,guard:v=>`받는 피해 -${R(v*100)}%`,regen:v=>`매초 체력 ${R(v*1000)/10}% 회복`,xp:v=>`경험치 +${R(v*100)}%`,gold:v=>`사냥 돈 +${R(v*100)}%`};
+const PERK_TEXT={crit:v=>`치명타 확률 +${R(v*100)}%`,steal:v=>`공격 시 체력 ${v*100}% 흡수`,guard:v=>`받는 피해 -${R(v*100)}%`,regen:v=>`매초 체력 ${R(v*1000)/10}% 회복`,xp:v=>`경험치 +${R(v*100)}%`,gold:v=>`사냥 돈 +${R(v*100)}%`};
 
 LANDS.forEach(([key,name,icon,lv,color,ground,patch,blade,tree,sky,mark],i)=>{
   const [[nb,nname,ncolor,nextra],[bb,bname,bcolor,bextra,bbehind,bsize],[tname,ticon]]=FAUNA[key];
