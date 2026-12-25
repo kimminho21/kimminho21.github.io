@@ -34,7 +34,7 @@
 - 🧿 히든 몬스터는 동굴의 층을 바로 넘는 '층 돌파 부적'을 줍니다.
 
 ## 음악 출처
-`bgm/`의 곡은 이 게임을 위해 편곡·작곡했습니다. 한국(아리랑), 일본(사쿠라), 중국(모리화), 멕시코(라 쿠카라차), 러시아(코로베이니키), 그리스(세이킬로스의 비문)는 저작권이 없는 전통 선율을 씁니다.
+`bgm/`의 20곡은 모두 이 게임을 위해 새로 작곡한 사막 서사시 풍의 자작곡입니다. 노래하는 목소리는 코드로 합성했습니다. 
 악기 샘플: [VCSL](https://github.com/sgossner/VCSL), [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) (CC0), FluidR3 GM / [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts).
 - 💬 같은 맵에 있는 사람이 실시간으로 보이고 채팅할 수 있습니다. Firebase 규칙에서 `room`, `chat` 읽기·쓰기가 허용되어야 합니다.
 - 💀 동굴 300층부터는 맞으면 체력이 1만큼만 남는 초살 공격(보라색 원)이 나옵니다.
