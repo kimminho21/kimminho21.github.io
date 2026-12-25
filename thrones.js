@@ -10,7 +10,7 @@ const THRONES=[ // 자리(마을 중심 기준), 크기, 바라보는 쪽, 색
 function champions(){
   if(!me)return [];
   const mine={id:me.id,lv:me.lv,cave:me.cave,look:lookOf(me),face:me.face};
-  return [...others.filter(r=>r.id!==me.id),mine].filter(r=>Number(r.cave)>0&&Number.isFinite(r.lv))
+  return [...others.filter(r=>r.id!==me.id).map(r=>({...r,cave:kingRec(r)})),mine].filter(r=>Number(r.cave)>0&&Number.isFinite(r.lv))
     .sort((a,b)=>b.cave-a.cave||b.lv-a.lv).slice(0,5);
 }
 const sitters=new Map(),SIT_PX=2.2;

@@ -28,7 +28,7 @@ const nextKing=f=>Math.min(TOP_FLOOR,Math.ceil(f/100)*100);
 // 왕의 몸값: 보통 층보다 체력 2.2배, 공격력 1.12배
 function kingStat(f,st){const k=kingAt(f);return k?{...st,name:k[0],hp:R(st.hp*2.2),atk:R(st.atk*1.12),xp:st.xp*6,boss:true,king:true,speed:110,size:Math.max(st.size,46),el:k[2],sig:[k[3],k[4],k[6],k[7],k[8],k[9],k[5]]}:st}
 function crownKing(f){ // 왕을 쓰러뜨렸을 때: 기록, 상금, 심연 장비
-  const k=kingAt(f),first=me.cave<f,gold=f*(first?1500:400);me.cave=Math.max(me.cave,f);me.gold+=gold;
+  const k=kingAt(f),first=me.cave<f,gold=f*(first?1500:400);me.cave=me.king=Math.max(me.king,f);me.gold+=gold;
   announce(first?`👑 ${f}층 기록 달성!`:`👑 ${k[0]} 격파!`,`${k[0]} 격파 · +${gold.toLocaleString()}원${first?' · 새 기록이 랭킹에 올라가요':''}`,'#ffd23f');banner.t=4;
   log(`👑 ${k[0]}을(를) 쓰러뜨렸어요!`);for(let i=0;i<6;i++)burst(hero.x+rnd(-90,90),hero.y-rnd(10,100),i%2?'#ffffff':'#ffd23f',34,320);
   const keep={...banner};for(let n=first?2:1;n>0;n--)for(let t=0;t<40&&!rollAbyss(f,true,true);t++);if(banner)Object.assign(banner,keep);

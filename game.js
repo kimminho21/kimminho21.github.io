@@ -175,12 +175,15 @@ const harm=(atk,mul=1)=>Math.max(1,Math.round(atk*atk/(atk+def()+1)*mul*guard())
 const healRate=()=>(map==='cave'?1/(1+floor/20):1)*(beasts.some(b=>b.hidden&&b.angry&&!b.dead)?.2:1); // 동굴은 깊을수록, 히든 몬스터와 싸울 때는 더욱 회복이 안 돼요
 const maxHp=()=>Math.round((100+(me.lv-1)*22+gear('hp'))*bonus());
 const worth=key=>ITEMS[key]?ITEMS[key].str*2+ITEMS[key].def*2+ITEMS[key].hp/8+(SPEED[key]||0)/2:0;
-const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],took:{},cave:0,gold:0,kills:0,beat:{},face:null,t:0}); // beat: 히든 몬스터를 쓰러뜨린 횟수
+const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],took:{},cave:0,king:0,gold:0,kills:0,beat:{},face:null,t:0}); // beat: 히든 몬스터를 쓰러뜨린 횟수
+// 동굴 기록은 왕을 쓰러뜨린 층(100층 단위)만 인정해요. 왕이 생기기 전의 기록에는 king 값이 없어요
+const kingRec=d=>d&&Number.isFinite(d.king)&&d.king>0?Math.min(TOP_FLOOR,Math.floor(d.king/100)*100):0;
 function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
   const p=newPlayer(id),num=(v,min,dflt)=>Number.isFinite(v)&&v>=min?v:dflt;
   if(!d||typeof d!=='object')return p;
   p.lv=Math.min(LV_MAX,Math.floor(num(d.lv,1,1)));p.xp=num(d.xp,0,0);p.hp=num(d.hp,1,100);
-  p.meat=Math.floor(num(d.meat,0,0));p.kills=Math.floor(num(d.kills,0,0));p.gold=Math.floor(num(d.gold,0,0));p.cave=Math.min(TOP_FLOOR,Math.floor(num(d.cave,0,0)));p.t=num(d.t,0,0);
+  p.meat=Math.floor(num(d.meat,0,0));p.kills=Math.floor(num(d.kills,0,0));p.gold=Math.floor(num(d.gold,0,0));p.king=kingRec(d);p.cave=p.king;p.t=num(d.t,0,0);
+  const past=Math.floor(num(d.pastCave,1,num(d.king,0,-1)<0?num(d.cave,0,0):0));if(past)p.pastCave=past; // 왕을 이기지 않고 세운 옛 기록은 따로 적어만 둬요
   p.conq=Object.keys(REGIONS).filter(k=>Array.isArray(d.conq)&&d.conq.includes(k));
   for(const k of p.conq){const t=d.took&&d.took[k];p.took[k]=num(t,1,1)}
   for(const k in d.bag||{})if(ITEMS[k])p.bag[k]=Math.floor(num(d.bag[k],1,1));
@@ -257,7 +260,7 @@ function save(){ // 진짜 저장. 순서대로 하나씩 보내요
 let lastRank='';
 const lookOf=p=>Object.fromEntries(Object.keys(SLOTS).map(k=>[k,p[k]||''])); // 왕좌에 앉은 모습에 써요
 async function publishRank(p){
-  const body=JSON.stringify({id:p.id,lv:p.lv,xp:Math.floor(p.xp),kills:p.kills,conq:p.conq.length,took:p.took,cave:p.cave,look:lookOf(p),face:faceOf(p.face)});
+  const body=JSON.stringify({id:p.id,lv:p.lv,xp:Math.floor(p.xp),kills:p.kills,conq:p.conq.length,took:p.took,cave:p.cave,king:p.king,look:lookOf(p),face:faceOf(p.face)});
   if(body===lastRank)return;
   try{await request('ranks/'+encodeURIComponent(p.id),{method:'PUT',body,keepalive:true});lastRank=body}catch(e){}
 }
@@ -272,8 +275,8 @@ async function showRank(){
   if(seq!==rankSeq)return;
   rows=rows.filter(r=>r&&typeof r.id==='string'&&Number.isFinite(r.lv))
     .sort((a,b)=>b.lv-a.lv||(b.xp||0)-(a.xp||0));
-  rows=rows.filter(r=>Number(r.cave)>0).sort((a,b)=>b.cave-a.cave||b.lv-a.lv);
-  list.textContent=rows.length?'':'아직 동굴에 도전한 사람이 없어요. 첫 기록을 남겨보세요!';
+  rows=rows.map(r=>({...r,cave:kingRec(r)})).filter(r=>r.cave>0).sort((a,b)=>b.cave-a.cave||b.lv-a.lv);
+  list.textContent=rows.length?'':'아직 동굴의 왕을 쓰러뜨린 사람이 없어요. 100층 왕을 이기고 첫 기록을 남겨보세요!';
   const mine=rows.findIndex(r=>r.id===me.id);
   rows.forEach((r,i)=>{
     if(i>=20&&i!==mine)return;
@@ -1603,6 +1606,7 @@ async function start(){
   for(const el of ['login'])$(el).classList.add('hide');
   $('hud').classList.remove('hide');$('sound').classList.remove('hide');$('actions').classList.remove('hide');$('topBar').classList.remove('hide');
   log(isNew?`환영해요, ${id}님! 마을 밖의 슬라임부터 사냥해보세요`:`다시 오셨네요, ${id}님!`);
+  if(me.pastCave&&!me.king){announce('👑 동굴 기록이 새로 시작돼요','이제 100층마다 있는 왕을 쓰러뜨려야 기록이 남아요','#ffd23f');banner.t=5;log(`이전에 간 ${me.pastCave}층은 왕을 이기지 않아서 기록에서 빠졌어요`)}
   if(restored)log('저장 안 된 진행을 불러왔어요. 메뉴에서 저장해주세요');
   refreshLands();setInterval(refreshLands,60000);
   if(isNew)save();else{$('sync').textContent=cloud?'☁️ 온라인 연결됨':'⚠️ 이 기기에만 저장돼요';if(cloud&&!restored)publishRank(me)}
