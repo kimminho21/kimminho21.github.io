@@ -17,7 +17,7 @@ const Net=(()=>{
       if(q.map!==v.p.m||Math.hypot(q.x-x,q.y-y)>400){q.x=x;q.y=y}
       q.map=v.p.m;q.tx=x;q.ty=y;q.v=Math.hypot(x-q.x,y-q.y)/.55;q.t=v.p.t;if(good(v.p.c)&&v.p.c!==q.hit){if(q.hit)q.swing++;q.hit=v.p.c}
     }
-    if(q&&v.i){q.lv=good(v.i.lv)?Math.max(1,Math.min(100,Math.floor(v.i.lv))):1;q.look=cleanLook(v.i.look);q.face=faceOf(v.i.face);q.key=JSON.stringify([q.look,q.face])}
+    if(q&&v.i){q.lv=good(v.i.lv)?Math.max(1,Math.min(LV_MAX,Math.floor(v.i.lv))):1;q.look=cleanLook(v.i.look);q.face=faceOf(v.i.face);q.key=JSON.stringify([q.look,q.face])}
   }
   const raw={};
   function put(path,data,patch){ // Firebase 스트림 한 건을 내 복사본에 반영해요

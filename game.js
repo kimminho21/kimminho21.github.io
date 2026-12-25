@@ -151,14 +151,14 @@ for(const [zone,key,name,type,a,d,hp,look,price,art,spd] of [
 
 /* ---------- 캐릭터 ---------- */
 let me=null,cloud=false,dirty=false,restored=false,isNew=false,queue=Promise.resolve();
-const need=lv=>Math.max(8,Math.round((Math.round(30*Math.pow(lv,1.7)))*(lv<50?.33:1))); // 50레벨까지는 세 배 빨리 올라요
+const need=lv=>Math.max(8,Math.round((Math.round(30*Math.pow(lv,1.7)))*(lv<50?.33:lv<100?1:3+(lv-100)*.09))); // 50레벨까지는 세 배 빨리, 100레벨부터는 점점 더 천천히 올라요
 const gear=k=>Object.keys(SLOTS).reduce((sum,slot)=>sum+(ITEMS[me[slot]]?ITEMS[me[slot]][k]:0),0);
 const buffs={str:0,def:0};
 const PERK={}; // 장비의 특수 능력: crit, steal, guard, regen, xp, gold, might
 const perk=name=>me?Object.keys(SLOTS).reduce((sum,slot)=>sum+(PERK[me[slot]]&&PERK[me[slot]][name]||0),0)+setPerk(name):0;
 let setPerk=()=>0; // 세트 효과 (abyss.js)
 const guard=()=>1-Math.min(.65,perk('guard')); // 받는 피해 배율
-const LV_MAX=100;
+const LV_MAX=200;
 function levelUp(){ // 쌓인 경험치만큼 올려요. 최고 레벨에서는 더 쌓이지 않아요
   let up=0;
   while(me.lv<LV_MAX&&me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;up++}
@@ -166,7 +166,7 @@ function levelUp(){ // 쌓인 경험치만큼 올려요. 최고 레벨에서는 
   return up;
 }
 const speed=()=>190*(1+(me&&SPEED[me.boots]||0)/100);
-const bonus=()=>1+me.conq.length*.05; // 접수한 지역마다 힘과 체력 +5%
+const bonus=()=>(1+me.conq.length*.05)*(1+Math.max(0,me.lv-100)*.002); // 접수한 지역마다 힘과 체력 +5%, 100레벨부터는 레벨마다 +0.2%
 const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(1+perk('might'))*bonus());
 const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
 // 방어력이 아무리 높아도 피해가 0이 되지는 않아요
