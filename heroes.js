@@ -69,7 +69,13 @@ function beatHidden(b){
   if(levelUp()){me.hp=maxHp();log(`🎉 레벨 ${me.lv}!`)}
   for(let i=0;i<h.reward;i++)gain('bigmeat');
   announce(`🏆 ${h.name} 격파!`,`“${h.lose}”`,'#ffd23f');save();
-  rollRelic(h.boss?.3:.08);rollSupreme(b.type);
+  rollRelic(h.boss?.3:.08);rollSupreme(b.type);rollBreaker(b.type);save();
+}
+// 히든 몬스터만 주는 층 돌파 부적
+function rollBreaker(type){
+  const boss=HIDDEN[type].boss;
+  if(!boss&&Math.random()>=.4)return;
+  const n=boss?3:1;me.use.breaker=(me.use.breaker||0)+n;log(`🧿 층 돌파 부적 ${n}개 획득! 동굴에서 써보세요`);
 }
 
 /* ---------- 모습 ---------- */
