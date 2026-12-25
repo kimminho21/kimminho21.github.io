@@ -202,6 +202,23 @@ const Music=(()=>{
     }}
   };
   for(const [key,w] of Object.entries(WORLD))SONGS[key]=worldSong(w);
+  SONGS.hidden=SONGS.boss; // 파일을 못 받았을 때 쓰는 곡
+  // 실제 악기 샘플로 만든 나라별 곡과 히든 보스 곡 (길이는 초). 파일 앞뒤 .25초는 이어 붙이는 여유분
+  const TRACKS={korea:68.571,japan:88.421,china:76.8,india:87.273,egypt:80,greece:77.143,norway:93.333,mexico:72.727,russia:101.538,usa:80,hidden:45.714},loaded={};
+  let playing=null;
+  const track=key=>loaded[key]||(loaded[key]=fetch(`bgm/${key}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).catch(()=>{loaded[key]=null;return null}));
+  let file=false; // 지금 곡을 파일로 틀고 있는지
+  function playFile(){
+    const key=name,to=bus;file=!!TRACKS[key];
+    if(!file)return;
+    for(const k in loaded)if(k!==key&&k!=='hidden')delete loaded[k]; // 메모리 아끼기
+    track(key).then(b=>{
+      if(name!==key||bus!==to)return;
+      if(!b){file=false;step=0;next=ac.currentTime+.1;return} // 못 받으면 예전 합성음으로
+      const s=ac.createBufferSource(),v=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=.25;s.loopEnd=.25+TRACKS[key];v.gain.value=1.15;
+      s.connect(v).connect(to.dry);s.start(0,.25);playing=s;
+    });
+  }
   function makeBus(){
     const dry=ac.createGain(),echo=ac.createGain();dry.connect(master);echo.connect(wet);
     for(const x of [dry,echo]){x.gain.setValueAtTime(0,ac.currentTime);x.gain.linearRampToValueAtTime(1,ac.currentTime+1)}
@@ -220,6 +237,7 @@ const Music=(()=>{
     bus=makeBus();
   }
   function schedule(){
+    if(file)return;
     if(next<ac.currentTime)next=ac.currentTime+.05;
     const song=SONGS[name],beat=60/song.bpm;
     while(next<ac.currentTime+.4){song.play(Math.floor(step/16)%8,step%16,next,beat);step++;next+=beat/4}
@@ -228,16 +246,16 @@ const Music=(()=>{
     if(to===name||!SONGS[to])return;
     name=to;step=0;
     if(!ac)return;
-    const old=bus,now=ac.currentTime;
-    for(const x of [old.dry,old.echo]){x.gain.cancelScheduledValues(now);x.gain.setValueAtTime(x.gain.value,now);x.gain.linearRampToValueAtTime(0,now+1.2)}
+    const old=bus,now=ac.currentTime,last=playing,cut=to==='hidden'?.25:1.2;playing=null;if(last)last.stop(now+cut+.1);
+    for(const x of [old.dry,old.echo]){x.gain.cancelScheduledValues(now);x.gain.setValueAtTime(x.gain.value,now);x.gain.linearRampToValueAtTime(0,now+cut)}
     setTimeout(()=>{old.dry.disconnect();old.echo.disconnect()},8000);
-    bus=makeBus();next=now+.1;
+    bus=makeBus();next=now+.1;playFile();
   }
   function start(){
     if(!on||timer||document.hidden)return;
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC)return;
-    if(!ac)setup(AC);
+    if(!ac){setup(AC);playFile()}
     ac.resume();next=ac.currentTime+.1;schedule();timer=setInterval(schedule,100);
   }
   function stop(){clearInterval(timer);timer=null;if(ac)ac.suspend()}

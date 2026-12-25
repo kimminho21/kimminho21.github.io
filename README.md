@@ -27,3 +27,7 @@
 - ✨ 동굴 10층부터는 동굴에서만 나오는 신화 장비가 드물게 나옵니다.
 - 💫 히든 몬스터는 각자 하나뿐인 초월 장비를 아주 드물게 남깁니다.
 - 📱 휴대폰 브라우저에서 '홈 화면에 추가'하면 앱처럼 실행됩니다.
+
+## 음악 출처
+`bgm/`의 곡은 이 게임을 위해 편곡·작곡했습니다. 한국(아리랑), 일본(사쿠라), 중국(모리화), 멕시코(라 쿠카라차), 러시아(코로베이니키), 그리스(세이킬로스의 비문)는 저작권이 없는 전통 선율을 씁니다.
+악기 샘플: [VCSL](https://github.com/sgossner/VCSL), [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) (CC0), FluidR3 GM / [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts).

@@ -1178,7 +1178,8 @@ let lastDraw=0,song='village',nextSong='village',songWait=0;
 function atmosphere(dt){
   const here=me?regionOf(hero):null;
   for(const k in mood)mood[k]+=((here===k?1:0)-mood[k])*Math.min(1,dt*1.5);
-  const fight=me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),want=map==='cave'?'cave':fight?'boss':here||'village';
+  const hiddenFight=me&&beasts.some(b=>b.hidden&&!b.dead&&(b.angry||target===b)); // 히든 몬스터와 싸울 때는 긴박한 곡
+  const fight=hiddenFight||me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),want=hiddenFight?'hidden':map==='cave'?'cave':fight?'boss':here||'village';
   if(want!==nextSong){nextSong=want;songWait=fight?0:1.2}
   else if(nextSong!==song&&(songWait-=dt)<=0){song=nextSong;Music.theme(song)}
 }
@@ -1432,9 +1433,17 @@ $('rank').onclick=showRank;
 const soundIcon=()=>{$('sound').textContent=Music.on?'🔊':'🔇'};
 $('sound').onclick=()=>{Music.toggle();soundIcon();$('sound').blur()};
 soundIcon();
-addEventListener('visibilitychange',()=>{document.hidden?Music.stop():me&&Music.start()});
+// 게임하는 동안 휴대폰 화면이 저절로 꺼지지 않게 해요 (다른 앱에 다녀오면 풀리므로 다시 걸어요)
+let awake=null,asking=false;
+async function keepAwake(){
+  if(!me||document.hidden||asking||awake&&!awake.released||!navigator.wakeLock)return;
+  asking=true;
+  try{awake=await navigator.wakeLock.request('screen')}catch(e){awake=null} // 절전 모드면 거절될 수 있어요
+  asking=false;
+}
+addEventListener('visibilitychange',()=>{document.hidden?Music.stop():me&&Music.start();keepAwake()});
 // 휴대폰에서 소리가 멈췄다면 다음 터치 때 다시 켜요
-addEventListener('pointerup',()=>{if(me)Music.wake()});
+addEventListener('pointerup',()=>{if(me){Music.wake();keepAwake()}});
 $('rankClose').onclick=()=>$('rankModal').classList.add('hide');
 $('close').onclick=()=>$('bagModal').classList.add('hide');
 const closeMenu=()=>$('menuModal').classList.add('hide');
@@ -1502,7 +1511,7 @@ async function start(){
     $('loginMsg').textContent=e instanceof WrongPassword?'비밀번호가 달라요 (이미 있는 아이디예요)':'접속하지 못했어요. 다시 시도해주세요';
     return;
   }
-  me.hp=Math.min(me.hp,maxHp());$('pw').value='';$('pw').blur();
+  keepAwake();me.hp=Math.min(me.hp,maxHp());$('pw').value='';$('pw').blur();
   try{localStorage.setItem('stoneage-last',id)}catch(e){}
   $('id').blur();
   for(const el of ['login'])$(el).classList.add('hide');
