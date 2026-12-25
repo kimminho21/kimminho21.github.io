@@ -448,7 +448,7 @@ function kill(b){
   burst(b.x,b.y,'#f4e3c1',18,150);
   const el=b.stat&&b.stat.elite?4:1;if(el>1){me.gold+=R(s.lv*60);log(`💠 정예 몬스터 격파! +${(s.lv*60).toLocaleString()}원`)}
   const xp=Math.round(el*s.xp*((me.hat==='dragoncrown'?1.3:1)+perk('xp'))*(b.hard?1.25:1));
-  if(REGIONS[s.zone]&&REGIONS[s.zone].country){const gold=Math.round((s.boss?s.lv*100:s.lv*1.5)*(1+perk('gold')));me.gold+=gold;float(b.x,b.y-46,`+${gold}원`,'#ffe45c')}
+  if(REGIONS[s.zone]&&REGIONS[s.zone].country){const rich=REGIONS[s.zone].space?16:1,gold=Math.round((s.boss?s.lv*100:s.lv*1.5)*rich*(1+perk('gold')));me.gold+=gold;float(b.x,b.y-46,`+${gold}원`,'#ffe45c')}
   me.kills++;me.xp+=xp;float(b.x,b.y-30,'+'+xp+' EXP','#8fe3ff');
   for(const [item,p] of DROPS[b.type])if(Math.random()<p*(el>1?2.5:1))gain(item);
   if(levelUp()){ring(hero.x,hero.y+14,'#ffe45c');burst(hero.x,hero.y-20,'#ffe45c',30,190);me.hp=maxHp();log(`🎉 레벨 ${me.lv}! 힘과 체력이 늘었어요`);keep()}
@@ -1417,7 +1417,7 @@ function shopRow(icon,name,info,color,buttons){
 function sold(gain){me.gold+=gain;keep()}
 function buy(k){
   if(me.gold<SHOP[k].price||me.bag[k])return;
-  if(!confirm(`${ITEMS[k].name}을(를) ${SHOP[k].price}원에 살까요?`))return;
+  if(!confirm(`${ITEMS[k].name}을(를) ${SHOP[k].price.toLocaleString()}원에 살까요?`))return;
   me.gold-=SHOP[k].price;me.bag[k]=1;me[ITEMS[k].type]=k;keep();
 }
 const bulk=()=>Object.keys(ITEMS).filter(k=>!special(k)&&!Object.values(REGIONS).some(r=>r.trophy===k)&&spare(k)>0);
@@ -1427,8 +1427,10 @@ function shop(){
   $('tabBuy').classList.toggle('on',shopTab==='buy');$('tabSell').classList.toggle('on',shopTab==='sell');
   if(shopTab==='buy'){
     const town=map==='town',star=!town&&contested(map);
-    $('shopNote').textContent=town?'':star?`★ ${ownerOf(map).id}님이 차지한 땅이라 강화 장비가 들어왔어요`:'다른 유저가 이 땅을 차지하면 ★강화 장비가 들어와요';
-    for(const k in SHOP){if(town?SHOP[k].zone:SHOP[k].zone!==map||SHOP[k].star!==star)continue;const own=!!me.bag[k],p=SHOP[k].price;
+    $('shopNote').textContent=town?'':REGIONS[map].space?'🚀 우주 상점! 몬스터를 잡아 모은 돈으로 최고의 장비를 사세요':star?`★ ${ownerOf(map).id}님이 차지한 땅이라 강화 장비가 들어왔어요`:'다른 유저가 이 땅을 차지하면 ★강화 장비가 들어와요';
+    let shopHead='';
+    for(const k in SHOP){const far=!town&&REGIONS[map].space;if(town?SHOP[k].zone:SHOP[k].zone!==map||!far&&SHOP[k].star!==star)continue;
+      const head=far&&(ITEMS[k].limited?'💎 한정판 · 여기서만 팔아요':ITEMS[k].star?'★ 강화 세트':'🚀 행성 세트');if(head&&head!==shopHead){shopHead=head;list.append(el('h3','spaceHead',head))}const own=!!me.bag[k],p=SHOP[k].price;
       shopRow(pic(k),ITEMS[k].name,statText(k)+(SHOP[k].power?` · ✨${SHOP[k].power}`:'')+(effectText(k)?`\n${effectText(k)}`:''),'#e8590c',[[own?'보유 중':`${p.toLocaleString()}원`,()=>buy(k),own||me.gold<p]])}
     for(const k in SUPPLY)shopRow(USES[k].icon,USES[k].name,`${USES[k].text} · 보유 ${me.use[k]||0}`,'#4a2c12',
       [[`${SUPPLY[k]}원`,()=>{if(me.gold>=SUPPLY[k]){me.gold-=SUPPLY[k];me.use[k]=(me.use[k]||0)+1;keep()}},me.gold<SUPPLY[k]]]);
@@ -1538,7 +1540,7 @@ function showMap(){
   const list=$('mapList'),run=chased();list.textContent='';
   $('mapMsg').textContent=run?'😡 쫓기는 중에는 순간이동할 수 없어요. 관문을 지나 마을로!':'';
   for(const key of ['town',...Object.keys(REGIONS)]){
-    if(key===SPACE[0][0])list.append(el('h3','spaceHead','🚀 우주 원정 · 레벨 200~2000'));
+    if(key===SPACE[0][0])list.append(el('h3','spaceHead','🚀 우주 원정 · 레벨 100~2000'));
     const r=REGIONS[key],o=r&&ownerOf(key),row=el('div','row'),text=el('div','txt'),here=key===map;
     text.append(el('b','',r?`${r.icon} ${r.name} (Lv.${r.lv})`:'🏕️ 마을'),
       el('small','',!r?'체력 회복 · 상점':!o?'아직 주인이 없어요':`👑 점령: ${o.id}${contested(key)?' · 몬스터 강화, ★장비 판매':''}`));

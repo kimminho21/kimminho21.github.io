@@ -25,7 +25,7 @@ const ABYSS=[ // 이름, 색, 빛, [검, 둔기, 창/지팡이], 투구, 갑옷,
   ['공허','#2a1c48','#9060ff',['사건의 지평선','중력 붕괴망치','공허를 꿰뚫는 창'],'공허의 가면','암흑물질 갑주','시공을 접는 장화','특이점 반지','삼켜진 별'],
   ['창조','#e8d080','#fff0a0',['창조주의 검','빅뱅 망치','태초의 빛'],'창조주의 후광','태초의 갑주','우주를 걷는 신발','무한의 반지','모든 것의 시작']
 ];
-const SPACE_FROM=12,SPACE_POW=[2.5,3.8,5,6.3,7.5,8.8,10,11.1,12.3,13.6],powOf=t=>t<SPACE_FROM?t:SPACE_POW[t-SPACE_FROM];
+const SPACE_FROM=12,SPACE_POW=[1,2.8,4.4,6,7.5,8.9,10.1,11.2,12.4,13.6],powOf=t=>t<SPACE_FROM?t:SPACE_POW[t-SPACE_FROM];
 const SWORDS=['longsword','silver_dagger','flamberge','gilded_sword','longsword','messer','rusted_blade','broad_greatsword','black_longsword','gilded_sword','flamberge','black_longsword'],
   MAULS=['flanged_mace','carpenter_hammer','quarry_maul','war_maul','flanged_mace','bearded_axe','flanged_mace','quarry_maul','bearded_axe','war_maul','quarry_maul','war_maul'],
   POLES=['bone_javelin','bone_javelin','skull_staff','bone_javelin','crescent_staff','crescent_staff','skull_staff','bone_javelin','crescent_staff','bone_javelin','crescent_staff','skull_staff'],
@@ -55,9 +55,18 @@ ABYSS.forEach(([set,c,glow,[w1,w2,w3],hat,armor,boots,ring,neck],t)=>{
     ICON.aby='👑';
   }
 });
+// 우주 상점 한정판: 드롭되지 않고 그 행성 상점에서만 팔아요. 같은 세트로 쳐요
+const LIMITED=[['문라이트 엑스칼리버','은월의 여왕 드레스아머','달빛 다이아몬드'],['전쟁신 아레스의 대검','불멸의 군신갑','붉은 별 루비'],['여왕벌의 황금 레이피어','황금 여왕의 갑옷','샛별 옐로 다이아'],['용암왕의 파멸검','화룡왕의 비늘갑','영원한 불꽃 오팔'],['토성왕의 고리검','궤도 황제의 갑주','천 개의 고리 반지'],
+  ['포세이돈의 심판검','심해황제의 갑옷','아틀란티스의 진주'],['별똥별 유성도','빛의 속도 슈트','소원을 이루는 별'],['은하 여제의 검','성운 여제의 로브','빅뱅의 조각'],['블랙홀 이터','무한 중력갑','시간이 멈춘 반지'],['신을 베는 검','신의 갑옷','전지전능의 눈']];
+LIMITED.forEach((names,i)=>{const t=SPACE_FROM+i,pw=powOf(t),k=Math.min(1.1,pw/11),s=ABYSS_STR(pw)*1.5,d=ABYSS_DEF(pw)*1.5,h=ABYSS_HP(pw)*1.5,[,c,glow]=ABYSS[t];
+  [['v1','weapon',s,d*.05,h*.05,'fang','⚔️',{crit:.28+.17*k,steal:.03+.02*k,might:.1+.05*k},['longsword','flamberge','gilded_sword','broad_greatsword','gilded_sword','longsword','flamberge','gilded_sword','black_longsword','broad_greatsword'][i]],
+   ['v2','armor',s*.12,d*.45,h*.42,c,'🛡️',{guard:.25+.12*k,regen:.04+.04*k}],
+   ['v3','acc',s*.26,d*.16,h*.22,'','💎',{crit:.12+.12*k,might:.1+.08*k,gold:1+.2*i}]].forEach(([p,type,a,b,hp,look,icon,perk,m3],j)=>{const key=aKey(t,p);
+    ITEMS[key]=Object.assign(E('💎 '+names[j],type,R(a),R(b),R(hp),look),{set:t,limited:true,fx:{t,c,glow,m3,part:p,st:t%12}});PERK[key]=perk;ICON[key]=icon;
+    RELICS[key]={item:ITEMS[key],icon,power:Object.entries(perk).map(([n,v])=>PERK_TEXT[n](v)).join(' · ')}})});
 // 무기 아이콘: 기본 그림에 세트 색을 입혀요
 for(const k in ITEMS)if(ITEMS[k].fx&&ITEMS[k].type==='weapon'){
-  const {part,c,glow,t}=ITEMS[k].fx,base=part==='w1'?['katana','fang','meteor','khopesh'][t%4]:part==='w2'?['morningstar','viking','relic_hammer'][t%3]:['trishula','olympus','guandao'][t%3];
+  const {part,c,glow,t}=ITEMS[k].fx,base=part==='w1'||part==='v1'?['katana','fang','meteor','khopesh'][t%4]:part==='w2'?['morningstar','viking','relic_hammer'][t%3]:['trishula','olympus','guandao'][t%3];
   WEAPON_ART[k]=()=>{WEAPON_ART[base]();g.save();g.globalCompositeOperation='source-atop';g.globalAlpha=.55;g.fillStyle=c;g.fillRect(-90,-120,180,160);g.restore();
     g.save();g.globalCompositeOperation='destination-over';g.shadowColor=glow;g.shadowBlur=14;blob(0,-46,9,26,glow+'88');g.restore();if(ITEMS[k].star)for(const y of [-24,-44,-62])glint(y%3*3,y,7,'255,225,120')};
 }
@@ -94,8 +103,9 @@ function rollSpace(zone,boss,elite){
   if(me.bag[k]){const v=abyssPrice(k);me.gold+=v;log(`💰 ${ITEMS[k].name} (중복) → ${v.toLocaleString()}원`);return true}
   gain(k);announce(`🚀 ${ABYSS[t][0]} 세트 획득!`,`${ITEMS[k].name} · ${RELICS[k].power}`,ABYSS[t][2]);banner.t=3.5;for(let j=0;j<4;j++)burst(hero.x+rnd(-70,70),hero.y-rnd(10,90),j%2?'#ffffff':ABYSS[t][2],28,280);save();return true;
 }
-// 행성 상점: 그 행성 세트의 망치, 투구, 반지를 팔아요
-SPACE.forEach((s,i)=>{for(const p of ['w2','hat','ring'])for(const star of [false,true]){const k=aKey(SPACE_FROM+i,p,star);SHOP[k]={price:abyssPrice(k)*12,zone:s[0],star,power:RELICS[k].power}}});
+// 행성 상점: 한정판 3종, 그 행성 세트 8부위, ★강화 세트 8부위를 모두 팔아요
+SPACE.forEach((s,i)=>{const put=(k,mul,star)=>{SHOP[k]={price:Math.round(abyssPrice(k)*mul/1000)*1000,zone:s[0],star,power:RELICS[k].power}};
+  for(const p of ['v1','v2','v3'])put(aKey(SPACE_FROM+i,p),55,false);for(const star of [false,true])for(const p of A_PARTS)put(aKey(SPACE_FROM+i,p,star),12,star)});
 
 /* ---------- 나라별 사냥 장비: 그 나라 몬스터에게서만 나와요 ---------- */
 const HUNT={
