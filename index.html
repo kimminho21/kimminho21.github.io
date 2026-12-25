@@ -36,6 +36,11 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
 #shopList small{display:block;font-size:11px}
 #shopList button{padding:6px 9px;font-size:12px;white-space:nowrap}
 #shopList button.wide{width:100%;margin-bottom:6px}
+#mapList{text-align:left;margin:6px 0 12px}
+#mapList .row{display:flex;align-items:center;gap:8px;border-bottom:1px dashed #b99a66;padding:8px 2px;line-height:1.35}
+#mapList .txt{flex:1;min-width:0;font-size:14px}
+#mapList small{display:block;font-size:11px}
+#mapList button{padding:8px 12px;font-size:12px;white-space:nowrap}
 button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
 #rankList{text-align:left;font-size:14px;margin:10px 0}
 #bagModal{padding:8px}
@@ -77,7 +82,7 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <button id="eat">🍖<small>고기 <span id="meat">0</span></small></button>
   <button id="bag">🎒<small>인벤토리</small></button>
   <button id="rank">🏆<small>랭킹</small></button>
-  <button id="home">🏕️<small>마을</small></button>
+  <button id="home">🗺️<small>지도</small></button>
   <button id="menu">☰<small>메뉴</small></button>
 </div>
 <div id="login" class="modal"><div class="panel">
@@ -103,27 +108,36 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <button id="close" style="width:100%">닫기</button>
 </div></div>
 <div id="shopModal" class="modal hide"><div class="panel">
-  <h2>🏪 원시 상점</h2>
+  <h2 id="shopTitle">🏪 원시 상점</h2>
   <b id="gold"></b>
   <div class="tabs"><button id="tabBuy">사기</button><button id="tabSell">팔기</button></div>
+  <small id="shopNote"></small>
   <div id="shopList"></div>
   <button id="shopClose" style="width:100%">닫기</button>
 </div></div>
+<div id="mapModal" class="modal hide"><div class="panel">
+  <h2>🗺️ 지도</h2>
+  <small id="mapMsg"></small>
+  <div id="mapList"></div>
+  <button id="mapClose" style="width:100%">닫기</button>
+</div></div>
 <div id="rankModal" class="modal hide"><div class="panel">
-  <h2>🏆 레벨 랭킹</h2>
+  <h2>🏆 랭킹</h2>
+  <div class="tabs"><button id="rankLv">레벨</button><button id="rankCave">동굴 도전</button></div>
   <div id="rankList"></div>
   <button id="rankClose" style="width:100%">닫기</button>
 </div></div>
 <div id="menuModal" class="modal hide"><div class="panel">
   <h2>☰ 메뉴</h2>
   <button id="resume">▶️ 계속하기</button>
+  <button id="menuCave">🕳️ 동굴 도전</button>
   <button id="saveNow">💾 저장하기</button>
   <button id="saveQuit">🚪 저장하고 그만하기</button>
   <button id="justQuit">✖️ 저장 안 하고 그만하기</button>
   <button id="menuMusic">🔊 음악 끄기</button>
   <p id="menuMsg"></p>
 </div></div>
-<script src="music.js?v=14"></script>
-<script src="game.js?v=14"></script>
+<script src="music.js?v=15"></script>
+<script src="game.js?v=15"></script>
 </body>
 </html>
