@@ -20,9 +20,12 @@ SPACE.forEach(([key,name,icon,lv,top,color,ground,song,m1,m2,boss,[tname,ticon]]
   const base={size:34,ring:[320,1220],zone:key},mid=Math.round((lv+top)/2);
   const put=(k,[n,el],L,hp,atk,xp,ex)=>{BEASTS[k]={name:n,lv:L,hp:R(hp),atk:R(atk),xp:R(xp),speed:100,...base,...ex};SPACE_EL[k]=el;MONSTERS[k]=MONSTERS.wolf};
   const F=v=>v-(v%5?0:1); // 5층 단위 우두머리 배율을 피해요
-  put(key+'_m',m1,lv+5,floorHp(F(lv))*.4,floorAtk(lv)*.7,need(lv)/14,{count:14});
-  put(key+'_s',m2,mid,floorHp(F(mid))*.5,floorAtk(mid)*.8,need(mid)/11,{count:12,size:38,speed:90});
-  put(key+'_b',boss,top,floorHp(F(top))*5,floorAtk(top)*1.25,need(top)*1.2,{count:1,boss:true,size:86,speed:85});
+  put(key+'_m',m1,lv+5,floorHp(F(lv))*.24,floorAtk(lv)*.5,need(lv)/3.5,{count:14});
+  put(key+'_s',m2,mid,floorHp(F(mid))*.3,floorAtk(mid)*.58,need(mid)/2.8,{count:12,size:38,speed:90});
+  put(key+'_b',boss,top,floorHp(F(top))*3.2,floorAtk(top)*1,need(top)*4,{count:1,boss:true,size:86,speed:85});
   DROPS[key+'_m']=[['meat',.8],['bigmeat',.2],['herb',.12],['power',.1]];DROPS[key+'_s']=[['meat',.8],['bigmeat',.25],['shroom',.12],['power',.1]];DROPS[key+'_b']=[['meat',1],['bigmeat',1],['power',.8],['shroom',.8],['breaker',.5]];
   ITEMS[key+'_t']=E(tname,'acc',R(ABYSS_STR(1+i)*.2),R(ABYSS_DEF(1+i)*.12),R(ABYSS_HP(1+i)*.16),'');ICON[key+'_t']=ticon;PERK[key+'_t']={might:.05+.01*i,crit:.05+.01*i};
 });
+
+// 우주에서는 레벨이 올라도 경험치가 부족해지지 않아요. 다음 행성에 갈 수 있는 레벨까지는 몬스터가 내 레벨에 맞춰 경험치를 줘요
+const spaceXp=(s,xp)=>{const i=SPACE.findIndex(p=>p[0]===s.zone);if(i<0)return xp;const cap=SPACE[i+1]?SPACE[i+1][3]+10:LV_MAX,L=Math.min(me.lv,cap);return Math.max(xp,Math.round(need(L)/(s.boss?.25:s.count===12?2.8:3.5)))};

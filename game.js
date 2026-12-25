@@ -447,9 +447,9 @@ function kill(b){
   b.dead=s.boss?120:b.type==='trike'?20:7;b.slam=null;target=null;
   burst(b.x,b.y,'#f4e3c1',18,150);
   const el=b.stat&&b.stat.elite?4:1;if(el>1){me.gold+=R(s.lv*60);log(`💠 정예 몬스터 격파! +${(s.lv*60).toLocaleString()}원`)}
-  const xp=Math.round(el*s.xp*((me.hat==='dragoncrown'?1.3:1)+perk('xp'))*(b.hard?1.25:1));
+  const xp=Math.round(el*spaceXp(s,s.xp)*((me.hat==='dragoncrown'?1.3:1)+perk('xp'))*(b.hard?1.25:1));
   if(REGIONS[s.zone]&&REGIONS[s.zone].country){const rich=REGIONS[s.zone].space?16:1,gold=Math.round((s.boss?s.lv*100:s.lv*1.5)*rich*(1+perk('gold')));me.gold+=gold;float(b.x,b.y-46,`+${gold}원`,'#ffe45c')}
-  me.kills++;me.xp+=xp;float(b.x,b.y-30,'+'+xp+' EXP','#8fe3ff');
+  me.kills++;me.xp+=xp;float(b.x,b.y-30,'+'+(xp>99999?short(xp):xp)+' EXP','#8fe3ff');
   for(const [item,p] of DROPS[b.type])if(Math.random()<p*(el>1?2.5:1))gain(item);
   if(levelUp()){ring(hero.x,hero.y+14,'#ffe45c');burst(hero.x,hero.y-20,'#ffe45c',30,190);me.hp=maxHp();log(`🎉 레벨 ${me.lv}! 힘과 체력이 늘었어요`);keep()}
   dirty=true;
