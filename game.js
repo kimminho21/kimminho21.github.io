@@ -169,7 +169,7 @@ const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(1+perk
 const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
 // 방어력이 아무리 높아도 피해가 0이 되지는 않아요
 const harm=(atk,mul=1)=>Math.max(1,Math.round(atk*atk/(atk+def()+1)*mul*guard()));
-const healRate=()=>map==='cave'?1/(1+floor/20):1; // 동굴은 깊을수록 회복이 잘 안 돼요
+const healRate=()=>(map==='cave'?1/(1+floor/20):1)*(beasts.some(b=>b.hidden&&b.angry&&!b.dead)?.2:1); // 동굴은 깊을수록, 히든 몬스터와 싸울 때는 더욱 회복이 안 돼요
 const maxHp=()=>Math.round((100+(me.lv-1)*22+gear('hp'))*bonus());
 const worth=key=>ITEMS[key]?ITEMS[key].str*2+ITEMS[key].def*2+ITEMS[key].hp/8+(SPEED[key]||0)/2:0;
 const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],took:{},cave:0,gold:0,kills:0,face:null,t:0});
@@ -717,7 +717,8 @@ function makeGround(){
   if(town){
   spot(HOME.x,HOME.y,HOME_R+26,HOME_R+26,'#7a5c384d');spot(HOME.x,HOME.y,HOME_R,HOME_R,'#8f7450');
   for(let i=0;i<260;i++){const a=rnd(0,7),r=Math.sqrt(Math.random())*HOME_R;spot(HOME.x+Math.cos(a)*r,HOME.y+Math.sin(a)*r,rnd(2,6),rnd(1.5,4),Math.random()<.5?'#0000001a':'#ffffff33')}
-  for(let a=0;a<6.28;a+=.17){const x=HOME.x+Math.cos(a)*(HOME_R+4),y=HOME.y+Math.sin(a)*(HOME_R+4);spot(x+2,y+3,9,6,'#0003');spot(x,y,8,6,'#7b766d');spot(x-2,y-2,4,2.5,'#ffffff33')}
+  if(typeof realVillage==='function'&&ready(ROCKS))realVillage(c);
+  else for(let a=0;a<6.28;a+=.17){const x=HOME.x+Math.cos(a)*(HOME_R+4),y=HOME.y+Math.sin(a)*(HOME_R+4);spot(x+2,y+3,9,6,'#0003');spot(x,y,8,6,'#7b766d');spot(x-2,y-2,4,2.5,'#ffffff33')}
   }
 }
 
@@ -1043,7 +1044,7 @@ function drawBeast(b){
   g.restore();
   for(const [x,y,r] of sp.glow){const u=x*k*sx,v=(y*k-foot)*sy;eyes.push([px+u*cos-v*sin,py+u*sin+v*cos,r*k])}
   const mine=me?me.lv:1,hard=s.lv>mine+3?'#ff7a6a':s.lv>mine?'#ffd24a':'#fff',top=b.y-z*(b.hidden?2.55:BEASTS[b.type].top||{brachio:3.15,trex:2.75,mammoth:2.15,rabbit:2.1,trike:2.15,raptor:1.8,saber:1.75,boar:1.45}[BEASTS[b.type].base||b.type]||1.75);
-  label(b.hidden?`⭐ ${s.name}`:`${s.boss?'👑 ':''}${b.stat?s.lv+'층':'Lv.'+s.lv} ${s.name}${b.hard?' ⚔️':''}`,b.x,top-8,b.hidden?'#ffd23f':hard,s.boss||b.hidden?15:12);
+  label(b.hidden?`⭐ ${map==='cave'?s.lv+'층':'Lv.'+s.lv} ${s.name}`:`${s.boss?'👑 ':''}${b.stat?s.lv+'층':'Lv.'+s.lv} ${s.name}${b.hard?' ⚔️':''}`,b.x,top-8,b.hidden?'#ffd23f':hard,s.boss||b.hidden?15:12);
   if(b.hp<b.max){g.fillStyle='#000a';g.fillRect(b.x-22,top-4,44,6);g.fillStyle='#ff3b2f';g.fillRect(b.x-21,top-3,42*Math.max(0,b.hp)/b.max,4)}
   if(b.chase&&b.angry)label('💢',b.x+z*.9,top-4+Math.sin(time*10)*3,'#fff',18);
   if(b===target){g.beginPath();g.ellipse(b.x,b.y+z*.7,z*1.3,z*.5,0,0,7);g.lineWidth=3;g.strokeStyle='#ff3b30';g.stroke()}
@@ -1132,7 +1133,7 @@ function drawCaveGate(){
     for(const [w,h,c] of [[7,19,'#ff6b1a'],[4,12,'#ffd23f']]){g.beginPath();g.moveTo(tx-w,y-7);g.quadraticCurveTo(tx-w,y-7-h*.6,tx+f*w/7,y-7-h-f);g.quadraticCurveTo(tx+w,y-7-h*.6,tx+w,y-7);g.fillStyle=c;g.fill()}
   }
   for(const k of [-1,1]){oval(x+k*70,y+28,8,6,'#e6dcc0');blob(x+k*70-3,y+27,1.6,2,'#1d1614');blob(x+k*70+3,y+27,1.6,2,'#1d1614')} // 해골
-  label('🕳️ 동굴 도전',x,y-74,'#ffb46a',14);
+  if(typeof ready!=='function'||!ready(ROCKS))label('🕳️ 동굴 도전',x,y-74,'#ffb46a',14);
 }
 function drawLairs(){
   if(map==='town')drawCaveGate();

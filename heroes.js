@@ -1,22 +1,22 @@
 'use strict';
 // 히든 몬스터: 지역과 동굴에 가끔 나타나는 아주 강한 친구들
-// hits: 내 공격 몇 번을 버티는지, bite: 한 번에 깎는 내 체력 비율
+// 세기(lv, hp, atk)는 아래에서 레벨에 맞춰 정해요
 const HIDDEN={
-  h0:{name:'김민호',title:'근육빵빵 최종보스',weight:4,hits:55,bite:.15,speed:120,size:54,boss:true,reward:3,
+  h0:{name:'김민호',title:'근육빵빵 최종보스',weight:4,speed:120,size:54,boss:true,reward:3,
     say:['3대 500은 치고 왔냐?','오늘은 하체 하는 날이다!','단백질... 단백질이 필요해','자세가 틀렸어. 다시!','한 세트만 더!'],lose:'근손실이... 왔다...'},
-  h1:{name:'신동혁',title:'달리는 쇼핑왕',weight:10,hits:28,bite:.09,speed:165,size:40,reward:1,
+  h1:{name:'신동혁',title:'달리는 쇼핑왕',weight:10,speed:165,size:40,reward:1,
     say:['이거 1+1이라 두 개 샀어','신상 러닝화 나왔다!','장바구니는 못 참지','한 바퀴만 더 뛰고!'],lose:'택배 올 시간인데...'},
-  h2:{name:'이주호',title:'두뇌파 러너',weight:10,hits:30,bite:.09,speed:165,size:40,reward:1,
+  h2:{name:'이주호',title:'두뇌파 러너',weight:10,speed:165,size:40,reward:1,
     say:['계산해보니 네가 질 확률 99%','페이스 4분 30초, 완벽해','그건 이렇게 풀면 돼','뛰면서 생각하면 더 잘 돼'],lose:'이건 계산에 없었는데!'},
-  h3:{name:'전승규',title:'국경을 넘은 병사',weight:10,hits:34,bite:.11,speed:115,size:42,reward:1,
+  h3:{name:'전승규',title:'국경을 넘은 병사',weight:10,speed:115,size:42,reward:1,
     say:['동무, 거기 서라우!','날래날래 오라우!','그 고기, 같이 먹자우','내래 가만 안 두갔어!'],lose:'후퇴, 후퇴하라우!'},
-  h4:{name:'최진우',title:'패션 투자자',weight:10,hits:30,bite:.10,speed:110,size:41,reward:2,
+  h4:{name:'최진우',title:'패션 투자자',weight:10,speed:110,size:41,reward:2,
     say:['지금이 저점이야!','오늘 코디 어때?','빨간불이다! 가즈아!','손절은 없다','이 셔츠 신상이야'],lose:'하한가라니...'},
-  h5:{name:'한중현',title:'할인 정보통 러너',weight:10,hits:28,bite:.09,speed:170,size:40,reward:2,
+  h5:{name:'한중현',title:'할인 정보통 러너',weight:10,speed:170,size:40,reward:2,
     say:['이거 오늘까지만 반값!','쿠폰 먹이면 더 싸','마라톤 접수 떴다!','카드 할인 챙겼어?'],lose:'특가 마감이라니!'},
-  h6:{name:'김성훈',title:'걸어 다니는 종합병동',weight:10,hits:40,bite:.08,speed:70,size:40,reward:1,
+  h6:{name:'김성훈',title:'걸어 다니는 종합병동',weight:10,speed:70,size:40,reward:1,
     say:['아이고 허리야...','오늘은 컨디션이 좀...','병원 갔다 와서 싸우자','무릎이 쑤시네, 비 오려나','파스 어디 갔지?'],lose:'조퇴하겠습니다...'},
-  h7:{name:'이창재',title:'메모리 줍는 출장러',weight:10,hits:32,bite:.10,speed:125,size:41,reward:2,
+  h7:{name:'이창재',title:'메모리 줍는 출장러',weight:10,speed:125,size:41,reward:2,
     say:['어? 메모리 떨어져 있네','출장비 처리해야지','DDR5다! 득템!','다음 주 또 출장이야'],lose:'비행기 시간 다 됐다!'}
 };
 for(const [k,h] of Object.entries(HIDDEN))BEASTS[k]={name:h.name,lv:999,hp:1,atk:0,xp:0,speed:h.speed,size:h.size,count:0,hidden:true};
@@ -33,12 +33,15 @@ function makeHidden(k,x,y,stat){
   return {type:k,hidden:true,stat:{name:h.name,speed:h.speed,size:h.size,boss:!!h.boss,...stat},x,y,wx:x,wy:y,ox:x,oy:y,hp,max:hp,hard:false,cd:1,
     angry:false,chase:false,back:false,dead:0,wt:0,face:1,slam:null,slamWait:3,life:90,sayWait:2,say:null};
 }
-// 지역: 들어설 때, 그리고 머무는 동안 가끔 나타나요. 내 힘에 맞춰 강해져요
+// 지역에 나오는 히든 몬스터는 모두 레벨 100이 넘어요. 유물급 장비 없이는 이기기 어려워요
+{const L={h1:105,h7:110,h5:115,h4:120,h6:125,h2:130,h3:140,h0:199};
+  for(const [k,lv] of Object.entries(L)){const x=(lv-100)/100;Object.assign(HIDDEN[k],{lv,hp:Math.round(240000*(1+x*3.4)),atk:Math.round(1400*(1+x*2.6))})}}
+// 지역: 들어설 때, 그리고 머무는 동안 가끔 나타나요
 function appear(k=pickHidden()){
   const h=HIDDEN[k],a=rnd(0,Math.PI*2),x=Math.max(80,Math.min(W-80,hero.x+Math.cos(a)*260)),y=Math.max(80,Math.min(W-80,hero.y+Math.sin(a)*220));
-  const b=makeHidden(k,x,y,{lv:me.lv+5,hp:Math.round(str()*h.hits),atk:Math.round(maxHp()*h.bite+def())});
+  const b=makeHidden(k,x,y,{lv:h.lv,hp:h.hp,atk:h.atk});
   say(b,oneOf(h.say),4);beasts.push(b);
-  announce('⚠️ 히든 몬스터 출몰!',`${h.title} ${h.name}`,h.boss?'#ffd23f':'#ff8ad0');
+  announce('⚠️ 히든 몬스터 출몰!',`Lv.${h.lv} ${h.title} ${h.name}`,h.boss?'#ffd23f':'#ff8ad0');
   burst(x,y,'#ffd23f',30,220);return b;
 }
 function hiddenTick(dt){
@@ -62,7 +65,7 @@ function caveHidden(){
   announce(`⚠️ ${floor}층 히든 몬스터!`,`${h.title} ${h.name}`,h.boss?'#ffd23f':'#ff8ad0');banner.t=2.4;
 }
 function beatHidden(b){
-  const h=HIDDEN[b.type],gold=(400+me.lv*30)*h.reward,xp=Math.round(need(me.lv)*.25*h.reward);
+  const h=HIDDEN[b.type],gold=(400+h.lv*150)*h.reward,xp=Math.round(need(me.lv)*.25*h.reward);
   beasts.splice(beasts.indexOf(b),1);target=null;hiddenWait=rnd(40,70);
   burst(b.x,b.y,'#ffd23f',45,260);ring(b.x,b.y+10,'#ffd23f');
   me.kills++;me.gold+=gold;me.xp+=xp;float(b.x,b.y-40,`+${gold}원 +${xp} EXP`,'#ffe45c');
