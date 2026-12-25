@@ -864,115 +864,14 @@ function paintHero(preview){
 }
 let eyes=[]; // 어둠 속에서 빛나는 눈 (어둠을 덮은 뒤에 그려요)
 const FRAMES=10,sprites=new Map();
-function paintBeast(type,ph,glow){
-  const jaw=(Math.sin(ph)+1)/2,run=ph,z=BEASTS[type].size; // 입을 벌렸다 닫아요
-  const eye=(x,y,r=2.4)=>{blob(x,y,r*1.5,r*1.2,'#1a0503');blob(x,y,r,r*.75,'#ff2a12');blob(x,y,r*.22,r*.7,'#1a0503');glow.push([x,y,r])};
-  const fang=(x,y,len,w=1.8)=>poly([[x-w,y],[x+w*.3,y+len],[x+w,y]],'#efe6c8');
-  const spikes=(pts,c='#20130f')=>{for(const [x,y,dx,dy] of pts)poly([[x-3.5,y],[x+dx,y+dy],[x+3.5,y]],c)};
-  const leg=(x,y,c,p,w=4.5)=>{const sw=Math.sin(run+p)*3;poly([[x-w,y],[x+w,y],[x+sw+w*.7,17],[x+sw-w*.7,17]],c);for(const q of [-3,1,5])poly([[x+sw+q-2,15],[x+sw+q+4,20],[x+sw+q+1,15]],'#d9cfae')};
-  const scar=(x,y)=>{g.beginPath();g.moveTo(x,y);g.lineTo(x+7,y+8);g.moveTo(x+5,y-1);g.lineTo(x+12,y+7);g.strokeStyle='#8c1c14';g.lineWidth=1.6;g.stroke()};
-  if(type==='rabbit'){ // 송곳니 토끼
-    poly([[4,-12],[-4,-34],[11,-15]],'#6d625f');poly([[11,-15],[14,-36],[18,-11]],'#7d716d');
-    leg(-9,6,'#57504e',0);leg(8,6,'#57504e',3);
-    spikes([[-14,-4,-7,-7],[-6,-10,-5,-9],[2,-10,-3,-8]],'#57504e');
-    oval(-3,3,16,13,'#7d716d');oval(11,-5,12,11,'#8b7f7a');
-    poly([[11,0],[25,-1],[21,3+jaw*5],[12,6]],'#4a0f0c');fang(18,0,6);fang(22,-.5,5);
-    eye(14,-8);
-  }else if(type==='boar'){ // 강철 갈기 멧돼지
-    leg(-14,4,'#2c1a12',0);leg(-3,6,'#2c1a12',3);leg(10,4,'#2c1a12',1.5);
-    spikes([[-20,-9,-9,-10],[-12,-15,-6,-14],[-4,-17,-3,-16],[5,-16,-1,-13],[12,-11,1,-11]]);
-    oval(-3,0,23,17,'#4a2c1d');oval(17,1,14,13,'#57331f');
-    poly([[9,-10],[10,-23],[18,-11]],'#3a2116');oval(28,6,7,6,'#7a3f36');blob(30,5,1.2,1.8,'#1a0503');blob(26,5,1.2,1.8,'#1a0503');
-    poly([[19,11],[33,12],[36,-5],[30,6],[20,6]],'#efe6c8');poly([[15,12],[22,17],[29,8],[20,12]],'#d9cfae');
-    eye(19,-4);scar(-10,-6);
-    const p=(ph/6.2832)%1;blob(34+p*12,7-p*6,2+p*4,2+p*3,`rgba(220,220,230,${.45-p*.45})`);
-  }else if(type==='wolf'||type==='wolfking'){ // 검은 늑대 / 늑대왕
-    const king=type==='wolfking';
-    leg(-14,2,'#23262d',0);leg(-4,4,'#2d313a',3);leg(10,2,'#23262d',1.5);
-    poly([[-15,-4],[-32,-19+Math.sin(ph)*3],[-42,-12],[-30,-9],[-36,-2],[-18,7]],'#2d313a');
-    spikes([[-14,-9,-10,-6],[-6,-12,-8,-10],[2,-13,-6,-11]],'#171a20');
-    oval(-3,1,20,13,'#3a3f49');
-    if(king){spikes([[-4,-12,-12,-14],[4,-13,-9,-19],[11,-15,-8,-17]],'#c9ced8');scar(-2,0);scar(-14,-2)}
-    poly([[3,-10],[5,-29],[14,-17]],'#23262d');poly([[13,-18],[23,-30],[23,-12]],'#2d313a');
-    oval(14,-7,13,11,'#444a56');
-    poly([[19,-11],[39,-6],[36,-2],[20,-2]],'#3a3f49');poly([[20,-2],[35,-1],[33,3+jaw*7],[19,4]],'#5a1210');
-    poly([[19,3],[33,2+jaw*7],[29,7+jaw*7],[17,7]],'#2d313a');
-    for(const x of [24,29,34])fang(x,-2,x===34?6:4);fang(30,2+jaw*7,-4);
-    dot(39,-6,2);eye(18,-10);scar(-8,-5);
-  }else if(type==='raptor'){ // 랩터: 낫 발톱과 갈퀴
-    leg(-10,4,'#3a2a16',0,5.5);leg(6,4,'#4a361c',3,5.5);
-    poly([[10,13],[20,10],[17,19]],'#efe6c8');
-    poly([[-10,-9],[-30,-10],[-48,-20+Math.sin(ph)*4],[-30,0],[-10,9]],'#5a4a1e');
-    spikes([[-26,-8,-9,-8],[-17,-9,-8,-11],[-8,-12,-7,-12],[1,-14,-5,-12],[9,-20,-7,-10]],'#8c1c14');
-    oval(-2,-1,18,13,'#6b5a24');for(const x of [-12,-4,4])poly([[x,-12],[x+4,-12],[x-1,4]],'#2a200c');
-    poly([[5,-7],[9,-27],[23,-27],[15,-3]],'#6b5a24');
-    poly([[10,-31],[24,-35],[44,-24],[42,-19],[16,-19]],'#7a6829');
-    poly([[18,-19],[42,-19],[38,-13+jaw*8],[18,-12]],'#5a1210');
-    poly([[16,-14],[38,-13+jaw*8],[34,-9+jaw*8],[14,-10]],'#5a4a1e');
-    for(const x of [24,29,34,39])fang(x,-19,5,1.6);for(const x of [27,33])fang(x,-13+jaw*7,-4,1.5);
-    poly([[7,-1],[19,3],[23,9],[17,8],[18,12],[12,6],[5,5]],'#6b5a24');for(const [x,y] of [[23,9],[18,12]])fang(x,y,5,1.4);
-    eye(24,-28,2.8);
-  }else if(type==='trike'){ // 피 묻은 뿔의 트리케라톱스
-    leg(-18,4,'#24332f',0,6.5);leg(-5,6,'#1d2a27',3,6.5);leg(12,4,'#24332f',1.5,6.5);
-    poly([[-18,-8],[-44,9],[-16,11]],'#31463f');
-    spikes([[-22,-10,-8,-9],[-13,-16,-5,-12],[-3,-18,-2,-12]]);
-    oval(-4,-1,25,18,'#3b544c');for(const [x,y] of [[-16,-2],[-8,6],[-4,-8],[4,2]])blob(x,y,3.5,2.8,'#1d2a2799');
-    for(let i=0;i<7;i++){const a=-2.35+i*.42;poly([[13+Math.cos(a-.13)*13,-7+Math.sin(a-.13)*21],[13+Math.cos(a)*23,-7+Math.sin(a)*33],[13+Math.cos(a+.13)*13,-7+Math.sin(a+.13)*21]],'#cbbd97')}
-    oval(13,-7,13,23,'#6e1f1a',.2);oval(15,-7,8,16,'#4a1210',.2);
-    oval(23,2,14,13,'#425e55');poly([[32,4],[45,11],[31,15]],'#cbbd97');
-    for(const [a,c,d] of [[[18,-8],[37,-36],[29,-6]],[[27,-4],[52,-24],[34,2]],[[35,3],[44,-4],[37,9]]]){
-      poly([a,c,d],'#efe6c8');poly([[c[0]*.6+a[0]*.4,c[1]*.6+a[1]*.4],c,[c[0]*.6+d[0]*.4,c[1]*.6+d[1]*.4]],'#8c1c14')}
-    eye(24,-1,2.8);scar(-12,-4);
-  }else if(type==='saber'){ // 검치호
-    leg(-14,2,'#8a9099',0);leg(-4,5,'#a7adb6',3);leg(10,2,'#8a9099',1.5);
-    poly([[-16,-4],[-34,-18+Math.sin(ph)*3],[-38,-12],[-18,4]],'#a7adb6');
-    oval(-3,0,21,13,'#c3c9d2');for(const x of [-14,-6,2])poly([[x,-12],[x+4,-12],[x+1,2]],'#39414d');
-    spikes([[-8,-12,-7,-7],[0,-13,-6,-9]],'#39414d');
-    poly([[7,-14],[9,-27],[17,-18]],'#8a9099');poly([[18,-19],[27,-27],[27,-13]],'#8a9099');
-    oval(18,-7,13,12,'#d3d8e0');poly([[20,-3],[33,-3],[31,3+jaw*5],[21,4]],'#5a1210');
-    fang(24,-3,17,2.6);fang(31,-3,15,2.4);dot(32,-7,2);eye(22,-11);scar(-4,-4);
-  }else if(type==='mammoth'){ // 대왕 매머드
-    leg(-17,6,'#33221a',0,7);leg(-4,8,'#3d291f',3,7);leg(13,6,'#33221a',1.5,7);
-    spikes([[-24,-6,-9,-3],[-22,6,-8,6],[-10,12,-3,10],[2,13,0,10]],'#4a3024');
-    oval(-6,-4,27,21,'#5a3b2b');oval(2,-20,17,12,'#5a3b2b');
-    for(const x of [-22,-13,-4,5])poly([[x,-6],[x+4,-4],[x-1,12]],'#3d291f');
-    oval(17,-12,15,17,'#66432f');oval(8,-12,7,11,'#3d291f',-.3);
-    const t=Math.sin(ph)*3;poly([[24,-6],[33,0],[32+t,17],[39+t,22],[30+t,24],[25+t,16],[22,3]],'#66432f');
-    poly([[21,0],[30,13],[43,12],[52,-6],[44,5],[33,6],[27,-3]],'#efe6c8');poly([[15,3],[22,17],[36,18],[25,12],[21,2]],'#c9bd9a');
-    eye(23,-17,2.8);scar(-14,-14);
-  }else if(type==='brachio'){ // 브라키오사우루스: 긴 목
-    const sw=Math.sin(ph)*3;
-    leg(-17,4,'#1f3a33',0,6.5);leg(-6,6,'#1a302b',3,6.5);leg(11,4,'#1f3a33',1.5,6.5);
-    poly([[-18,-8],[-44,2],[-56,13+sw],[-38,10],[-14,9]],'#2f5a4c');
-    poly([[4,-12],[17+sw*.5,-38],[24+sw,-52],[34+sw,-48],[27+sw*.5,-30],[20,2]],'#3a6b58');
-    oval(-4,-1,24,16,'#3a6b58');oval(0,7,16,7,'#8aa98a');
-    spikes([[-22,-10,-6,-8],[-12,-15,-4,-9],[-1,-16,-3,-8],[11,-22,-7,-5],[18+sw*.5,-36,-8,-3]],'#152823');
-    oval(34+sw,-51,12,8,'#44796a',.25);poly([[34+sw,-48],[46+sw,-49],[43+sw,-42+jaw*5],[34+sw,-44]],'#5a1210');
-    for(const x of [37,41])fang(x+sw,-48,3.5,1.3);eye(35+sw,-54,2.4);scar(-10,-6);
-  }else{ // 티라노: 거대한 턱
-    leg(-11,3,'#2a1c16',0,8);leg(7,3,'#382419',3,8);
-    poly([[-10,-13],[-32,-10],[-52,-2+Math.sin(ph)*5],[-30,6],[-8,13]],'#4a2c20');
-    spikes([[-36,-7,-7,-7],[-26,-11,-7,-9],[-16,-13,-7,-11],[-7,-18,-7,-11],[0,-25,-8,-10],[5,-33,-6,-10]],'#1d0f0b');
-    oval(-4,-1,20,18,'#573325');oval(1,7,12,9,'#8a6a4c');for(const x of [-14,-6,2])poly([[x,-16],[x+5,-17],[x,3]],'#2a150f');
-    poly([[-2,-12],[0,-34],[20,-34],[16,-4]],'#573325');
-    poly([[2,-36],[14,-46],[30,-42],[47,-30],[46,-22],[8,-20]],'#63392a');
-    poly([[12,-22],[45,-23],[40,-12+jaw*11],[12,-10]],'#5a0e0c');blob(25,-14+jaw*5,9,2+jaw*2,'#a03038');
-    poly([[8,-16],[14,-14],[41,-11+jaw*11],[37,-5+jaw*11],[10,-7]],'#4a2c20');
-    for(let i=0;i<6;i++)fang(18+i*5,-22.5,i%2?5:8,2);for(let i=0;i<4;i++)fang(23+i*5,-12+i*.3+jaw*9,-6,1.8);
-    g.beginPath();g.moveTo(16,-41);g.lineTo(33,-34);g.lineWidth=4;g.strokeStyle='#1d0f0b';g.stroke();
-    eye(25,-33,3.2);scar(33,-33);
-    poly([[10,0],[20,5],[21,11],[17,8],[14,11],[13,6],[8,6]],'#573325');for(const x of [21,14])fang(x,11,4,1.3);
-    const p=(ph/6.2832)%1;blob(20,-11+jaw*11+p*10,1.2,2.4,`rgba(220,235,240,${.7-p*.7})`);
-  }
-}
-const SCALY={raptor:1,trike:1,brachio:1,trex:1};
 function beastSprite(type,f){
   const key=type+f;let sp=sprites.get(key);if(sp)return sp;
-  const k0=BEASTS[type].size/24,px=k0*Math.min(1.8,Math.max(1.4,devicePixelRatio||1)),q=sheet(132*px,102*px),main=g,glow=[];
-  g=q.getContext('2d');g.setTransform(px,0,0,px,66*px,70*px);g.lineJoin=g.lineCap='round';ink=1.2;
-  paintBeast(type,f/FRAMES*6.2832,glow);
+  const k0=BEASTS[type].size/24,px=k0*Math.min(2,Math.max(1.6,devicePixelRatio||1)),q=sheet(144*px,108*px),main=g,glow=[];
+  g=q.getContext('2d');g.setTransform(px,0,0,px,72*px,80*px);g.lineJoin=g.lineCap='round';ink=1.2;
+  seed=type.length*7919+type.charCodeAt(0); // 무늬가 장면마다 흔들리지 않게
+  MONSTERS[type](f/FRAMES*6.2832,glow);
   g=main;ink=2;
-  finish(q,px,SCALY[type]?TEX.scale:TEX.fur,'#c8d6ff');
+  finish(q,px,TEX.grain,'#c8d6ff');
   const out=sheet(q.width,q.height),c=out.getContext('2d');
   c.shadowColor='#000c';c.shadowBlur=px*3.5;c.shadowOffsetY=px*1.5;c.drawImage(q,0,0);
   sprites.set(key,sp={img:out,glow});return sp;
@@ -986,10 +885,10 @@ function drawBeast(b){
   const sp=beastSprite(b.type,Math.floor((time*(moving?14:5)+b.ox)%FRAMES));
   g.save();g.translate(b.x+b.face*lunge,b.y-hop);g.scale(b.face*puff,puff*breath);
   if(b.hit>0)g.filter='brightness(1.8)';
-  g.drawImage(sp.img,-66*k,-70*k,132*k,102*k);
+  g.drawImage(sp.img,-72*k,-80*k,144*k,108*k);
   g.restore();
   for(const [x,y,r] of sp.glow)eyes.push([b.x+b.face*(lunge+x*k*puff),b.y-hop+y*k*puff*breath,r*k]);
-  const mine=me?me.lv:1,hard=s.lv>mine+3?'#ff7a6a':s.lv>mine?'#ffd24a':'#fff',top=b.y-z*(b.type==='brachio'?2.6:b.type==='trex'?2.1:b.type==='rabbit'?1.7:1.6);
+  const mine=me?me.lv:1,hard=s.lv>mine+3?'#ff7a6a':s.lv>mine?'#ffd24a':'#fff',top=b.y-z*({brachio:3.15,trex:2.75,mammoth:2.15,rabbit:2.1,trike:2.15,raptor:1.8,saber:1.75,boar:1.45}[b.type]||1.75);
   label(`${s.boss?'👑 ':''}${b.stat?s.lv+'층':'Lv.'+s.lv} ${s.name}${b.hard?' ⚔️':''}`,b.x,top-8,hard,s.boss?15:12);
   if(b.hp<b.max){g.fillStyle='#000a';g.fillRect(b.x-22,top-4,44,6);g.fillStyle='#ff3b2f';g.fillRect(b.x-21,top-3,42*Math.max(0,b.hp)/b.max,4)}
   if(b.chase&&b.angry)label('💢',b.x+z*.9,top-4+Math.sin(time*10)*3,'#fff',18);
@@ -1314,13 +1213,19 @@ function shop(){
   }else{
     $('shopNote').textContent='';
     const spares=bulk(),total=spares.reduce((sum,k)=>sum+spare(k)*priceOf(k),0);
-    if(spares.length){const b=el('button','wide',`안 쓰는 장비 모두 팔기 (+${total.toLocaleString()}원)`);
+    if(spares.length){const b=el('button','wide',`안 쓰는 장비만 팔기 (+${total.toLocaleString()}원)`);
       b.onclick=()=>{if(!confirm('착용하지 않은 장비를 모두 팔까요?\n(보스 전리품과 상점 장비는 남겨요)'))return;for(const k of spares){const n=spare(k);me.bag[k]-=n;if(me.bag[k]<1)delete me.bag[k]}sold(total);hud();shop()};list.append(b)}
+    // 착용 장비를 뺀 모든 것을 한 번에
+    const uses=Object.keys(USES).filter(k=>me.use[k]),every=Object.keys(ITEMS).filter(k=>!SHOP[k]&&spare(k)>0),usePrice=k=>Math.round((SUPPLY[k]||20)/4);
+    const sum=me.meat*4+uses.reduce((a,k)=>a+me.use[k]*usePrice(k),0)+every.reduce((a,k)=>a+spare(k)*priceOf(k),0);
+    if(sum){const b=el('button','wide',`💰 전부 팔기 (+${sum.toLocaleString()}원)`);
+      b.onclick=()=>{if(!confirm('고기, 소모품, 착용하지 않은 장비를 모두 팔까요?\n(보스 전리품도 팔려요. 착용 장비와 상점 장비는 남겨요)'))return;
+        me.meat=0;for(const k of uses)me.use[k]=0;for(const k of every)delete me.bag[k];sold(sum);hud();shop()};list.append(b)}
     if(me.meat)shopRow('🍖','고기',`${me.meat}개 · 개당 4원`,'#4a2c12',[['1개',()=>{me.meat--;sold(4)}],['전부',()=>{const n=me.meat;me.meat=0;sold(n*4)}]]);
     for(const k in USES)if(me.use[k]){const p=Math.round((SUPPLY[k]||20)/4);
-      shopRow(USES[k].icon,USES[k].name,`${me.use[k]}개 · 개당 ${p}원`,'#4a2c12',[['1개',()=>{me.use[k]--;sold(p)}]])}
+      shopRow(USES[k].icon,USES[k].name,`${me.use[k]}개 · 개당 ${p}원`,'#4a2c12',[['1개',()=>{me.use[k]--;sold(p)}],['전부',()=>{const n=me.use[k];me.use[k]=0;sold(n*p)}]])}
     for(const k in ITEMS)if(!SHOP[k]&&spare(k)>0)shopRow(pic(k),ITEMS[k].name,`${spare(k)}개 · 개당 ${priceOf(k)}원`,rarity(k),
-      [['1개 팔기',()=>{me.bag[k]--;if(me.bag[k]<1)delete me.bag[k];sold(priceOf(k))}]]);
+      [['1개',()=>{me.bag[k]--;if(me.bag[k]<1)delete me.bag[k];sold(priceOf(k))}],['전부',()=>{const n=spare(k);delete me.bag[k];sold(n*priceOf(k))}]]);
     if(!list.children.length)list.textContent='팔 수 있는 물건이 없어요. 사냥을 다녀오세요!';
   }
   list.scrollTop=top;
