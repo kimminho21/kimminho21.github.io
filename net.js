@@ -81,7 +81,7 @@ const Net=(()=>{
     if(!cloud){who.textContent='온라인에 연결되지 않아서 채팅을 쓸 수 없어요';return}
     if(blocked){who.textContent='채팅 서버가 막혀 있어요 (Firebase 규칙에 room, chat 허용이 필요해요)';return}
     const l=alive();who.append(l.length?`지금 ${l.length+1}명 접속 중 · 이름을 누르면 그 맵으로 가요 `:'지금은 혼자예요. 친구를 불러보세요! ');
-    for(const q of l.slice(0,20)){const b=document.createElement('button');b.textContent=`${q.id} · ${place(q.map)}`;b.onclick=()=>{if(q.map==='cave')return log('동굴은 혼자 도전하는 곳이에요');if(map==='cave')return log('동굴에서 나온 뒤에 갈 수 있어요');if(q.map!==map)q.map==='town'?goHome():enter(q.map);hero.x=Math.max(30,Math.min(W-30,q.tx+40));hero.y=Math.max(30,Math.min(W-30,q.ty+20));target=dest=null;show(false)};who.append(b)}
+    for(const q of l.slice(0,20)){const b=document.createElement('button');b.textContent=`${q.id} · ${place(q.map)}`;b.onclick=()=>{if(q.map==='cave')return log('동굴은 혼자 도전하는 곳이에요');if(map==='cave')return log('동굴에서 나온 뒤에 갈 수 있어요');if(q.map!==map){if(q.map==='town')goHome();else if(enter(q.map)===false)return show(false)}hero.x=Math.max(30,Math.min(W-30,q.tx+40));hero.y=Math.max(30,Math.min(W-30,q.ty+20));target=dest=null;show(false)};who.append(b)}
   }
   function badge(){const n=me&&on&&!blocked?alive().length+1:0;btn.textContent='💬';const s=document.createElement('small');s.textContent=unread?`+${unread}`:n?`${n}명`:'채팅';s.className=unread?'new':'';btn.append(s)}
   function show(v){open=v;box.classList.toggle('hide',!v);feed.classList.toggle('low',v);if(v){unread=0;status();list.scrollTop=1e6;for(const k in keys)delete keys[k];if(!matchMedia('(pointer:coarse)').matches)field.focus()}else field.blur();badge()}

@@ -321,7 +321,10 @@ function setMap(key){
   map=key;beasts=w.beasts;deco=w.deco;groundReady=false;
   target=dest=null;texts=[];parts=[];rings=[];bolts=[];slashes=[];falls=[];shake=0;
 }
+// 지역마다 정해진 레벨이 되어야 들어갈 수 있어요 (지도에 적힌 첫 숫자)
+const gateLv=key=>REGIONS[key]?parseInt(REGIONS[key].lv,10)||1:1,locked=key=>!!me&&me.lv<gateLv(key);
 function enter(key){
+  if(locked(key)){announce(`🔒 ${REGIONS[key].name}`,`레벨 ${gateLv(key)}부터 갈 수 있어요 (지금 Lv.${me.lv})`,'#ffb46a');banner.t=2.5;log(`🔒 레벨 ${gateLv(key)}부터 갈 수 있어요`);return false}
   const r=REGIONS[key];
   setMap(key);auto=false;$('auto').classList.remove('on');press=null;
   hero.x=HOME.x;hero.y=HOME.y+110;
@@ -1540,8 +1543,8 @@ function showMap(){
     text.append(el('b','',r?`${r.icon} ${r.name} (Lv.${r.lv})`:'🏕️ 마을'),
       el('small','',!r?'체력 회복 · 상점':!o?'아직 주인이 없어요':`👑 점령: ${o.id}${contested(key)?' · 몬스터 강화, ★장비 판매':''}`));
     const walk=key==='town'&&(run||map==='town');
-    const b=el('button','',walk?'걸어가기':here?'현재 위치':'이동');
-    b.disabled=!walk&&(here||run);
+    const lock=locked(key),b=el('button','',walk?'걸어가기':here?'현재 위치':lock?`🔒 Lv.${gateLv(key)}`:'이동');
+    b.disabled=!walk&&(here||run||lock);if(lock)row.style.opacity=.55;
     b.onclick=()=>{
       $('mapModal').classList.add('hide');stopAuto();target=null;
       if(walk){dest={...HOME};log(map==='town'?'마을로 걸어가요':'귀환 관문으로 걸어가요')}
