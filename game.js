@@ -1219,8 +1219,8 @@ function atmosphere(dt){
   const here=me?regionOf(hero):null;
   for(const k in mood)mood[k]+=((here===k?1:0)-mood[k])*Math.min(1,dt*1.5);
   const hiddenFight=me&&beasts.some(b=>b.hidden&&!b.dead&&(b.angry||target===b)); // 히든 몬스터와 싸울 때는 긴박한 곡
-  const fight=hiddenFight||me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),want=hiddenFight?'hidden':map==='cave'?'cave':fight?'boss':here||'village';
-  if(want!==nextSong){nextSong=want;songWait=fight?0:1.2}
+  const fight=hiddenFight||me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),want=hiddenFight?'hidden':fight?'boss':map==='cave'?'cave':here||'village';
+  if(want!==nextSong){nextSong=want;songWait=hiddenFight?0:fight?(map==='cave'?2.5:0):map==='cave'?3:1.2} // 동굴에서는 금방 끝나는 싸움마다 곡이 바뀌지 않게 조금 기다려요
   else if(nextSong!==song&&(songWait-=dt)<=0){song=nextSong;Music.theme(song)}
 }
 function weather(){
