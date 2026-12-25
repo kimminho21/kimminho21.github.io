@@ -652,20 +652,40 @@ function bag(){
   detail();
   $('bagModal').classList.remove('hide');
 }
+// 버리기: 1개 또는 전부. 되돌릴 수 없으니 한 번 더 물어봐요
+const countOf=(k,use)=>use?(k==='meat'?me.meat:me.use[k]||0):me.bag[k]||0;
+function drop(k,use,n){
+  const name=use?(k==='meat'?'고기':USES[k].name):ITEMS[k].name,left=countOf(k,use)-n;
+  const worn=!use&&left<1&&me[ITEMS[k].type]===k;
+  if(!confirm(`${name} ${n}개를 버릴까요?${worn?'\n착용 중인 장비예요. 버리면 해제돼요.':''}`))return;
+  if(k==='meat')me.meat=left;
+  else{const bag=use?me.use:me.bag;if(left>0)bag[k]=left;else delete bag[k]}
+  if(worn)me[ITEMS[k].type]='';
+  if(left<1)picked=null;
+  dirty=true;
+}
+function dropButtons(k,use,act){
+  const n=countOf(k,use);
+  act('🗑️ 버리기',()=>drop(k,use,1),'trash');
+  if(n>1)act(`모두 버리기 (${n})`,()=>drop(k,use,n),'trash');
+}
 function detail(){
   const box=$('detail');box.textContent='';
   if(picked&&picked.kind==='use'&&!(picked.key==='meat'?me.meat:me.use[picked.key]))picked=null;
   if(!picked){box.textContent='아이템을 누르면 정보가 나와요';return}
-  const k=picked.key,text=el('div'),act=(label,fn)=>{const b=el('button','',label);b.onclick=()=>{fn();me.hp=Math.min(me.hp,maxHp());hud();bag()};box.append(text,b)};
+  const k=picked.key,text=el('div'),buttons=el('div','btns');box.append(text,buttons);
+  const act=(label,fn,cls='')=>{const b=el('button',cls,label);b.onclick=()=>{fn();me.hp=Math.min(me.hp,maxHp());hud();bag()};buttons.append(b)};
   if(picked.kind==='use'){
     const meat=k==='meat';
     text.append(el('b','',meat?'🍖 고기':`${USES[k].icon} ${USES[k].name}`),el('br'),el('small','',meat?'체력 35% 회복':USES[k].text));
     act('사용',()=>meat?eat():useItem(k));
+    dropButtons(k,true,act);
   }else{
     const it=ITEMS[k],on=me[it.type]===k,title=el('b','',`${iconOf(k)} ${it.name}`);title.style.color=rarity(k);
     text.append(title,el('br'),el('small','',`${SLOTS[it.type][0]} · ${statText(k)}`));
     if(!on&&me[it.type])text.append(el('br'),el('small','',`착용 중: ${ITEMS[me[it.type]].name} (${statText(me[it.type])})`));
     act(on?'해제':'장착',()=>{me[it.type]=on?'':k;dirty=true});
+    dropButtons(k,false,act);
   }
 }
 

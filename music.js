@@ -1,74 +1,90 @@
 'use strict';
-// 직접 작곡한 반복곡: 피리 멜로디 + 통통 튀는 나무 실로폰 + 북과 흔들이
+// 직접 작곡한 장엄한 곡: 깊은 지속음 + 거대한 북 + 신비로운 목소리 + 낮은 금관 (사막 서사시 분위기)
 const Music=(()=>{
-  const BEAT=60/112;
-  const C=[48,52,55],F=[53,57,60],G=[55,59,62],Am=[57,60,64];
-  const CHORDS=[C,C,F,G, C,Am,F,G, F,G,C,Am, F,G,C,C];
-  const MELODY=[ // 마디마다 8분음표 8칸 (0 = 쉬거나 앞 음 유지)
-    [72,0,76,79,81,79,76,0],[72,74,76,0,74,0,72,0],[77,0,81,84,81,0,77,0],[79,0,0,74,76,77,79,0],
-    [72,0,76,79,81,79,84,0],[81,0,79,76,81,0,0,0],[77,79,81,0,79,77,76,0],[74,0,76,74,67,0,0,0],
-    [81,0,81,84,81,79,77,0],[79,0,79,83,79,77,74,0],[76,79,84,0,79,0,76,0],[81,0,0,79,76,0,72,0],
-    [77,0,76,77,81,0,84,0],[83,0,81,79,74,76,77,79],[84,0,79,0,76,79,84,0],[72,0,0,0,67,0,0,0]
+  const BEAT=60/66;
+  const ROOT=[38,38,39,38, 38,43,39,38]; // 레 중심, 반음 위를 섞어 긴장감
+  const VOICE=[ // [박, 음, 길이(박)]
+    [],[[0,69,3],[3,70,1]],[[0,74,2.5],[2.5,70,.5],[3,69,1]],[[0,66,1],[1,67,.5],[1.5,66,.5],[2,62,2]],
+    [],[[0,74,1.5],[1.5,75,.5],[2,74,2]],[[0,79,2],[2,75,1],[3,74,1]],[[0,70,.5],[.5,69,.5],[1,66,1],[2,62,2]]
   ];
-  let ac=null,master=null,timer=null,next=0,step=0,on=true,analyser=null;
+  let ac=null,master=null,wet=null,noise=null,timer=null,next=0,step=0,on=true,analyser=null;
   try{on=localStorage.getItem('stoneage-music')!=='off'}catch(e){}
   const hz=n=>440*Math.pow(2,(n-69)/12);
-  function tone(type,freq,t,attack,len,vol){
-    const o=ac.createOscillator(),v=ac.createGain();
-    o.type=type;o.frequency.value=freq;
+  function env(t,attack,hold,release,vol,echo=.5){ // 음량 곡선 + 울림
+    const v=ac.createGain(),send=ac.createGain();
     v.gain.setValueAtTime(0.0001,t);
     v.gain.exponentialRampToValueAtTime(vol,t+attack);
-    v.gain.exponentialRampToValueAtTime(0.0001,t+len);
-    o.connect(v).connect(master);o.start(t);o.stop(t+len+.05);
+    v.gain.setValueAtTime(vol,t+attack+hold);
+    v.gain.exponentialRampToValueAtTime(0.0001,t+attack+hold+release);
+    v.connect(master);send.gain.value=echo;v.connect(send).connect(wet);
+    return v;
   }
-  function drum(t,from,to,len,vol){
-    const o=ac.createOscillator(),v=ac.createGain();
-    o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len*.7);
-    v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+len);
-    o.connect(v).connect(master);o.start(t);o.stop(t+len+.02);
+  function osc(type,freq,t,dur,to,detune=0){
+    const o=ac.createOscillator();o.type=type;o.frequency.value=freq;o.detune.value=detune;
+    o.connect(to);o.start(t);o.stop(t+dur+.1);return o;
   }
-  let noise=null;
-  function shaker(t,vol){
-    if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.1,ac.sampleRate);const d=noise.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1}
-    const src=ac.createBufferSource(),f=ac.createBiquadFilter(),v=ac.createGain();
-    src.buffer=noise;f.type='highpass';f.frequency.value=2200;
-    v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+.07);
-    src.connect(f).connect(v).connect(master);src.start(t);src.stop(t+.09);
+  function filter(type,freq,to,q=1){const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;f.connect(to);return f}
+  function drone(n,t,dur){
+    const f=filter('lowpass',180,env(t,1.2,dur-1.6,1.4,.16,.3));
+    f.frequency.linearRampToValueAtTime(520,t+dur*.6);f.frequency.linearRampToValueAtTime(200,t+dur);
+    for(const d of [-9,7])osc('sawtooth',hz(n),t,dur+1,f,d);
+    osc('sine',hz(n-12),t,dur+1,env(t,.8,dur-1.2,1.2,.2,.1));
   }
-  function flute(n,t,len){ // 떨림이 있는 피리 소리
-    const o=ac.createOscillator(),v=ac.createGain(),lfo=ac.createOscillator(),depth=ac.createGain();
-    o.type='triangle';o.frequency.value=hz(n);
-    lfo.frequency.value=5.5;depth.gain.value=hz(n)*.007;lfo.connect(depth).connect(o.frequency);
-    v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.15,t+.04);
-    v.gain.setValueAtTime(.13,t+len*.7);v.gain.exponentialRampToValueAtTime(.0001,t+len);
-    o.connect(v).connect(master);o.start(t);lfo.start(t);o.stop(t+len+.02);lfo.stop(t+len+.02);
+  function voice(n,t,dur){ // 모음 소리를 흉내 낸 목소리
+    const out=env(t,.18,Math.max(0,dur-.3),.6,.16,1),mix=ac.createGain();
+    for(const [freq,q,gain] of [[750,6,1],[1150,8,.6],[2700,10,.2]]){const a=ac.createGain();a.gain.value=gain;a.connect(out);mix.connect(filter('bandpass',freq,a,q))}
+    const o=osc('sawtooth',hz(n)*.94,t,dur+.6,mix);
+    o.frequency.exponentialRampToValueAtTime(hz(n),t+.16); // 아래에서 끌어올리기
+    const lfo=ac.createOscillator(),depth=ac.createGain();lfo.frequency.value=5.2;depth.gain.value=hz(n)*.012;
+    lfo.connect(depth).connect(o.frequency);lfo.start(t+.25);lfo.stop(t+dur+.7);
   }
-  function play(s,t){
-    const bar=Math.floor(s/8)%CHORDS.length,i=s%8,chord=CHORDS[bar],line=MELODY[bar];
-    const n=line[i];
-    if(n){let hold=1;while(i+hold<8&&!line[i+hold]&&hold<4)hold++;flute(n,t,hold*BEAT/2*.95)}
-    // 실로폰: 화음을 통통 튀게
-    const note=chord[[0,2,1,2,0,2,1,2][i]]+12;
-    tone('sine',hz(note),t,.005,.22,i%2?.07:.1);tone('sine',hz(note)*4,t,.003,.05,.012);
-    if(i===0||i===4)tone('sine',hz(chord[0]-12),t,.02,BEAT*1.4,.2);
-    if(i===6)tone('sine',hz(chord[2]-12),t,.02,BEAT*.8,.15);
-    if(i===0||i===4)drum(t,140,55,.24,.3);            // 큰북
-    if(i===3||i===6||i===7)drum(t,330,210,.11,i===7?.09:.15); // 작은북
-    shaker(t,i%2?.05:.025);
+  function brass(n,t,dur){
+    const f=filter('lowpass',150,env(t,dur*.7,0,dur*.35,.17,.6),3);
+    f.frequency.exponentialRampToValueAtTime(1500,t+dur*.75);
+    for(const [k,d] of [[0,-12],[0,11],[7,0]])osc('sawtooth',hz(n+k),t,dur+.2,f,d);
+  }
+  function hit(t,vol){ // 거대한 북
+    const o=osc('sine',110,t,1.3,env(t,.005,0,1.3,vol,.8));o.frequency.exponentialRampToValueAtTime(34,t+.4);
+    rustle(t,260,.25,vol*.7);
+  }
+  function rustle(t,freq,len,vol){
+    const src=ac.createBufferSource();src.buffer=noise;
+    src.connect(filter('lowpass',freq,env(t,.004,0,len,vol,.4)));src.start(t);src.stop(t+len+.05);
+  }
+  function play(s,t){ // 1칸 = 16분음표, 16칸 = 1마디
+    const bar=Math.floor(s/16)%8,i=s%16,unit=BEAT/4;
+    if(i===0){
+      drone(ROOT[bar]-0,t,BEAT*4);
+      for(const [at,n,len] of VOICE[bar])voice(n,t+at*BEAT,len*BEAT);
+    }
+    if((bar===3||bar===7)&&i===0)brass(ROOT[bar]+12,t,BEAT*4);
+    if(i===0)hit(t,.75);
+    if(i===7||i===10)hit(t,.3);
+    if(bar>=4&&(i===12||i===14))hit(t,.35);
+    if([0,3,6,8,11,14].includes(i))rustle(t,900,.12,.14); // 손북
+    else if(bar>=2)rustle(t,3500,.05,.035);
+    if(bar===7&&i>=12)hit(t+unit/2,.2);
+  }
+  function setup(AC){
+    ac=new AC();
+    noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
+    const d=noise.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;
+    const press=ac.createDynamicsCompressor();press.threshold.value=-14;press.ratio.value=6;
+    analyser=ac.createAnalyser();press.connect(analyser).connect(ac.destination);
+    master=ac.createGain();master.gain.value=.6;master.connect(press);
+    const hall=ac.createConvolver(),len=ac.sampleRate*3,ir=ac.createBuffer(2,len,ac.sampleRate);
+    for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let k=0;k<len;k++)a[k]=(Math.random()*2-1)*Math.pow(1-k/len,3)}
+    hall.buffer=ir;wet=ac.createGain();const back=ac.createGain();back.gain.value=.3;wet.connect(hall).connect(back).connect(press);
   }
   function schedule(){
-    while(next<ac.currentTime+.3){play(step++,next);next+=BEAT/2}
+    if(next<ac.currentTime)next=ac.currentTime+.05;
+    while(next<ac.currentTime+.4){play(step++,next);next+=BEAT/4}
   }
   function start(){
     if(!on||timer||document.hidden)return;
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC)return;
-    if(!ac){
-      ac=new AC();master=ac.createGain();master.gain.value=.7;
-      const soft=ac.createBiquadFilter();soft.type='lowpass';soft.frequency.value=2800;
-      analyser=ac.createAnalyser();
-      master.connect(soft).connect(analyser).connect(ac.destination);
-    }
+    if(!ac)setup(AC);
     ac.resume();next=ac.currentTime+.1;schedule();timer=setInterval(schedule,100);
   }
   function stop(){clearInterval(timer);timer=null;if(ac)ac.suspend()}
