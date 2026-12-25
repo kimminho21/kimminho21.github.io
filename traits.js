@@ -35,7 +35,7 @@ for(const k in ITEMS){
 }
 function trait(name){if(!me)return 0;let v=0;for(const s in SLOTS)for(const [n,x] of TRAIT[me[s]]||[])if(n===name)v=name==='undying'?Math.max(v,x):v+x;return Math.min(TRAIT_CAP[name]||9,v)}
 const traitText=k=>(TRAIT[k]||[]).map(([n,v])=>`${TRAITS[n][1]} ${TRAITS[n][0]} · ${TRAITS[n][4](v)}`).join('\n');
-const effectText=k=>[procText(k),traitText(k)].filter(Boolean).join('\n');
+const effectText=k=>[procText(k),affixText(k),traitText(k)].filter(Boolean).join('\n');
 
 /* ---------- 적용 ---------- */
 let barrier=0,barrierWait=0,undyingAt=0,stepWait=0,stepX=0,stepY=0;
@@ -57,6 +57,7 @@ function takeHit(b,dmg){ // 맞을 때: 회피 → 불굴 → 갑옷 효과 → 
   return R(dmg);
 }
 function traitTick(dt){
+  affixTick(dt);
   const v=trait('barrier');if(!v){barrier=0}else if(barrier<=0&&(barrierWait-=dt)<=0){barrierWait=12;barrier=maxHp()*v;if(beasts.some(b=>b.angry&&!b.dead))showProc('shield',hero.x,hero.y)}
   const lr=trait('lowregen');if(lr&&weakNow()&&me.hp>0)me.hp=Math.min(maxHp(),me.hp+maxHp()*lr*dt);
   const st=trait('step');if(st&&(stepWait-=dt)<=0){const moved=Math.hypot(hero.x-stepX,hero.y-stepY);stepX=hero.x;stepY=hero.y;stepWait=.5;

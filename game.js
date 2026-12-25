@@ -447,6 +447,7 @@ function useItem(k){
   log(`${USES[k].icon} ${USES[k].name} 사용`);
 }
 function kill(b){
+  affixFire('acc',beasts.filter(x=>x!==b&&!x.dead&&x.hp>0&&dist(x,b)<230).sort((p,q)=>dist(p,b)-dist(q,b))[0]);
   const kh=trait('killheal');if(kh)healBy(kh*(map==='cave'?1/(1+floor/300):1));
   if(map==='cave'){burst(b.x,b.y,'#f4e3c1',24,180);return clearFloor(b)}
   if(b.hidden)return beatHidden(b);
@@ -487,7 +488,7 @@ const slashColor=()=>me.weapon.startsWith('relic')?'255,200,60':me.weapon==='thu
 function hurtHero(b,dmg){
   hero.hurt=.45;hero.from=b.x>=hero.x?1:-1;shake=Math.max(shake,b.hidden||statOf(b).boss?7:4);
   slashes.push({x:hero.x,y:hero.y-16,t:.3,life:.3,claw:true,dir:-hero.from,size:Math.min(1.6,.8+statOf(b).size/80)});
-  burst(hero.x+hero.from*6,hero.y-14,'#d8332a',9,150);
+  burst(hero.x+hero.from*6,hero.y-14,'#d8332a',9,150);affixFire('armor',b);
 }
 function strikeFx(b,big){
   const z=statOf(b).size,dir=b.x>=hero.x?1:-1;
@@ -540,7 +541,7 @@ function attack(b){
   strikeFx(b,bolt||crit||b.hp<=0);
   float(b.x,b.y-statOf(b).size,dmg,crit?'#ffd23f':'#fff');if(crit)float(b.x,b.y-statOf(b).size-34,'💥 치명타!','#ffb020');
   b.hit=.3;onStrike(b,crit);
-  if(b.hp>0&&(weaponSkill(b)||weaponProc(b)))hero.big=true;
+  if(b.hp>0&&(weaponSkill(b)||weaponProc(b)||crit&&affixFire('hat',b)||affixFire('weapon',b)))hero.big=true;
   if(b.hp<=0){fall(b);kill(b)}
 }
 let lastRegion=null;
@@ -635,7 +636,9 @@ function update(dt){
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){
-        const dmg=takeHit(b,harm(s.atk*(b.hard?1.2:1),rnd(.85,1.15)));
+        // 보통 몬스터도 네 번에 한 번쯤은 자기 기술을 써요
+        const cast=!b.dread&&Math.random()<(s.boss||s.elite?.34:.24);if(cast)b.cast=(b.cast||0)+1;
+        const dmg=takeHit(b,harm(s.atk*(b.hard?1.2:1)*(cast?1.25:1),rnd(.85,1.15)));
         me.hp-=dmg;b.cd=1.2;b.strike=STRIKE;b.face=hero.x>=b.x?1:-1;hurtHero(b,dmg);float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;
         if(me.hp<=0){if(b.dread)dreadWin(b);else faint();break}
       }
