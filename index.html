@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>원시시대 🦕 사냥 RPG</title>
+<title>슬애기게임 👾 몬스터 사냥 RPG</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2a1c38">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#7ec850;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#4a2c12}
@@ -99,13 +103,13 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <button id="menu">☰<small>메뉴</small></button>
 </div>
 <div id="login" class="modal"><div class="panel">
-  <h1>🦴 원시시대</h1>
-  <p>사냥하고, 강해지고, 네 지역의 보스를 쓰러뜨리세요!</p>
+  <h1>👾 슬애기게임</h1>
+  <p>사냥하고, 강해지고, 온 세상 몬스터를 쓰러뜨리세요!</p>
   <input id="id" maxlength="10" placeholder="아이디 (2~10자)" autocomplete="off">
   <input id="pw" type="password" maxlength="20" placeholder="비밀번호 (4자 이상)" autocomplete="current-password" style="margin-top:0">
   <button id="start" style="width:100%">모험 시작</button>
   <p id="loginMsg" style="font-size:12px;color:#c0392b"></p>
-  <p style="font-size:12px">📱 누른 채 끌면 이동, 살짝 누르면 그곳으로 이동/공격<br>💻 WASD로 이동, 동물을 클릭해 공격<br>처음 쓰는 아이디는 자동으로 만들어져요.</p>
+  <p style="font-size:12px">📱 누른 채 끌면 이동, 살짝 누르면 그곳으로 이동/공격<br>💻 WASD로 이동, 몬스터를 클릭해 공격<br>처음 쓰는 아이디는 자동으로 만들어져요.</p>
 </div></div>
 <div id="bagModal" class="modal hide"><div class="panel">
   <h2>🎒 인벤토리</h2>
@@ -157,13 +161,14 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <div id="faceList"></div>
   <button id="faceClose" style="width:100%">저장하고 닫기</button>
 </div></div>
-<script src="music.js?v=25"></script>
-<script src="monsters.js?v=25"></script>
-<script src="game.js?v=25"></script>
-<script src="heroes.js?v=25"></script>
-<script src="relics.js?v=25"></script>
-<script src="thrones.js?v=25"></script>
-<script src="face.js?v=25"></script>
-<script src="countries.js?v=25"></script>
+<script src="music.js?v=26"></script>
+<script src="monsters.js?v=26"></script>
+<script src="game.js?v=26"></script>
+<script src="heroes.js?v=26"></script>
+<script src="relics.js?v=26"></script>
+<script src="thrones.js?v=26"></script>
+<script src="face.js?v=26"></script>
+<script src="countries.js?v=26"></script>
+<script src="slaegi.js?v=26"></script>
 </body>
 </html>

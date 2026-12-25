@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "슬애기게임",
+  "short_name": "슬애기",
+  "description": "온갖 몬스터를 사냥하는 미니 RPG",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#1c1030",
+  "theme_color": "#2a1c38",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

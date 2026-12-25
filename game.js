@@ -313,7 +313,7 @@ function enter(key){
   setMap(key);auto=false;$('auto').classList.remove('on');press=null;
   hero.x=HOME.x;hero.y=HOME.y+110;
   const o=ownerOf(key);
-  announce(`${r.icon} ${r.name}`,contested(key)?`👑 ${o.id}님의 땅 · 짐승이 더 강해요`:o?'👑 내가 차지한 땅':`권장 Lv.${r.lv} · 아직 주인이 없어요`,r.color);
+  announce(`${r.icon} ${r.name}`,contested(key)?`👑 ${o.id}님의 땅 · 몬스터가 더 강해요`:o?'👑 내가 차지한 땅':`권장 Lv.${r.lv} · 아직 주인이 없어요`,r.color);
   refreshLands();
 }
 
@@ -419,7 +419,7 @@ function conquer(key){
   save();
   if(!first&&!taken)return log(`${BEASTS[r.boss].name}을(를) 다시 쓰러뜨렸어요`);
   const all=first&&me.conq.length===Object.keys(REGIONS).length;
-  announce(all?'👑 원시시대의 지배자!':taken?`⚔️ ${r.name} 탈환!`:`🚩 ${r.name} 접수!`,
+  announce(all?'👑 슬애기 세계의 지배자!':taken?`⚔️ ${r.name} 탈환!`:`🚩 ${r.name} 접수!`,
     taken?`${prev.id}님에게서 빼앗았어요`:all?'모든 지역을 정복했어요':`힘·체력 +5% (${me.conq.length}/${Object.keys(REGIONS).length})`,all?'#ffd23f':r.color);
   for(let i=0;i<3;i++)burst(hero.x+rnd(-60,60),hero.y-rnd(20,80),['#ffd23f','#ff6b5a','#7fd8ff'][i],25,240);
 }
@@ -1015,7 +1015,7 @@ function drawBeast(b){
   g.drawImage(sp.img,-72*k,-80*k-foot,144*k,108*k);
   g.restore();
   for(const [x,y,r] of sp.glow){const u=x*k*sx,v=(y*k-foot)*sy;eyes.push([px+u*cos-v*sin,py+u*sin+v*cos,r*k])}
-  const mine=me?me.lv:1,hard=s.lv>mine+3?'#ff7a6a':s.lv>mine?'#ffd24a':'#fff',top=b.y-z*(b.hidden?2.55:{brachio:3.15,trex:2.75,mammoth:2.15,rabbit:2.1,trike:2.15,raptor:1.8,saber:1.75,boar:1.45}[BEASTS[b.type].base||b.type]||1.75);
+  const mine=me?me.lv:1,hard=s.lv>mine+3?'#ff7a6a':s.lv>mine?'#ffd24a':'#fff',top=b.y-z*(b.hidden?2.55:BEASTS[b.type].top||{brachio:3.15,trex:2.75,mammoth:2.15,rabbit:2.1,trike:2.15,raptor:1.8,saber:1.75,boar:1.45}[BEASTS[b.type].base||b.type]||1.75);
   label(b.hidden?`⭐ ${s.name}`:`${s.boss?'👑 ':''}${b.stat?s.lv+'층':'Lv.'+s.lv} ${s.name}${b.hard?' ⚔️':''}`,b.x,top-8,b.hidden?'#ffd23f':hard,s.boss||b.hidden?15:12);
   if(b.hp<b.max){g.fillStyle='#000a';g.fillRect(b.x-22,top-4,44,6);g.fillStyle='#ff3b2f';g.fillRect(b.x-21,top-3,42*Math.max(0,b.hp)/b.max,4)}
   if(b.chase&&b.angry)label('💢',b.x+z*.9,top-4+Math.sin(time*10)*3,'#fff',18);
@@ -1442,7 +1442,7 @@ $('resume').onclick=closeMenu;
 $('menuCave').onclick=()=>{
   if(chased()){log('😡 쫓기는 중에는 동굴에 갈 수 없어요');return $('menuMsg').textContent='😡 쫓기는 중에는 갈 수 없어요'}
   closeMenu();if(map==='cave')return;
-  if(confirm('동굴에 도전할까요?\n쓰러질 때까지 층마다 더 강한 공룡이 나와요.\n(지도에서 마을을 누르면 언제든 나올 수 있어요)'))enterCave();
+  if(confirm('동굴에 도전할까요?\n쓰러질 때까지 층마다 더 강한 몬스터가 나와요.\n(지도에서 마을을 누르면 언제든 나올 수 있어요)'))enterCave();
 };
 $('menuMusic').onclick=()=>{Music.toggle();soundIcon();$('menuMusic').textContent=Music.on?'🔊 음악 끄기':'🔇 음악 켜기'};
 $('saveNow').onclick=async()=>{$('menuMsg').textContent='저장 중...';$('menuMsg').textContent=await save()?'✅ 저장했어요':'⚠️ 이 기기에만 저장했어요'};
@@ -1464,7 +1464,7 @@ function showMap(){
   for(const key of ['town',...Object.keys(REGIONS)]){
     const r=REGIONS[key],o=r&&ownerOf(key),row=el('div','row'),text=el('div','txt'),here=key===map;
     text.append(el('b','',r?`${r.icon} ${r.name} (Lv.${r.lv})`:'🏕️ 마을'),
-      el('small','',!r?'체력 회복 · 상점':!o?'아직 주인이 없어요':`👑 점령: ${o.id}${contested(key)?' · 짐승 강화, ★장비 판매':''}`));
+      el('small','',!r?'체력 회복 · 상점':!o?'아직 주인이 없어요':`👑 점령: ${o.id}${contested(key)?' · 몬스터 강화, ★장비 판매':''}`));
     const walk=key==='town'&&(run||map==='town');
     const b=el('button','',walk?'걸어가기':here?'현재 위치':'이동');
     b.disabled=!walk&&(here||run);
@@ -1477,7 +1477,7 @@ function showMap(){
     row.append(text,b);list.append(row);
   }
   const row=el('div','row'),text=el('div','txt'),b=el('button','',map==='cave'?'도전 중':'도전');
-  text.append(el('b','','🕳️ 동굴 도전 (최종장)'),el('small','',`끝없이 강해지는 공룡 · 내 최고 ${me.cave}층`));
+  text.append(el('b','','🕳️ 동굴 도전 (최종장)'),el('small','',`끝없이 강해지는 몬스터 · 내 최고 ${me.cave}층`));
   b.disabled=run||map==='cave';b.onclick=()=>{$('mapModal').classList.add('hide');enterCave()};
   row.append(text,b);list.append(row);
   $('mapModal').classList.remove('hide');
@@ -1505,7 +1505,7 @@ async function start(){
   $('id').blur();
   for(const el of ['login'])$(el).classList.add('hide');
   $('hud').classList.remove('hide');$('sound').classList.remove('hide');$('actions').classList.remove('hide');$('topBar').classList.remove('hide');
-  log(isNew?`환영해요, ${id}님! 마을 밖의 토끼부터 사냥해보세요`:`다시 오셨네요, ${id}님!`);
+  log(isNew?`환영해요, ${id}님! 마을 밖의 슬라임부터 사냥해보세요`:`다시 오셨네요, ${id}님!`);
   if(restored)log('저장 안 된 진행을 불러왔어요. 메뉴에서 저장해주세요');
   refreshLands();setInterval(refreshLands,60000);
   if(isNew)save();else{$('sync').textContent=cloud?'☁️ 온라인 연결됨':'⚠️ 이 기기에만 저장돼요';if(cloud&&!restored)publishRank(me)}

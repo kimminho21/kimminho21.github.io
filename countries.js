@@ -19,8 +19,9 @@ const AT={}; // 지역별 꾸밈 정보
 /* ----- 짐승: 뼈대는 다시 쓰고, 색과 장식을 바꿔요 ----- */
 const HEAD={saber:[33,-30],wolf:[29,-27],wolfking:[29,-27],boar:[24,-16],trike:[33,-20],raptor:[32,-37],mammoth:[34,-44],trex:[32,-56],brachio:[41,-70]};
 function tinted(base,color,extra,behind){
+  const draw=MONSTERS[base]; // 원래 그림을 기억해 둬요
   return (ph,glow)=>{
-    MONSTERS[base](ph,glow);
+    draw(ph,glow);
     g.save();g.globalCompositeOperation='source-atop';g.globalAlpha=.48;g.fillStyle=color;g.fillRect(-80,-90,160,130);g.restore();
     if(behind){g.save();g.globalCompositeOperation='destination-over';behind(ph);g.restore()}
     if(extra){g.save();g.translate(...HEAD[base]);extra(ph);g.restore()}
