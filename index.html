@@ -9,29 +9,40 @@
 html,body{height:100%;overflow:hidden;background:#7ec850;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#4a2c12}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .panel{background:#fff3d6;border:3px solid #7a4a1f;border-radius:14px;box-shadow:0 3px 0 #0003}
-#hud{position:fixed;left:8px;top:8px;width:220px;padding:8px 10px;font-size:13px;font-weight:700}
+#hud{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top));width:220px;padding:8px 10px;font-size:13px;font-weight:700}
 .bar{height:13px;border-radius:7px;background:#d9c49a;overflow:hidden;margin:3px 0;position:relative}
 .bar i{display:block;height:100%}
 .bar span{position:absolute;inset:0;font-size:10px;line-height:13px;text-align:center}
 #log{position:fixed;left:8px;right:8px;bottom:82px;text-align:center;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;font-size:14px;line-height:1.5}
-#sound{position:fixed;right:8px;top:8px;width:46px;height:46px;padding:0;font-size:20px}
-#menu{position:fixed;right:8px;top:62px;width:46px;height:46px;padding:0;font-size:22px}
+#sound{position:fixed;right:8px;top:calc(8px + env(safe-area-inset-top));width:46px;height:46px;padding:0;font-size:20px}
 #menuModal button{display:block;width:100%;margin-top:8px}
-#tabs{display:flex;gap:3px;margin-top:8px}
-#tabs button{flex:1;font-size:11px;padding:7px 0}
 #actions{position:fixed;left:4px;right:4px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:4px;max-width:520px;margin:auto}
 button{font:inherit;font-weight:800;color:#4a2c12;background:#ffd666;border:3px solid #7a4a1f;border-radius:14px;padding:12px 6px;cursor:pointer}
-#actions button{flex:1;font-size:12px;white-space:nowrap;padding:12px 2px}
+#actions button{flex:1;font-size:18px;white-space:nowrap;padding:6px 0;line-height:1.2;min-width:0}
+#actions small{display:block;font-size:10px}
 button.on{background:#ff8a4c;color:#fff}
 .modal{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .modal>div{width:100%;max-width:360px;max-height:90vh;overflow:auto;padding:20px;text-align:center;line-height:1.7}
 input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;margin:10px 0;border-radius:12px;border:3px solid #7a4a1f;user-select:text;-webkit-user-select:text}
 .hide{display:none!important}
-#bagList,#rankList{text-align:left;font-size:14px;margin:10px 0}
+#rankList{text-align:left;font-size:14px;margin:10px 0}
+#bagModal{padding:8px}
+#bagModal>div{padding:12px;max-height:94dvh;line-height:1.4}
+#equip{display:flex;justify-content:space-between;align-items:center;background:#3b2a1c;border-radius:12px;padding:8px;margin:6px 0}
+.col{display:flex;flex-direction:column;gap:6px;justify-content:center}
+#doll{position:static;width:130px;height:160px;flex:none}
+#bagModal .cell{position:relative;width:62px;height:62px;padding:2px;border-width:3px;border-radius:10px;background:#fff3d6;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.cell .ic{font-size:24px;line-height:1.1}
+.cell .nm{font-size:9px;line-height:1.1;font-weight:700;word-break:keep-all}
+.cell .cnt{position:absolute;right:3px;top:1px;font-size:10px}
+#bagModal .cell.empty{background:#6b543c;color:#e9d8b4}
+#bagModal .cell.worn{background:#ffd666}
+#total{font-size:12px;font-weight:800}
+#detail{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:66px;background:#f4e2b8;border-radius:10px;padding:8px;margin:6px 0;font-size:13px}
+#detail button{padding:8px 14px;white-space:nowrap}
+#bagList{display:grid;grid-template-columns:repeat(auto-fill,62px);gap:6px;justify-content:center;max-height:max(72px,22dvh);overflow:auto;margin:6px 0 10px}
 #rankList div{display:flex;justify-content:space-between;border-bottom:1px dashed #b99a66;padding:7px 4px}
 #rankList div.me{background:#ffd666;font-weight:800;border-radius:6px}
-#bagList div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #b99a66;padding:6px 0}
-#bagList button{padding:4px 10px;font-size:12px}
 </style>
 </head>
 <body>
@@ -44,14 +55,14 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
   <div id="sync" style="font-size:10px;font-weight:500"></div>
 </div>
 <button id="sound" class="hide" aria-label="배경음악 켜고 끄기">🔊</button>
-<button id="menu" class="hide" aria-label="메뉴">☰</button>
 <div id="log"></div>
 <div id="actions" class="hide">
-  <button id="auto">⚔️ 자동사냥</button>
-  <button id="eat">🍖 고기 <span id="meat">0</span></button>
-  <button id="bag">🎒 인벤토리</button>
-  <button id="rank">🏆 랭킹</button>
-  <button id="home">🏕️ 마을</button>
+  <button id="auto">⚔️<small>자동사냥</small></button>
+  <button id="eat">🍖<small>고기 <span id="meat">0</span></small></button>
+  <button id="bag">🎒<small>인벤토리</small></button>
+  <button id="rank">🏆<small>랭킹</small></button>
+  <button id="home">🏕️<small>마을</small></button>
+  <button id="menu">☰<small>메뉴</small></button>
 </div>
 <div id="login" class="modal"><div class="panel">
   <h1>🦴 원시시대</h1>
@@ -64,8 +75,14 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
 </div></div>
 <div id="bagModal" class="modal hide"><div class="panel">
   <h2>🎒 인벤토리</h2>
+  <div id="equip">
+    <div class="col"><div id="slot-hat"></div><div id="slot-armor"></div><div id="slot-boots"></div></div>
+    <canvas id="doll" width="260" height="320"></canvas>
+    <div class="col"><div id="slot-weapon"></div><div id="slot-acc"></div></div>
+  </div>
+  <div id="total"></div>
+  <div id="detail"></div>
   <small id="dex"></small>
-  <div id="tabs"></div>
   <div id="bagList"></div>
   <button id="close" style="width:100%">닫기</button>
 </div></div>
@@ -83,7 +100,7 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
   <button id="menuMusic">🔊 음악 끄기</button>
   <p id="menuMsg"></p>
 </div></div>
-<script src="music.js"></script>
-<script src="game.js"></script>
+<script src="music.js?v=5"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>
