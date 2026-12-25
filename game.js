@@ -15,47 +15,83 @@ const BEASTS={
   trike:{name:'트리케라톱스',lv:15,hp:1100,atk:52,xp:520,speed:50,size:44,ring:[980,1180],count:5},
   trex:{name:'티라노',lv:22,hp:3200,atk:110,xp:1800,speed:80,size:58,ring:[1130,1260],count:2}
 };
+// 장비: slot(부위), str(힘), def(방어), hp(체력), look(모양/색)
+const SLOTS={weapon:['무기','🗡️'],armor:['갑옷','👕'],hat:['모자','🪖'],acc:['장신구','📿']};
+const E=(name,type,str,def,hp,look)=>({name,type,str,def,hp,look});
 const ITEMS={
-  club:{name:'나무 몽둥이',type:'weapon',power:3},
-  axe:{name:'돌도끼',type:'weapon',power:8},
-  spear:{name:'뼈창',type:'weapon',power:18},
-  blade:{name:'흑요석 칼',type:'weapon',power:34},
-  fang:{name:'티라노 이빨검',type:'weapon',power:70},
-  leaf:{name:'풀잎 옷',type:'armor',power:2},
-  hide:{name:'가죽옷',type:'armor',power:6},
-  bone:{name:'뼈 갑옷',type:'armor',power:14},
-  scale:{name:'공룡 비늘갑옷',type:'armor',power:30}
+  club:E('나무 몽둥이','weapon',3,0,0,'club'),
+  stone:E('주먹 돌','weapon',5,0,0,'club'),
+  axe:E('돌도끼','weapon',8,0,0,'axe'),
+  bonebat:E('뼈다귀 방망이','weapon',13,0,0,'club'),
+  spear:E('뼈창','weapon',18,0,0,'spear'),
+  tusk:E('멧돼지 엄니창','weapon',25,0,0,'spear'),
+  blade:E('흑요석 칼','weapon',34,0,0,'blade'),
+  claw:E('랩터 발톱도끼','weapon',45,0,0,'axe'),
+  horn:E('트리케라 뿔창','weapon',56,0,0,'spear'),
+  fang:E('티라노 이빨검','weapon',70,0,0,'fang'),
+  meteor:E('별똥별 대검','weapon',100,0,0,'fang'),
+  leaf:E('풀잎 옷','armor',0,2,0,'#6dbb45'),
+  fur:E('토끼털 조끼','armor',0,4,0,'#f4efe6'),
+  hide:E('가죽옷','armor',0,6,10,'#b5762f'),
+  wolfcoat:E('늑대 털옷','armor',0,10,20,'#9aa5b3'),
+  bone:E('뼈 갑옷','armor',0,14,30,'#e9dfc4'),
+  raptorarmor:E('랩터 가죽갑옷','armor',0,21,50,'#f08c2e'),
+  scale:E('공룡 비늘갑옷','armor',0,30,80,'#4f9d8a'),
+  king:E('폭군의 갑옷','armor',8,45,150,'#8c2f24'),
+  flower:E('꽃 머리띠','hat',0,1,15,'flower'),
+  feather:E('깃털 장식','hat',3,1,0,'feather'),
+  wolfhead:E('늑대 머리탈','hat',4,5,25,'wolf'),
+  skull:E('공룡 두개골 투구','hat',6,12,60,'skull'),
+  crown:E('부족장 왕관','hat',15,15,120,'crown'),
+  foot:E('토끼발 부적','acc',1,0,20,''),
+  shell:E('조개 목걸이','acc',0,3,30,''),
+  wolftooth:E('늑대 이빨 목걸이','acc',7,0,20,''),
+  amber:E('호박 보석','acc',6,6,60,''),
+  egg:E('공룡알 화석','acc',5,8,140,''),
+  heart:E('티라노의 심장석','acc',25,12,200,'')
+};
+// 소모품
+const U=(name,icon,text,effect)=>({name,icon,text,effect});
+const USES={
+  berry:U('산딸기','🍓','체력 30 회복',{heal:30}),
+  herb:U('약초','🌿','체력 40% 회복',{rate:.4}),
+  bigmeat:U('왕고기','🍗','체력 모두 회복',{rate:1}),
+  power:U('힘의 열매','🔴','60초 동안 힘 +30%',{buff:'str'}),
+  shroom:U('단단 버섯','🍄','60초 동안 방어 +50%',{buff:'def'}),
+  horn2:U('귀환 뿔피리','📯','바로 마을로 이동',{home:1})
 };
 const DROPS={ // [아이템, 확률]
-  rabbit:[['meat',.5],['club',.12],['leaf',.1]],
-  boar:[['meat',.6],['axe',.08],['hide',.08]],
-  wolf:[['meat',.5],['hide',.1],['spear',.06]],
-  raptor:[['meat',.6],['spear',.08],['bone',.07],['blade',.03]],
-  trike:[['meat',1],['bone',.15],['blade',.1],['scale',.07]],
-  trex:[['meat',1],['fang',.25],['scale',.3]]
+  rabbit:[['meat',.5],['berry',.3],['club',.1],['stone',.07],['leaf',.1],['fur',.04],['flower',.05],['foot',.03]],
+  boar:[['meat',.6],['herb',.15],['axe',.08],['bonebat',.04],['hide',.08],['tusk',.02],['shell',.04],['feather',.05]],
+  wolf:[['meat',.5],['herb',.12],['power',.06],['horn2',.04],['spear',.06],['wolfcoat',.05],['wolfhead',.03],['wolftooth',.05]],
+  raptor:[['meat',.6],['bigmeat',.08],['power',.08],['shroom',.08],['blade',.04],['claw',.03],['bone',.07],['raptorarmor',.04],['amber',.03]],
+  trike:[['meat',1],['bigmeat',.25],['shroom',.15],['horn',.1],['scale',.07],['skull',.08],['egg',.07]],
+  trex:[['meat',1],['bigmeat',.5],['fang',.25],['meteor',.05],['scale',.3],['king',.1],['crown',.12],['heart',.1]]
 };
 
 /* ---------- 캐릭터 ---------- */
-let me=null,cloud=false,dirty=false,saving=false;
+let me=null,cloud=false,dirty=false,restored=false,isNew=false,queue=Promise.resolve();
 const need=lv=>Math.round(30*Math.pow(lv,1.7));
-const power=key=>key&&ITEMS[key]?ITEMS[key].power:0;
-const str=()=>8+(me.lv-1)*3+power(me.weapon);
-const def=()=>power(me.armor);
-const maxHp=()=>100+(me.lv-1)*22;
-const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},weapon:'',armor:'',kills:0,t:0});
+const gear=k=>Object.keys(SLOTS).reduce((sum,slot)=>sum+(ITEMS[me[slot]]?ITEMS[me[slot]][k]:0),0);
+const buffs={str:0,def:0};
+const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1));
+const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
+const maxHp=()=>100+(me.lv-1)*22+gear('hp');
+const worth=key=>ITEMS[key]?ITEMS[key].str*2+ITEMS[key].def*2+ITEMS[key].hp/8:0;
+const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',kills:0,t:0});
 function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
   const p=newPlayer(id),num=(v,min,dflt)=>Number.isFinite(v)&&v>=min?v:dflt;
   if(!d||typeof d!=='object')return p;
   p.lv=Math.floor(num(d.lv,1,1));p.xp=num(d.xp,0,0);p.hp=num(d.hp,1,100);
   p.meat=Math.floor(num(d.meat,0,0));p.kills=Math.floor(num(d.kills,0,0));p.t=num(d.t,0,0);
   for(const k in d.bag||{})if(ITEMS[k])p.bag[k]=Math.floor(num(d.bag[k],1,1));
-  if(ITEMS[d.weapon])p.weapon=d.weapon;
-  if(ITEMS[d.armor])p.armor=d.armor;
+  for(const k in d.use||{})if(USES[k])p.use[k]=Math.floor(num(d.use[k],0,0));
+  for(const slot in SLOTS)if(ITEMS[d[slot]]&&ITEMS[d[slot]].type===slot)p[slot]=d[slot];
   return p;
 }
 // 비밀번호는 저장하지 않고, 아이디+비밀번호로 만든 긴 열쇠로 캐릭터를 찾아요
 let saveKey='';
-const localKey=key=>'stoneage-save-'+key;
+const localKey=key=>'stoneage-save-'+key,draftKey=key=>'stoneage-draft-'+key;
 const url=path=>DB+path+'.json';
 async function makeKey(id,pw){
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id+'\n'+pw));
@@ -90,38 +126,44 @@ async function load(id,pw){
   }
   // 비밀번호가 생기기 전에 이 기기에 저장한 캐릭터는 이어받아요
   const old=!remote&&!local?parse(store.get('stoneage-'+id)):null;
-  const newest=(remote&&(!local||remote.t>=local.t))?remote:(local||old);
+  let newest=(remote&&(!local||remote.t>=local.t))?remote:(local||old);
+  // 저장하지 않고 창을 닫았다면 임시 보관본을 이어서 해요
+  const draft=parse(store.get(draftKey(key)));
+  restored=!!(draft&&(!newest||draft.t>newest.t));
+  if(restored)newest=draft;
+  isNew=!newest;
   saveKey=key;store.set('stoneage-id-'+id,key);store.del('stoneage-'+id);
   return clean(newest,id);
 }
-async function save(){
+function keep(){ // 임시 보관 (이 기기)
   if(!me)return;
+  me.t=Date.now();store.set(draftKey(saveKey),JSON.stringify(me));dirty=false;
+}
+function save(){ // 진짜 저장. 순서대로 하나씩 보내요
+  if(!me)return Promise.resolve(false);
   me.t=Date.now();
-  const body=JSON.stringify(me);
-  store.set(localKey(saveKey),body);
-  dirty=false;
-  if(!cloud){$('sync').textContent='⚠️ 이 기기에만 저장 중';return}
-  if(saving){dirty=true;return}
-  saving=true;
-  try{
-    const r=await fetch(url('saves/'+saveKey),{method:'PUT',body,keepalive:true});
-    $('sync').textContent=r.ok?'☁️ 온라인 저장됨':'⚠️ 이 기기에만 저장 중';
-  }catch(e){$('sync').textContent='⚠️ 이 기기에만 저장 중'}
-  publishRank();
-  saving=false;
+  const player=me,body=JSON.stringify(me);
+  store.set(localKey(saveKey),body);store.del(draftKey(saveKey));dirty=false;
+  return queue=queue.then(async()=>{
+    let ok=false;
+    if(cloud)try{ok=(await fetch(url('saves/'+saveKey),{method:'PUT',body,keepalive:true})).ok}catch(e){}
+    $('sync').textContent=ok?'☁️ 온라인 저장됨':'⚠️ 이 기기에만 저장됨';
+    if(ok)await publishRank(player);
+    return ok;
+  });
 }
 // 랭킹에는 아이디, 레벨, 경험치, 사냥 수만 올려요 (비밀번호 열쇠는 올리지 않아요)
 let lastRank='';
-async function publishRank(){
-  const body=JSON.stringify({id:me.id,lv:me.lv,xp:Math.floor(me.xp),kills:me.kills});
+async function publishRank(p){
+  const body=JSON.stringify({id:p.id,lv:p.lv,xp:Math.floor(p.xp),kills:p.kills});
   if(body===lastRank)return;
-  try{await request('ranks/'+encodeURIComponent(me.id),{method:'PUT',body,keepalive:true});lastRank=body}catch(e){}
+  try{await request('ranks/'+encodeURIComponent(p.id),{method:'PUT',body,keepalive:true});lastRank=body}catch(e){}
 }
 let rankSeq=0;
 async function showRank(){
   const seq=++rankSeq,list=$('rankList');
   $('rankModal').classList.remove('hide');list.textContent='불러오는 중...';
-  if(dirty)await save();
+  await queue;
   let rows;
   try{rows=Object.values(await request('ranks')||{})}
   catch(e){if(seq===rankSeq)list.textContent='랭킹을 불러오지 못했어요 😢';return}
@@ -156,9 +198,25 @@ function showLog(){$('log').textContent='';for(const l of logs){const d=document
 function float(x,y,msg,color){texts.push({x,y,msg,color,t:1})}
 function gain(item){
   if(item==='meat'){me.meat++;return}
+  if(USES[item]){me.use[item]=(me.use[item]||0)+1;log(`${USES[item].icon} ${USES[item].name} 획득`);return}
   me.bag[item]=(me.bag[item]||0)+1;
   const it=ITEMS[item];log(`✨ ${it.name} 획득!`);
-  if(it.power>power(me[it.type])){me[it.type]=item;log(`🔧 ${it.name} 장착`)}
+  if(worth(item)>worth(me[it.type])){me[it.type]=item;log(`🔧 ${it.name} 장착`)}
+}
+function goHome(){
+  hero.x=HOME.x;hero.y=HOME.y;target=dest=null;auto=false;$('auto').classList.remove('on');
+  for(const b of beasts)b.angry=false;
+}
+function useItem(k){
+  const e=USES[k].effect;
+  if(!me.use[k])return;
+  if((e.heal||e.rate)&&me.hp>=maxHp())return log('배가 불러요');
+  me.use[k]--;dirty=true;
+  if(e.heal)me.hp=Math.min(maxHp(),me.hp+e.heal);
+  if(e.rate)me.hp=Math.min(maxHp(),me.hp+maxHp()*e.rate);
+  if(e.buff)buffs[e.buff]=60;
+  if(e.home)goHome();
+  log(`${USES[k].icon} ${USES[k].name} 사용`);
 }
 function kill(b){
   const s=BEASTS[b.type];
@@ -167,14 +225,12 @@ function kill(b){
   for(const [item,p] of DROPS[b.type])if(Math.random()<p)gain(item);
   let up=false;
   while(me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;up=true}
-  if(up){me.hp=maxHp();log(`🎉 레벨 ${me.lv}! 힘과 체력이 늘었어요`);save()}
+  if(up){me.hp=maxHp();log(`🎉 레벨 ${me.lv}! 힘과 체력이 늘었어요`);keep()}
   dirty=true;
 }
 function faint(){
-  me.xp=Math.floor(me.xp*.9);me.hp=maxHp();hero.x=HOME.x;hero.y=HOME.y;
-  target=dest=null;auto=false;$('auto').classList.remove('on');
-  for(const b of beasts)b.angry=false;
-  log('💫 기절해서 마을로 돌아왔어요 (경험치 -10%)');save();
+  me.xp=Math.floor(me.xp*.9);me.hp=maxHp();goHome();
+  log('💫 기절해서 마을로 돌아왔어요 (경험치 -10%)');keep();
 }
 function eat(){
   if(me.meat<1)return log('고기가 없어요. 사냥해서 얻어보세요');
@@ -197,7 +253,7 @@ function attack(b){
   if(b.hp<=0)kill(b);
 }
 function update(dt){
-  time+=dt;hero.cd-=dt;hero.swing-=dt;
+  time+=dt;hero.cd-=dt;hero.swing-=dt;buffs.str-=dt;buffs.def-=dt;
   const held=new Set(Object.keys(keys).map(c=>MOVE[c]));
   let kx=(held.has('right')?1:0)-(held.has('left')?1:0),ky=(held.has('down')?1:0)-(held.has('up')?1:0);
   if(press&&press.drag){kx=press.dx/40;ky=press.dy/40}
@@ -265,14 +321,21 @@ function drawHero(){
   shadow(hero.x,hero.y+18,18);
   g.save();g.translate(hero.x,hero.y-bob);g.scale(hero.face,1);
   oval(-6,15,5,6,'#f2b98a');oval(7,15,5,6,'#f2b98a');
-  const armor={'':'#c98b4b',leaf:'#6dbb45',hide:'#b5762f',bone:'#e9dfc4',scale:'#4f9d8a'}[me.armor];
+  const armor=ITEMS[me.armor]?ITEMS[me.armor].look:'#c98b4b';
   poly([[-12,-2],[12,-2],[15,14],[6,10],[0,15],[-7,10],[-15,14]],armor);
   oval(0,-16,17,16,'#f7c49a');
   poly([[-19,-16],[-18,-32],[-9,-28],[-4,-39],[3,-30],[13,-36],[13,-27],[19,-22],[8,-24],[-2,-22],[-10,-24],[-14,-10]],'#6b3a1f');
   dot(3,-15);dot(12,-15);
   g.beginPath();g.arc(8,-9,3.5,.2,2.9);g.lineWidth=2;g.stroke();
+  const hat=ITEMS[me.hat]?ITEMS[me.hat].look:'';
+  if(hat==='flower')for(const x of [-11,0,11]){oval(x,-30,5,5,'#ff8fb3');oval(x,-30,1.5,1.5,'#ffe04a')}
+  else if(hat==='feather'){oval(-5,-42,4,12,'#ff6b5a',-.3);oval(4,-43,4,12,'#59c3ff',.2)}
+  else if(hat==='wolf'){poly([[-17,-26],[-14,-44],[-5,-32],[5,-32],[14,-44],[17,-26]],'#9aa5b3')}
+  else if(hat==='skull'){oval(0,-30,17,9,'#f3ead2');dot(-6,-30);dot(8,-30)}
+  else if(hat==='crown')poly([[-13,-28],[-15,-44],[-6,-36],[0,-48],[6,-36],[15,-44],[13,-28]],'#ffd23f');
+  if(ITEMS[me.acc])oval(1,1,3.5,3.5,'#7fe0d0');
   g.translate(13,3);g.rotate(hero.swing>0?1.3:-.4);
-  const w=me.weapon;
+  const w=ITEMS[me.weapon]?ITEMS[me.weapon].look:'';
   g.fillStyle='#8b5a2b';g.fillRect(-3,-24,6,27);g.strokeRect(-3,-24,6,27);
   if(w==='axe')poly([[1,-26],[14,-30],[14,-14],[1,-18]],'#9aa3a8');
   else if(w==='spear')poly([[-6,-22],[0,-40],[6,-22]],'#f3ead2');
@@ -367,18 +430,34 @@ function hud(){
   $('xpBar').style.width=me.xp/need(me.lv)*100+'%';$('xpText').textContent=`경험치 ${Math.floor(me.xp)} / ${need(me.lv)}`;
   $('stat').textContent=`💪 힘 ${str()}  🛡️ 방어 ${def()}  🦴 사냥 ${me.kills}`;
   $('meat').textContent=me.meat;
+  if(buffs.str>0)$('stat').textContent+=`  🔴${Math.ceil(buffs.str)}초`;
+  if(buffs.def>0)$('stat').textContent+=`  🍄${Math.ceil(buffs.def)}초`;
 }
+let tab='weapon';
 function bag(){
-  const list=$('bagList');list.textContent='';
-  const items=Object.keys(ITEMS).filter(k=>me.bag[k]);
-  if(!items.length)list.textContent='아직 아이템이 없어요. 사냥해보세요!';
-  for(const k of items){
-    const it=ITEMS[k],row=document.createElement('div'),name=document.createElement('span'),btn=document.createElement('button');
-    name.textContent=`${it.type==='weapon'?'🗡️':'👕'} ${it.name} ×${me.bag[k]} (${it.type==='weapon'?'힘':'방어'} +${it.power})`;
-    const on=me[it.type]===k;btn.textContent=on?'장착 중':'장착';if(on)btn.className='on';
-    btn.onclick=()=>{me[it.type]=k;save();hud();bag()};
-    row.append(name,btn);list.append(row);
+  const tabs=$('tabs'),list=$('bagList');tabs.textContent='';list.textContent='';
+  for(const [key,[name,icon]] of [...Object.entries(SLOTS),['use',['소모품','🍖']]]){
+    const b=document.createElement('button');b.textContent=icon+' '+name;if(tab===key)b.className='on';
+    b.onclick=()=>{tab=key;bag()};tabs.append(b);
   }
+  const row=(title,sub,label,on,action)=>{
+    const r=document.createElement('div'),text=document.createElement('span'),small=document.createElement('small'),btn=document.createElement('button');
+    text.textContent=title;small.textContent=sub;text.append(document.createElement('br'),small);
+    btn.textContent=label;if(on)btn.className='on';btn.onclick=action;r.append(text,btn);list.append(r);
+  };
+  if(tab==='use'){
+    if(me.meat)row(`🍖 고기 ×${me.meat}`,'체력 35% 회복','먹기',false,()=>{eat();hud();bag()});
+    for(const k in USES)if(me.use[k])row(`${USES[k].icon} ${USES[k].name} ×${me.use[k]}`,USES[k].text,'사용',false,()=>{useItem(k);hud();bag()});
+  }else{
+    for(const k of Object.keys(ITEMS).filter(k=>ITEMS[k].type===tab&&me.bag[k]).sort((a,b)=>worth(b)-worth(a))){
+      const it=ITEMS[k],on=me[tab]===k;
+      const stat=[['힘',it.str],['방어',it.def],['체력',it.hp]].filter(x=>x[1]).map(x=>`${x[0]} +${x[1]}`).join(' · ');
+      row(`${it.name} ×${me.bag[k]}`,stat,on?'해제':'장착',on,()=>{me[tab]=on?'':k;me.hp=Math.min(me.hp,maxHp());dirty=true;hud();bag()});
+    }
+  }
+  if(!list.childElementCount)list.textContent='아직 없어요. 사냥해서 모아보세요!';
+  const total=Object.keys(ITEMS).filter(k=>me.bag[k]).length;
+  $('dex').textContent=`장비 수집 ${total} / ${Object.keys(ITEMS).length}`;
   $('bagModal').classList.remove('hide');
 }
 
@@ -424,6 +503,23 @@ addEventListener('visibilitychange',()=>{document.hidden?Music.stop():me&&Music.
 addEventListener('pointerup',()=>{if(me)Music.wake()});
 $('rankClose').onclick=()=>$('rankModal').classList.add('hide');
 $('close').onclick=()=>$('bagModal').classList.add('hide');
+const closeMenu=()=>$('menuModal').classList.add('hide');
+function quit(){me=null;location.reload()}
+$('menu').onclick=()=>{$('menuMsg').textContent='';$('menuMusic').textContent=Music.on?'🔊 음악 끄기':'🔇 음악 켜기';$('menuModal').classList.remove('hide')};
+$('resume').onclick=closeMenu;
+$('menuMusic').onclick=()=>{Music.toggle();soundIcon();$('menuMusic').textContent=Music.on?'🔊 음악 끄기':'🔇 음악 켜기'};
+$('saveNow').onclick=async()=>{$('menuMsg').textContent='저장 중...';$('menuMsg').textContent=await save()?'✅ 저장했어요':'⚠️ 이 기기에만 저장했어요'};
+$('saveQuit').onclick=async()=>{
+  $('menuMsg').textContent='저장 중...';
+  const ok=await save();
+  if(!ok&&cloud){$('menuMsg').textContent='⚠️ 온라인 저장에 실패했어요. 다시 눌러주세요';return}
+  quit();
+};
+$('justQuit').onclick=()=>{
+  if(!confirm('마지막 저장 이후의 진행은 사라져요. 그만할까요?'))return;
+  store.del(draftKey(saveKey));quit();
+};
+addEventListener('pagehide',()=>{if(dirty)keep()});
 $('home').onclick=()=>{auto=false;$('auto').classList.remove('on');target=null;dest={...HOME};log('마을로 걸어가요')};
 async function start(){
   Music.start(); // 버튼을 누른 순간에 시작해야 휴대폰에서 소리가 나요
@@ -442,20 +538,21 @@ async function start(){
   try{localStorage.setItem('stoneage-last',id)}catch(e){}
   $('id').blur();
   for(const el of ['login'])$(el).classList.add('hide');
-  $('hud').classList.remove('hide');$('sound').classList.remove('hide');$('actions').classList.remove('hide');
-  log(me.t?`다시 오셨네요, ${id}님!`:`환영해요, ${id}님! 마을 밖의 토끼부터 사냥해보세요`);
-  save();
+  $('hud').classList.remove('hide');$('sound').classList.remove('hide');$('menu').classList.remove('hide');$('actions').classList.remove('hide');
+  log(isNew?`환영해요, ${id}님! 마을 밖의 토끼부터 사냥해보세요`:`다시 오셨네요, ${id}님!`);
+  if(restored)log('저장 안 된 진행을 불러왔어요. 메뉴에서 저장해주세요');
+  if(isNew)save();else{$('sync').textContent=cloud?'☁️ 온라인 연결됨':'⚠️ 이 기기에만 저장돼요';if(cloud&&!restored)publishRank(me)}
 }
 $('start').onclick=start;
 for(const el of ['id','pw'])$(el).addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!me&&!$('start').disabled)start()});
 try{$('id').value=localStorage.getItem('stoneage-last')||''}catch(e){}
-setInterval(()=>{if(dirty)save()},5000);
-addEventListener('visibilitychange',()=>{if(document.hidden&&me)save()});
+setInterval(()=>{if(dirty)keep()},5000);
+addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)keep()});
 addEventListener('resize',size);size();
 let last=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
-  if(me){if($('bagModal').classList.contains('hide')&&$('rankModal').classList.contains('hide'))update(dt);hud()}else time+=dt;
+  if(me){if(!document.querySelector('.modal:not(.hide)'))update(dt);hud()}else time+=dt;
   draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
