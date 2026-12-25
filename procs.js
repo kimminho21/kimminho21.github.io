@@ -92,7 +92,7 @@ function procTick(dt){
   power.rage=Math.max(0,power.rage-dt);power.shield=Math.max(0,power.shield-dt);
   skillWait=Math.max(0,skillWait-dt);if(skillName&&(skillName.t-=dt)<=0)skillName=null;
   const due=procHits.filter(h=>(h.t-=dt)<=0);procHits=procHits.filter(h=>h.t>0);
-  for(const h of due){if(h.shake){shake=Math.max(shake,h.shake);continue}if(h.el)showProc(h.el,h.b.x,h.b.y,.9);wound(h.b,h.d*rnd(.9,1.1),h.skill?'#ff8af0':'#ffb040')}
+  for(const h of due){if(h.shake){shake=Math.max(shake,h.shake);continue}if(h.twice){hero.combo++;hero.big=false}if(h.el)showProc(h.el,h.b.x,h.b.y,.9);wound(h.b,h.d*rnd(.9,1.1),h.skill?'#ff8af0':'#ffb040')}
   for(const b of [...beasts]){
     b.stunCd=Math.max(0,(b.stunCd||0)-dt);b.weak=Math.max(0,(b.weak||0)-dt);
     if(b.burn){if(b.dead||!b.angry){b.burn=null;continue}b.burn.t-=dt;if((b.burn.n-=dt)<=0){b.burn.n=1;const d=b.burn.d;showProc(b.burn.el,b.x,b.y,.55);if(b.burn.t<=0)b.burn=null;wound(b,d*rnd(.9,1.1),'#ff8a5a')}}

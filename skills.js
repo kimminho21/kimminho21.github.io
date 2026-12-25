@@ -31,11 +31,11 @@ const skillText=k=>{const s=skillOf(k);return s?`🌠 스킬 [${s.name}] · 때�
 let skillWait=0,skillName=null; // 화면에 뜨는 스킬 이름
 const SKILL_COLOR={steel:'#e8f0ff',stone:'#ffd9a0',fire:'#ff9a50',ghost:'#8ac8ff',jade:'#7dffc0',ice:'#a8ecff',thunder:'#ffe96a',holy:'#fff3c0',blood:'#ff6a7a',poison:'#b8ff6a',earth:'#ffc98a',moon:'#b8c8ff',sun:'#ffd050',galaxy:'#e6a8ff',dark:'#c090ff',doom:'#ff5a80',blossom:'#ffb0d0',wind:'#a8ffe8'};
 function weaponSkill(b,force){
-  const s=skillOf(me.weapon);if(!s||!force&&(skillWait>0||Math.random()>=s.p))return false;
+  const s=skillOf(me.weapon);if(!s||!force&&(skillWait>0||Math.random()>=s.p+trait('skill')))return false;
   skillWait=3.5;hero.cd=.85;skillName={text:s.name,color:SKILL_COLOR[s.el],t:1.5};
   procFx.push({skill:s.pat,el:s.el,x:b.x,y:b.y,hx:hero.x,hy:hero.y,size:s.size});
   // 이펙트가 닿는 때에 맞춰 여러 번 나눠 때려요. 가까이 있는 다른 몬스터도 같이 맞아요
-  const first={giant:.55,meteor:.45,blades:.5,dragon:.45,beam:.15,nova:.15}[s.pat]||.1,gap={meteor:.13,blades:.07,storm:.08,cross:.055,whirl:.1,fissure:.08,dragon:.16,beam:.1,nova:.16}[s.pat]||.1,d=str()*s.total/s.hits;
+  const first={giant:.55,meteor:.45,blades:.5,dragon:.45,beam:.15,nova:.15}[s.pat]||.1,gap={meteor:.13,blades:.07,storm:.08,cross:.055,whirl:.1,fissure:.08,dragon:.16,beam:.1,nova:.16}[s.pat]||.1,d=str()*s.total*(1+trait('skilldmg'))/s.hits;
   for(let i=0;i<s.hits;i++){procHits.push({t:first+i*gap,b,d,skill:1});
     for(const x of beasts)if(x!==b&&!x.dead&&x.angry&&dist(x,b)<230)procHits.push({t:first+i*gap+.03,b:x,d:d*.7,skill:1})}
   procHits.push({t:first,shake:s.pat==='giant'?18:11});

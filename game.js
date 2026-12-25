@@ -336,7 +336,7 @@ let floor=0,caveWait=0;
 const TOP_FLOOR=2000,DOOM_FLOOR=300; // DOOM_FLOOR층부터는 맞으면 체력이 1 남는 초살 공격을 써요
 // 층별 세기: 레벨 100에 좋은 상점 장비면 70층은 할 만하고 100층은 아슬아슬, 500층은 초월 장비가 있어야 해요
 // 500층부터 2000층까지는 심연 세트를 단계마다 갖춰야 버틸 수 있어요
-const floorHp=f=>{const g=Math.min(f,500);return Math.round((300+200*(g-1)+6*(g-1)**2)*(f>500?(f/500)**1.7:1)*(f%5?1:1.5))};
+const floorHp=f=>{const g=Math.min(f,500);return Math.round((300+200*(g-1)+6*(g-1)**2)*(f>500?(f/500)**1.7:1)*(1+.3*Math.min(1,Math.max(0,f-100)/900))*(f%5?1:1.5))};
 const floorAtk=f=>Math.round(24+7.4*(f-1)+1.6*Math.min(100,Math.max(0,f-40)));
 // 심연 장비 한 벌의 힘·방어·체력 (단계 0~11)
 const STR0=1500,DEF0=1900,HP0=26000;
@@ -433,6 +433,7 @@ function useItem(k){
   log(`${USES[k].icon} ${USES[k].name} 사용`);
 }
 function kill(b){
+  const kh=trait('killheal');if(kh)healBy(kh*(map==='cave'?1/(1+floor/300):1));
   if(map==='cave'){burst(b.x,b.y,'#f4e3c1',24,180);return clearFloor(b)}
   if(b.hidden)return beatHidden(b);
   const s=BEASTS[b.type];
@@ -507,7 +508,7 @@ const keys={};
 function attack(b){
   const bolt=me.weapon==='thunder'&&Math.random()<.25;
   const crit=Math.random()<Math.min(.8,.05+perk('crit')); // 치명타는 200% 피해. 누구나 기본 5%
-  const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:crit?2:1));
+  const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:crit?2+trait('critdmg'):1)*outMul(b));
   if(crit){ring(b.x,b.y+10,'#ffd23f');burst(b.x,b.y-10,'#ffd23f',22,240)}
   if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
   if(!b.chase&&statOf(b).lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
@@ -515,7 +516,7 @@ function attack(b){
   b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=SWING;hero.combo++;hero.big=bolt||crit||b.hp<=0;hero.face=b.x>=hero.x?1:-1;
   strikeFx(b,bolt||crit||b.hp<=0);
   float(b.x,b.y-statOf(b).size,dmg,crit?'#ffd23f':'#fff');if(crit)float(b.x,b.y-statOf(b).size-34,'💥 치명타!','#ffb020');
-  b.hit=.3;
+  b.hit=.3;onStrike(b,crit);
   if(b.hp>0&&(weaponSkill(b)||weaponProc(b)))hero.big=true;
   if(b.hp<=0){fall(b);kill(b)}
 }
@@ -597,7 +598,7 @@ function update(dt){
           continue;
         }
         ring(x,y,'#ff5a2a');burst(x,y,'#caa27a',30,260);
-        if(Math.hypot(hero.x-x,hero.y-y)<r){const dmg=armorProc(b,harm(s.atk*(b.hard?2.15:1.8)));me.hp-=dmg;float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;hurtHero(b,dmg);if(me.hp<=0){faint();break}}
+        if(Math.hypot(hero.x-x,hero.y-y)<r){const dmg=takeHit(b,harm(s.atk*(b.hard?2.15:1.8)));me.hp-=dmg;float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;hurtHero(b,dmg);if(me.hp<=0){faint();break}}
         shake=Math.max(shake,9);b.strike=STRIKE;
       }
       continue;
@@ -607,7 +608,7 @@ function update(dt){
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){
-        const dmg=armorProc(b,harm(s.atk*(b.hard?1.2:1),rnd(.85,1.15)));
+        const dmg=takeHit(b,harm(s.atk*(b.hard?1.2:1),rnd(.85,1.15)));
         me.hp-=dmg;b.cd=1.2;b.strike=STRIKE;b.face=hero.x>=b.x?1:-1;hurtHero(b,dmg);float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;
         if(me.hp<=0){faint();break}
       }
@@ -619,7 +620,7 @@ function update(dt){
     }
   }
   fx(dt);
-  hiddenTick(dt);procTick(dt);
+  hiddenTick(dt);procTick(dt);traitTick(dt);
   texts=texts.filter(t=>(t.t-=dt)>0);
   const n=logs.length;logs=logs.filter(l=>(l.t-=dt)>0);if(n!==logs.length)showLog();
 }
@@ -1301,7 +1302,7 @@ function draw(){
 }
 function hud(){
   $('who').textContent=`Lv.${me.lv} ${me.id} · 💰 ${me.gold.toLocaleString()}`;
-  $('hpBar').style.width=Math.max(0,me.hp/maxHp()*100)+'%';$('hpText').textContent=`체력 ${Math.ceil(me.hp)} / ${maxHp()}`;
+  $('hpBar').style.width=Math.max(0,me.hp/maxHp()*100)+'%';$('hpText').textContent=`체력 ${Math.ceil(me.hp)} / ${maxHp()}${barrier>0?' 🫧'+short(R(barrier)):''}`;
   $('xpBar').style.width=(me.lv>=LV_MAX?100:me.xp/need(me.lv)*100)+'%';$('xpText').textContent=me.lv>=LV_MAX?'👑 최고 레벨':`경험치 ${Math.floor(me.xp)} / ${need(me.lv)}`;
   $('stat').textContent=`💪 ${short(str())}  🛡️ ${short(def())}  🦴 ${short(me.kills)}  🚩 ${me.conq.length}/${Object.keys(REGIONS).length}`;
   $('shopBtn').classList.toggle('hide',!shopNear());
@@ -1383,7 +1384,7 @@ function detail(){
     text.append(title,el('br'),el('small','',`${SLOTS[it.type][0]} · ${statText(k)}`));
     if(!on&&me[it.type])text.append(el('br'),el('small','',`착용 중: ${ITEMS[me[it.type]].name} (${statText(me[it.type])})`));
     const power=(RELICS[k]||SHOP[k]||{}).power;if(power)text.append(el('br'),el('small','',`✨ ${power}`));
-    const pt=procText(k);if(pt)text.append(el('br'),el('small','proc',pt));
+    const pt=effectText(k);if(pt)text.append(el('br'),el('small','proc',pt));
     const set=setText(k);if(set){const s=el('small','',set);s.style.whiteSpace='pre-line';text.append(el('br'),s)}
     act(on?'해제':'장착',()=>{me[it.type]=on?'':k;dirty=true});
     dropButtons(k,false,act);
@@ -1417,7 +1418,7 @@ function shop(){
     const town=map==='town',star=!town&&contested(map);
     $('shopNote').textContent=town?'':star?`★ ${ownerOf(map).id}님이 차지한 땅이라 강화 장비가 들어왔어요`:'다른 유저가 이 땅을 차지하면 ★강화 장비가 들어와요';
     for(const k in SHOP){if(town?SHOP[k].zone:SHOP[k].zone!==map||SHOP[k].star!==star)continue;const own=!!me.bag[k],p=SHOP[k].price;
-      shopRow(pic(k),ITEMS[k].name,statText(k)+(SHOP[k].power?` · ✨${SHOP[k].power}`:'')+(procText(k)?`\n${procText(k)}`:''),'#e8590c',[[own?'보유 중':`${p.toLocaleString()}원`,()=>buy(k),own||me.gold<p]])}
+      shopRow(pic(k),ITEMS[k].name,statText(k)+(SHOP[k].power?` · ✨${SHOP[k].power}`:'')+(effectText(k)?`\n${effectText(k)}`:''),'#e8590c',[[own?'보유 중':`${p.toLocaleString()}원`,()=>buy(k),own||me.gold<p]])}
     for(const k in SUPPLY)shopRow(USES[k].icon,USES[k].name,`${USES[k].text} · 보유 ${me.use[k]||0}`,'#4a2c12',
       [[`${SUPPLY[k]}원`,()=>{if(me.gold>=SUPPLY[k]){me.gold-=SUPPLY[k];me.use[k]=(me.use[k]||0)+1;keep()}},me.gold<SUPPLY[k]]]);
   }else{
