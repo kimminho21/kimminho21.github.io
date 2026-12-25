@@ -167,7 +167,7 @@ function levelUp(){ // 쌓인 경험치만큼 올려요. 최고 레벨에서는 
 }
 const speed=()=>190*(1+(me&&SPEED[me.boots]||0)/100);
 const bonus=()=>(1+me.conq.length*.05)*(1+Math.max(0,me.lv-100)*.002); // 접수한 지역마다 힘과 체력 +5%, 100레벨부터는 레벨마다 +0.2%
-const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(1+perk('might'))*bonus());
+const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(typeof power==='object'&&power.rage>0?1.4:1)*(1+perk('might'))*bonus());
 const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
 // 방어력이 아무리 높아도 피해가 0이 되지는 않아요
 const harm=(atk,mul=1)=>Math.max(1,Math.round(atk*atk/(atk+def()+1)*mul*guard()));
@@ -511,11 +511,12 @@ function attack(b){
   if(crit){ring(b.x,b.y+10,'#ffd23f');burst(b.x,b.y-10,'#ffd23f',22,240)}
   if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
   if(!b.chase&&statOf(b).lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
-  const steal=perk('steal');if(steal&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*steal*healRate());
-  b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=SWING;hero.combo++;hero.face=b.x>=hero.x?1:-1;
+  const steal=perk('steal');if(steal&&me.hp<maxHp()){const h=maxHp()*steal*(map==='cave'?1/(1+floor/80):1)*(b.hidden?.4:1);me.hp=Math.min(maxHp(),me.hp+h);float(hero.x+rnd(-14,14),hero.y-24,'+'+Math.max(1,Math.round(h)).toLocaleString(),'#7dff9a')} // 때릴 때마다 체력 회복
+  b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=SWING;hero.combo++;hero.big=bolt||crit||b.hp<=0;hero.face=b.x>=hero.x?1:-1;
   strikeFx(b,bolt||crit||b.hp<=0);
   float(b.x,b.y-statOf(b).size,dmg,'#fff');
   b.hit=.3;
+  if(b.hp>0&&weaponProc(b))hero.big=true;
   if(b.hp<=0){fall(b);kill(b)}
 }
 let lastRegion=null;
@@ -584,6 +585,7 @@ function update(dt){
     b.cd-=dt;b.hit=Math.max(0,(b.hit||0)-dt);b.strike=Math.max(0,(b.strike||0)-dt);
     if(b.angry&&(safe||(!b.chase&&dist(b,hero)>(s.boss?460:380))))calm(b);
     if(!b.angry)b.slam=null;
+    if(b.stun>0){b.stun-=dt;continue} // 얼거나 기절해서 움직이지 못해요
     if(b.slam){ // 힘을 모으는 동안은 움직이지 않아요
       if((b.slam.t-=dt)<=0){
         const {x,y,r,doom}=b.slam;b.slam=null;
@@ -595,7 +597,7 @@ function update(dt){
           continue;
         }
         ring(x,y,'#ff5a2a');burst(x,y,'#caa27a',30,260);
-        if(Math.hypot(hero.x-x,hero.y-y)<r){const dmg=harm(s.atk*(b.hard?2.15:1.8));me.hp-=dmg;float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;hurtHero(b,dmg);if(me.hp<=0){faint();break}}
+        if(Math.hypot(hero.x-x,hero.y-y)<r){const dmg=armorProc(b,harm(s.atk*(b.hard?2.15:1.8)));me.hp-=dmg;float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;hurtHero(b,dmg);if(me.hp<=0){faint();break}}
         shake=Math.max(shake,9);b.strike=STRIKE;
       }
       continue;
@@ -605,7 +607,7 @@ function update(dt){
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){
-        const dmg=harm(s.atk*(b.hard?1.2:1),rnd(.85,1.15));
+        const dmg=armorProc(b,harm(s.atk*(b.hard?1.2:1),rnd(.85,1.15)));
         me.hp-=dmg;b.cd=1.2;b.strike=STRIKE;b.face=hero.x>=b.x?1:-1;hurtHero(b,dmg);float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;
         if(me.hp<=0){faint();break}
       }
@@ -617,7 +619,7 @@ function update(dt){
     }
   }
   fx(dt);
-  hiddenTick(dt);
+  hiddenTick(dt);procTick(dt);
   texts=texts.filter(t=>(t.t-=dt)>0);
   const n=logs.length;logs=logs.filter(l=>(l.t-=dt)>0);if(n!==logs.length)showLog();
 }
@@ -1381,6 +1383,7 @@ function detail(){
     text.append(title,el('br'),el('small','',`${SLOTS[it.type][0]} · ${statText(k)}`));
     if(!on&&me[it.type])text.append(el('br'),el('small','',`착용 중: ${ITEMS[me[it.type]].name} (${statText(me[it.type])})`));
     const power=(RELICS[k]||SHOP[k]||{}).power;if(power)text.append(el('br'),el('small','',`✨ ${power}`));
+    const pt=procText(k);if(pt)text.append(el('br'),el('small','proc',pt));
     const set=setText(k);if(set){const s=el('small','',set);s.style.whiteSpace='pre-line';text.append(el('br'),s)}
     act(on?'해제':'장착',()=>{me[it.type]=on?'':k;dirty=true});
     dropButtons(k,false,act);
@@ -1414,7 +1417,7 @@ function shop(){
     const town=map==='town',star=!town&&contested(map);
     $('shopNote').textContent=town?'':star?`★ ${ownerOf(map).id}님이 차지한 땅이라 강화 장비가 들어왔어요`:'다른 유저가 이 땅을 차지하면 ★강화 장비가 들어와요';
     for(const k in SHOP){if(town?SHOP[k].zone:SHOP[k].zone!==map||SHOP[k].star!==star)continue;const own=!!me.bag[k],p=SHOP[k].price;
-      shopRow(pic(k),ITEMS[k].name,statText(k)+(SHOP[k].power?` · ✨${SHOP[k].power}`:''),'#e8590c',[[own?'보유 중':`${p.toLocaleString()}원`,()=>buy(k),own||me.gold<p]])}
+      shopRow(pic(k),ITEMS[k].name,statText(k)+(SHOP[k].power?` · ✨${SHOP[k].power}`:'')+(procText(k)?`\n${procText(k)}`:''),'#e8590c',[[own?'보유 중':`${p.toLocaleString()}원`,()=>buy(k),own||me.gold<p]])}
     for(const k in SUPPLY)shopRow(USES[k].icon,USES[k].name,`${USES[k].text} · 보유 ${me.use[k]||0}`,'#4a2c12',
       [[`${SUPPLY[k]}원`,()=>{if(me.gold>=SUPPLY[k]){me.gold-=SUPPLY[k];me.use[k]=(me.use[k]||0)+1;keep()}},me.gold<SUPPLY[k]]]);
   }else{

@@ -1,7 +1,7 @@
 'use strict';
 // 3D 화면: 게임 규칙과 저장은 그대로 쓰고 그리기만 3D로 해요. 2D 화면은 없어요
 window.B3={HOME,THRONES,CAVE_GATE,LAND_STALL,REGIONS,BEASTS,ITEMS,CAVE_R,Music,lookOf,faceOf,champions,slashColor,statOf,
-  get map(){return map},get hero(){return hero},get me(){return me},get beasts(){return beasts},get deco(){return deco},get rings(){return rings},get bolts(){return bolts},get target(){return target},get shake(){return shake},peers:()=>typeof Net==='undefined'?[]:Net.near()};
+  get map(){return map},get hero(){return hero},get me(){return me},get beasts(){return beasts},get deco(){return deco},get rings(){return rings},get bolts(){return bolts},get target(){return target},get shake(){return shake},get procFx(){return procFx},get power(){return power},elemOf,peers:()=>typeof Net==='undefined'?[]:Net.near()};
 function bubble(text,p,y){ // 머리 위 말풍선
   if(!p.ok)return;g.font='bold 13px system-ui';const L=[];let l='';for(const c of text){if(g.measureText(l+c).width>170&&L.length<3){L.push(l);l=''}l+=c}L.push(l);
   const w=Math.max(...L.map(t=>g.measureText(t).width))+20,h=L.length*17+10,x=Math.max(6,Math.min(vw-w-6,p.x-w/2)),top=y-h-8;
@@ -80,5 +80,5 @@ $('menu').addEventListener('click',qualText);
   addEventListener('error',e=>{if(/skin\.js/.test(e.filename||'')&&!(window.Skin&&window.Skin.ready))dispatchEvent(new Event('skin3dfail'))});
   addEventListener('skin3dready',()=>{if(failed)return;note.textContent='⚔️ 3D 준비 완료!';draw=draw3d;go.disabled=false;go.textContent='모험 시작';qualText()});
   addEventListener('skin3dfail',()=>{failed=true;note.textContent='3D 화면을 켜지 못했어요. 인터넷 연결을 확인하고 다시 시도하거나, 크롬·사파리 최신 버전으로 열어주세요.';go.disabled=false;go.textContent='다시 시도';go.onclick=()=>location.reload()});
-  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=45';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
+  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=46';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
 }
