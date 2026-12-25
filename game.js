@@ -243,7 +243,7 @@ const deco=Array.from({length:420},()=>({x:rnd(0,W),y:rnd(0,W),k:Math.random()<.
 function spawn(type,b={}){
   const s=BEASTS[type],a=s.zone?REGIONS[s.zone].ang+rnd(-.66,.66):rnd(0,Math.PI*2),r=s.boss?0:rnd(...s.ring);
   const at=s.boss?REGIONS[s.zone]:{x:HOME.x+Math.cos(a)*r,y:HOME.y+Math.sin(a)*r};
-  return Object.assign(b,{type,x:at.x,y:at.y,wx:at.x,wy:at.y,hp:s.hp,cd:0,angry:false,dead:0,wt:0,face:1,slam:null,slamWait:4});
+  return Object.assign(b,{type,x:at.x,y:at.y,wx:at.x,wy:at.y,hp:s.hp,cd:0,angry:false,chase:false,ox:at.x,oy:at.y,dead:0,wt:0,face:1,slam:null,slamWait:4});
 }
 for(const type in BEASTS)for(let i=0;i<BEASTS[type].count;i++)beasts.push(spawn(type));
 
@@ -257,9 +257,11 @@ function gain(item){
   const it=ITEMS[item];log(`✨ ${it.name} 획득!`);
   if(worth(item)>worth(me[it.type])){me[it.type]=item;log(`🔧 ${it.name} 장착`)}
 }
+// 어그로를 푼 짐승은 원래 살던 곳으로 돌아가요
+function calm(b){if(b.chase){b.wx=b.ox;b.wy=b.oy;b.wt=25;b.back=true}b.angry=b.chase=false;b.slam=null;b.hp=BEASTS[b.type].hp}
 function goHome(){
   hero.x=HOME.x;hero.y=HOME.y;target=dest=null;auto=false;$('auto').classList.remove('on');
-  for(const b of beasts)b.angry=false;
+  for(const b of beasts)if(b.angry)calm(b);
 }
 function useItem(k){
   const e=USES[k].effect;
@@ -324,6 +326,7 @@ function attack(b){
   const bolt=me.weapon==='thunder'&&Math.random()<.25;
   const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:1));
   if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
+  if(!b.chase&&BEASTS[b.type].lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
   b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=.18;hero.face=b.x>=hero.x?1:-1;
   float(b.x,b.y-BEASTS[b.type].size,dmg,'#fff');
   b.hit=.14;burst(b.x,b.y-6,'#fff3a0',7);
@@ -347,7 +350,7 @@ function update(dt){
     if(auto&&!target&&!dest){
       if(me.hp<maxHp()*.4&&me.meat)eat();
       // 내 레벨에서 상대할 만한 가장 가까운 사냥감
-      target=beasts.filter(b=>!b.dead&&!BEASTS[b.type].boss&&BEASTS[b.type].lv<=me.lv+1).sort((a,b)=>dist(a,hero)-dist(b,hero))[0]||null;
+      target=beasts.filter(b=>!b.dead&&!BEASTS[b.type].boss&&BEASTS[b.type].lv<=me.lv).sort((a,b)=>dist(a,hero)-dist(b,hero))[0]||null;
     }
     if(auto&&me.hp<maxHp()*.35){if(me.meat)eat();else{target=null;dest={...HOME}}}
     if(target){
@@ -375,7 +378,7 @@ function update(dt){
     const s=BEASTS[b.type];
     if(b.dead){b.dead=Math.max(0,b.dead-dt);if(!b.dead)spawn(b.type,b);continue}
     b.cd-=dt;b.hit=Math.max(0,(b.hit||0)-dt);
-    if(b.angry&&(safe||dist(b,hero)>(s.boss?460:380))){b.angry=false;b.hp=s.hp;b.slam=null}
+    if(b.angry&&(safe||(!b.chase&&dist(b,hero)>(s.boss?460:380))))calm(b);
     if(!b.angry)b.slam=null;
     if(b.slam){ // 힘을 모으는 동안은 움직이지 않아요
       if((b.slam.t-=dt)<=0){
@@ -384,16 +387,17 @@ function update(dt){
       }
       continue;
     }
-    if(b.angry&&s.boss&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:105,t:1.3};continue}
+    if(b.angry&&s.boss&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:105,t:1.3};continue}
     if(b.angry){
-      if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,s.speed,dt);
+      if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){
         const dmg=Math.max(1,Math.round(s.atk*rnd(.8,1.2)-def()));
         me.hp-=dmg;b.cd=1.2;burst(hero.x,hero.y-10,'#ff6b5a',6);float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;
         if(me.hp<=0){faint();break}
       }
     }else{
-      if(s.boss)moveTo(b,REGIONS[s.zone].x,REGIONS[s.zone].y,s.speed*.6,dt);
+      if(b.back){b.wt-=dt;if(!moveTo(b,b.ox,b.oy,s.speed,dt)||b.wt<=0){b.back=false;b.wt=0}}
+      else if(s.boss)moveTo(b,REGIONS[s.zone].x,REGIONS[s.zone].y,s.speed*.6,dt);
       else if((b.wt-=dt)<=0){b.wt=rnd(1.5,4);b.wx=Math.random()<.5?b.x:b.x+rnd(-90,90);b.wy=b.y+rnd(-90,90)}
       if(!s.boss&&dist({x:b.wx,y:b.wy},HOME)>HOME_R+60)moveTo(b,b.wx,b.wy,s.speed*.4,dt);
     }
@@ -703,6 +707,7 @@ function drawBeast(b){
   const mine=me?me.lv:1,hard=s.lv>mine+3?'#ff7a6a':s.lv>mine?'#ffd24a':'#fff',top=b.y-z*(b.type==='brachio'?2.6:b.type==='trex'?2.1:b.type==='rabbit'?1.7:1.6);
   label(`${s.boss?'👑 ':''}Lv.${s.lv} ${s.name}`,b.x,top-8,hard,s.boss?15:12);
   if(b.hp<s.hp){g.fillStyle='#000a';g.fillRect(b.x-22,top-4,44,6);g.fillStyle='#ff3b2f';g.fillRect(b.x-21,top-3,42*Math.max(0,b.hp)/s.hp,4)}
+  if(b.chase&&b.angry)label('💢',b.x+z*.9,top-4+Math.sin(time*10)*3,'#fff',18);
   if(b===target){g.beginPath();g.ellipse(b.x,b.y+z*.7,z*1.3,z*.5,0,0,7);g.lineWidth=3;g.strokeStyle='#ff3b30';g.stroke()}
 }
 function drawDeco(d){
