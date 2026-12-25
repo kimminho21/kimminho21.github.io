@@ -91,6 +91,51 @@ const Music=(()=>{
   function drip(t,f){ // 동굴 물방울
     const o=osc('sine',f,t,.14,env(t,.004,0,.11,.06,2));o.frequency.exponentialRampToValueAtTime(f*1.9,t+.08);
   }
+  function pluck(n,t,len,vol=.13,type='triangle',bright=3200){ // 뜯는 현악기
+    const f=filter('lowpass',bright,env(t,.004,0,len,vol,.6));f.frequency.exponentialRampToValueAtTime(500,t+len);
+    osc(type,hz(n),t,len,f);osc('sine',hz(n+12)*1.003,t,len*.6,f);
+  }
+  function bowed(n,t,dur,vol=.07){ // 켜는 현악기
+    const o=osc('sawtooth',hz(n)*.985,t,dur+.3,filter('lowpass',1900,env(t,.14,Math.max(0,dur-.25),.35,vol,.8)));
+    o.frequency.exponentialRampToValueAtTime(hz(n),t+.12);vibrato(o,hz(n),t+.18,dur,5.6,.014);
+  }
+  function reed(n,t,dur,vol=.05){const f=filter('bandpass',1300,env(t,.05,Math.max(0,dur-.12),.16,vol*2.4,.6),1.4);osc('square',hz(n),t,dur+.2,f);osc('sawtooth',hz(n),t,dur+.2,f,9)}
+  // 나라별 곡. s: 음계, m: 8마디 선율(음계의 몇 번째 음인지, -1은 쉼, 한 마디에 8칸), d: 북, b: 낮은 반주 리듬
+  const WORLD={
+    korea:{bpm:64,root:57,s:[0,2,5,7,9],lead:'pluck',drone:.07,d:'B.....t.s..t..t.',m:['0.2.3...','4.3.2...','3.4.5.4.','3...2...','5.6.5.4.','3.2.3...','4.3.2.0.','0.......']},
+    japan:{bpm:72,root:57,s:[0,1,5,7,8],lead:'pluck',pad:'flute',drone:.05,d:'B.......s.......',m:['4.3.2...','1.2.3...','5.4.3.2.','1...0...','2.3.4.5.','6.5.4...','3.2.1.2.','0.......']},
+    china:{bpm:84,root:60,s:[0,2,4,7,9],lead:'bowed',drone:.05,d:'B...s...t...s.t.',m:['2345....','4.3.2...','5.4.56..','4...2...','6.7.6.5.','4.5.3...','2.3.4.2.','0.......']},
+    india:{bpm:92,root:50,s:[0,1,4,5,7,8,11],lead:'pluck',sitar:true,drone:.12,d:'B..t..tsB.t.s.tt',m:['0.1.2.3.','4...32..','4.5.6.7.','6.54....','7.6.5.4.','3.4.2...','1.2.1.0.','0.......']},
+    egypt:{bpm:80,root:52,s:[0,1,4,5,7,8,10],lead:'reed',drone:.09,d:'B..t..s.B.s...s.',m:['4.3.2123','2...1.0.','4.5.4.3.','2.3.4...','6.5.4565','4...3.2.','3.2.1.2.','0.......']},
+    greece:{bpm:100,root:55,s:[0,2,3,5,7,9,10],lead:'pluck',run:true,drone:.05,d:'B.s.t.s.B.s.t.ss',m:['0.2.4.2.','5.4.3...','4.5.6.4.','3.2.1...','7.6.5.4.','5.4.3.2.','3.1.2.4.','0.......']},
+    norway:{bpm:58,root:45,s:[0,2,3,5,7,8,10],lead:'voice',brass:true,drone:.14,d:'B...B.......t.tt',m:['4...3...','2...0...','4...5...','4.......','7...6...','5...4...','3...2...','0.......']},
+    mexico:{bpm:112,root:57,s:[0,2,4,5,7,9,11],lead:'mallet',d:'B.tts.t.B.t.s.tt',drone:.04,m:['0.2.4.2.','4.3.2...','1.3.5.3.','5.4.3...','4.4.5.6.','7.6.5.4.','3.2.1.2.','0.......']},
+    russia:{bpm:76,root:52,s:[0,2,3,5,7,8,11],lead:'bowed',tremolo:true,brass:true,drone:.08,d:'B.......s...s...',m:['4.4.3.2.','3...0...','5.5.4.3.','4...2...','7.6.5.4.','5.4.3.2.','3.2.1.6.','0.......']},
+    usa:{bpm:88,root:55,s:[0,2,4,7,9],lead:'reed',drone:.05,d:'B.s.t.s.B.s.t.s.',m:['0.1.2...','3.2.1.0.','2.3.4...','5.4.3...','4.5.6.5.','4.3.2...','1.2.3.1.','0.......']}
+  };
+  function worldSong(w){
+    const note=(k,oct=12)=>w.root+oct+w.s[k%w.s.length]+12*Math.floor(k/w.s.length);
+    const chords=[0,0,3,0,4,3,1,0];
+    return {bpm:w.bpm,play(bar,i,t,beat){
+      const low=w.root-12+w.s[chords[bar]%w.s.length];
+      if(i===0){if(w.drone)drone(low,t,beat*4,w.drone);if(w.brass&&bar%2===0)brass(low+12,t,beat*4,.11);if(w.pad&&bar%2===0)flute(note(chords[bar],0),t,beat*3.5)}
+      if(i%2===0){ // 선율
+        const line=w.m[bar],c=line[i/2];
+        if(c>='0'&&c<='9'){
+          let len=1;while(i/2+len<8&&line[i/2+len]==='.')len++;
+          const n=note(+c),d=len*beat/2;
+          if(w.lead==='pluck')pluck(n,t,Math.max(.5,d*1.3),.15,w.sitar?'sawtooth':'triangle',w.sitar?4800:3000);
+          else if(w.lead==='bowed'){bowed(n,t,d);if(w.tremolo)for(let k=1;k<len*2;k++)pluck(n+12,t+k*beat/4,.14,.035)}
+          else if(w.lead==='voice'){voice(n-12,t,d);bell(n+12,t)}
+          else if(w.lead==='mallet'){mallet(n,t);mallet(n+12,t+beat/4)}
+          else reed(n,t,d);
+        }
+      }
+      if(i%4===2)pluck(note(chords[bar]+(w.run?i%8/2:2),0),t,.3,.05); // 반주
+      const h=w.d[i];
+      if(h==='B')hit(t,.55);else if(h==='t')tom(t,w.bpm>90?220:140,.28);else if(h==='s')rustle(t,3800,.07,.08);
+    }};
+  }
   // 곡: bpm과, 16분음표(i)마다 무엇을 연주할지 (bar는 8마디 반복)
   const VOICE=[[],[[0,69,3],[3,70,1]],[[0,74,2.5],[2.5,70,.5],[3,69,1]],[[0,66,1],[1,67,.5],[1.5,66,.5],[2,62,2]],
     [],[[0,74,1.5],[1.5,75,.5],[2,74,2]],[[0,79,2],[2,75,1],[3,74,1]],[[0,70,.5],[.5,69,.5],[1,66,1],[2,62,2]]];
@@ -156,6 +201,7 @@ const Music=(()=>{
       rustle(t,4000,.035,i%2?.03:.07);
     }}
   };
+  for(const [key,w] of Object.entries(WORLD))SONGS[key]=worldSong(w);
   function makeBus(){
     const dry=ac.createGain(),echo=ac.createGain();dry.connect(master);echo.connect(wet);
     for(const x of [dry,echo]){x.gain.setValueAtTime(0,ac.currentTime);x.gain.linearRampToValueAtTime(1,ac.currentTime+1)}

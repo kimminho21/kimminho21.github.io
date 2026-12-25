@@ -66,10 +66,10 @@ function beatHidden(b){
   beasts.splice(beasts.indexOf(b),1);target=null;hiddenWait=rnd(40,70);
   burst(b.x,b.y,'#ffd23f',45,260);ring(b.x,b.y+10,'#ffd23f');
   me.kills++;me.gold+=gold;me.xp+=xp;float(b.x,b.y-40,`+${gold}원 +${xp} EXP`,'#ffe45c');
-  while(me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;me.hp=maxHp();log(`🎉 레벨 ${me.lv}!`)}
+  if(levelUp()){me.hp=maxHp();log(`🎉 레벨 ${me.lv}!`)}
   for(let i=0;i<h.reward;i++)gain('bigmeat');
   announce(`🏆 ${h.name} 격파!`,`“${h.lose}”`,'#ffd23f');save();
-  rollRelic(h.boss?.3:.08);
+  rollRelic(h.boss?.3:.08);rollSupreme(b.type);
 }
 
 /* ---------- 모습 ---------- */

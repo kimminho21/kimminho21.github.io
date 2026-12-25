@@ -103,7 +103,7 @@ const ICON={club:'🏏',axe:'🪓',spear:'🔱',blade:'🔪',fang:'⚔️',flowe
   thunder:'⚡',dragon:'🐲',crystal:'💎',foot:'🐾',kingfang:'🐺',shell:'🐚',wolftooth:'🦷',amber:'🔶',egg:'🥚',heart:'❤️'};
 const iconOf=k=>{const it=ITEMS[k];
   return it.type==='weapon'||it.type==='hat'?ICON[it.look]:it.type==='acc'?ICON[k]:it.type==='boots'?'👢':'👕'};
-const rarity=k=>{const w=worth(k);return k.startsWith('relic_')?'#c98a00':w>=80?'#e8590c':w>=40?'#9c36b5':w>=18?'#1c7ed6':w>=8?'#2b8a3e':'#868e96'};
+const rarity=k=>{const w=worth(k);return k.startsWith('sp_')?'#0a9ab0':k.startsWith('myth_')?'#8a2ad8':k.startsWith('relic_')?'#c98a00':w>=80?'#e8590c':w>=40?'#9c36b5':w>=18?'#1c7ed6':w>=8?'#2b8a3e':'#868e96'};
 // 소모품
 const U=(name,icon,text,effect)=>({name,icon,text,effect});
 const USES={
@@ -150,10 +150,19 @@ let me=null,cloud=false,dirty=false,restored=false,isNew=false,queue=Promise.res
 const need=lv=>Math.round(30*Math.pow(lv,1.7));
 const gear=k=>Object.keys(SLOTS).reduce((sum,slot)=>sum+(ITEMS[me[slot]]?ITEMS[me[slot]][k]:0),0);
 const buffs={str:0,def:0};
-const guard=()=>me.armor==='relic_armor'?.75:1; // 받는 피해 배율
+const PERK={}; // 장비의 특수 능력: crit, steal, guard, regen, xp, gold, might
+const perk=name=>me?Object.keys(SLOTS).reduce((sum,slot)=>sum+(PERK[me[slot]]&&PERK[me[slot]][name]||0),0):0;
+const guard=()=>1-Math.min(.65,perk('guard')); // 받는 피해 배율
+const LV_MAX=100;
+function levelUp(){ // 쌓인 경험치만큼 올려요. 최고 레벨에서는 더 쌓이지 않아요
+  let up=0;
+  while(me.lv<LV_MAX&&me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;up++}
+  if(me.lv>=LV_MAX)me.xp=0;
+  return up;
+}
 const speed=()=>190*(1+(me&&SPEED[me.boots]||0)/100);
 const bonus=()=>1+me.conq.length*.05; // 접수한 지역마다 힘과 체력 +5%
-const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(me.hat==='relic_helm'?1.15:1)*bonus());
+const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(1+perk('might'))*bonus());
 const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
 const maxHp=()=>Math.round((100+(me.lv-1)*22+gear('hp'))*bonus());
 const worth=key=>ITEMS[key]?ITEMS[key].str*2+ITEMS[key].def*2+ITEMS[key].hp/8+(SPEED[key]||0)/2:0;
@@ -161,7 +170,7 @@ const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'
 function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
   const p=newPlayer(id),num=(v,min,dflt)=>Number.isFinite(v)&&v>=min?v:dflt;
   if(!d||typeof d!=='object')return p;
-  p.lv=Math.floor(num(d.lv,1,1));p.xp=num(d.xp,0,0);p.hp=num(d.hp,1,100);
+  p.lv=Math.min(LV_MAX,Math.floor(num(d.lv,1,1)));p.xp=num(d.xp,0,0);p.hp=num(d.hp,1,100);
   p.meat=Math.floor(num(d.meat,0,0));p.kills=Math.floor(num(d.kills,0,0));p.gold=Math.floor(num(d.gold,0,0));p.cave=Math.floor(num(d.cave,0,0));p.t=num(d.t,0,0);
   p.conq=Object.keys(REGIONS).filter(k=>Array.isArray(d.conq)&&d.conq.includes(k));
   for(const k of p.conq){const t=d.took&&d.took[k];p.took[k]=num(t,1,1)}
@@ -333,11 +342,12 @@ function clearFloor(b){
   const reward=floor*30,xp=b.stat.xp;
   if(b.hidden)log(`🏆 ${b.stat.name} 격파! “${HIDDEN[b.type].lose}”`);
   me.kills++;me.gold+=reward*(b.hidden?5:1);me.xp+=xp;float(b.x,b.y-30,`+${reward*(b.hidden?5:1)}원`,'#ffe45c');
-  while(me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;log(`🎉 레벨 ${me.lv}!`)}
+  if(levelUp())log(`🎉 레벨 ${me.lv}!`);
   if(floor%5===0)gain('bigmeat');
   me.cave=Math.max(me.cave,floor);me.hp=Math.min(maxHp(),me.hp+maxHp()*.3);
   // 유물: 동굴 히든 몬스터는 잘 주고, 일반 층은 5층 단위만 조금
   rollRelic(b.hidden?(HIDDEN[b.type].boss?.35:.12):floor%5===0?.02:.003);
+  rollMyth(floor,floor%5===0,b.hidden);if(b.hidden)rollSupreme(b.type);
   b.dead=99;beasts=[];target=null;floor++;caveWait=b.hidden?2.5:1.5;save();
 }
 
@@ -390,12 +400,11 @@ function kill(b){
   const s=BEASTS[b.type];
   b.dead=s.boss?120:b.type==='trike'?20:7;b.slam=null;target=null;
   burst(b.x,b.y,'#f4e3c1',18,150);
-  const xp=Math.round(s.xp*(me.hat==='dragoncrown'?1.3:1)*(b.hard?1.25:1));
+  const xp=Math.round(s.xp*((me.hat==='dragoncrown'?1.3:1)+perk('xp'))*(b.hard?1.25:1));
+  if(REGIONS[s.zone]&&REGIONS[s.zone].country){const gold=Math.round((s.boss?s.lv*100:s.lv*1.5)*(1+perk('gold')));me.gold+=gold;float(b.x,b.y-46,`+${gold}원`,'#ffe45c')}
   me.kills++;me.xp+=xp;float(b.x,b.y-30,'+'+xp+' EXP','#8fe3ff');
   for(const [item,p] of DROPS[b.type])if(Math.random()<p)gain(item);
-  let up=false;
-  while(me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;up=true}
-  if(up){ring(hero.x,hero.y+14,'#ffe45c');burst(hero.x,hero.y-20,'#ffe45c',30,190);me.hp=maxHp();log(`🎉 레벨 ${me.lv}! 힘과 체력이 늘었어요`);keep()}
+  if(levelUp()){ring(hero.x,hero.y+14,'#ffe45c');burst(hero.x,hero.y-20,'#ffe45c',30,190);me.hp=maxHp();log(`🎉 레벨 ${me.lv}! 힘과 체력이 늘었어요`);keep()}
   dirty=true;
   if(s.boss)conquer(s.zone);
 }
@@ -411,7 +420,7 @@ function conquer(key){
   if(!first&&!taken)return log(`${BEASTS[r.boss].name}을(를) 다시 쓰러뜨렸어요`);
   const all=first&&me.conq.length===Object.keys(REGIONS).length;
   announce(all?'👑 원시시대의 지배자!':taken?`⚔️ ${r.name} 탈환!`:`🚩 ${r.name} 접수!`,
-    taken?`${prev.id}님에게서 빼앗았어요`:all?'네 지역을 모두 정복했어요':`힘·체력 +5% (${me.conq.length}/4)`,all?'#ffd23f':r.color);
+    taken?`${prev.id}님에게서 빼앗았어요`:all?'모든 지역을 정복했어요':`힘·체력 +5% (${me.conq.length}/${Object.keys(REGIONS).length})`,all?'#ffd23f':r.color);
   for(let i=0;i<3;i++)burst(hero.x+rnd(-60,60),hero.y-rnd(20,80),['#ffd23f','#ff6b5a','#7fd8ff'][i],25,240);
 }
 let reviveAt=0,bolts=[];
@@ -458,11 +467,12 @@ function moveTo(o,x,y,speed,dt){
 const keys={};
 function attack(b){
   const bolt=me.weapon==='thunder'&&Math.random()<.25;
-  const crit=me.weapon==='relic_hammer'&&Math.random()<.25;
+  const crit=Math.random()<Math.min(.8,perk('crit'));
   const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:crit?2.5:1));
   if(crit){ring(b.x,b.y+10,'#ffd23f');burst(b.x,b.y-10,'#ffd23f',22,240)}
   if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
   if(!b.chase&&statOf(b).lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
+  const steal=perk('steal');if(steal&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*steal);
   b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=SWING;hero.combo++;hero.face=b.x>=hero.x?1:-1;
   strikeFx(b,bolt||crit||b.hp<=0);
   float(b.x,b.y-statOf(b).size,dmg,'#fff');
@@ -523,7 +533,7 @@ function update(dt){
   const safe=map==='town'&&dist(hero,HOME)<HOME_R;
   bolts=bolts.filter(q=>(q.t-=dt)>0);
   if(me.acc==='crystal'&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*.02*dt);
-  if(me.acc==='relic_heart'&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*.03*dt);
+  const regen=perk('regen');if(regen&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*regen*dt);
   if(safe&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*.25*dt);
   if(map==='cave'){ // 동굴 벽 밖으로는 못 나가요
     const d=dist(hero,HOME);if(d>CAVE_R){hero.x=HOME.x+(hero.x-HOME.x)*CAVE_R/d;hero.y=HOME.y+(hero.y-HOME.y)*CAVE_R/d}
@@ -625,13 +635,14 @@ function makeGround(){
   const c=ground.getContext('2d');c.scale(GS,GS);
   const town=map==='town';
   const BASE={town:['#56703c','#3c5232'],forest:['#24422a','#0f2414'],jungle:['#1d4a3e','#0a2a28'],snow:['#8da0b8','#5f728c'],volcano:['#4a241b','#250e0a'],cave:['#3a3038','#0c090e']};
+  const land=typeof AT==='object'?AT[map]:null;if(land)BASE[map]=land.ground;
   const rad=c.createRadialGradient(HOME.x,HOME.y,100,HOME.x,HOME.y,1500);
   rad.addColorStop(0,BASE[map][0]);rad.addColorStop(1,BASE[map][1]);
   c.fillStyle=rad;c.fillRect(0,0,W,W);
   const spot=(x,y,rx,ry,color,rot=0)=>{c.beginPath();c.ellipse(x,y,rx,ry,rot,0,7);c.fillStyle=color;c.fill()};
   // 부드러운 얼룩 (흙, 이끼, 눈더미)
   const PATCH={town:['120,150,70','40,62,30','130,100,62'],forest:['50,100,46','4,18,8','90,70,34'],jungle:['40,130,104','2,26,28','80,92,44'],
-    snow:['236,246,255','84,108,140','190,210,232'],volcano:['130,56,30','14,6,5','90,70,62'],cave:['110,90,104','6,4,10','80,70,74']}[map];
+    snow:['236,246,255','84,108,140','190,210,232'],volcano:['130,56,30','14,6,5','90,70,62'],cave:['110,90,104','6,4,10','80,70,74']}[map]||land.patch;
   const soft=PATCH.map(rgb=>{const q=sheet(128,128),x=q.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);
     gr.addColorStop(0,`rgba(${rgb},.55)`);gr.addColorStop(.6,`rgba(${rgb},.25)`);gr.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=gr;x.fillRect(0,0,128,128);return q});
   for(let i=0;i<1300;i++){const r=rnd(40,150);c.drawImage(soft[i%3],rnd(-r,W),rnd(-r,W),r*2,r*rnd(.9,1.6))}
@@ -651,7 +662,7 @@ function makeGround(){
     for(let i=0;i<150;i++){const t=rnd(0,7.99),k=t|0,f=t-k,x=pts[k][0]+(pts[k+1][0]-pts[k][0])*f+rnd(-24,24),y=pts[k][1]+(pts[k+1][1]-pts[k][1])*f+rnd(-24,24);
       spot(x+1,y+1.5,3.2,2.2,'#0004');spot(x,y,3,2,'#a3917299')}
   }
-  const BLADE={town:['#22401c','#4f7a32','#93b65a'],forest:['#08170a','#1d4420','#3f7436'],jungle:['#052320','#14574a','#37997c']}[map];
+  const BLADE={town:['#22401c','#4f7a32','#93b65a'],forest:['#08170a','#1d4420','#3f7436'],jungle:['#052320','#14574a','#37997c']}[map]||(land&&land.blade);
   for(let i=0;i<7000;i++){
     const x=rnd(0,W),y=rnd(0,W),d=dist({x,y},HOME);
     if(BLADE){ // 풀 포기: 그림자 위에 잎을 세 겹으로
@@ -781,7 +792,7 @@ const iconArt={};
 function weaponIcon(k){
   if(!iconArt[k]){
     const q=sheet(96,96),main=g;g=q.getContext('2d');g.lineJoin=g.lineCap='round';
-    const long=['relic_hammer','spear','tusk','horn','ivory','beastspear','beastspear_x'].includes(k),sc=k==='stone'?2.4:long?1.12:1.3;
+    const long=['sp_dumbbell','myth_blade','hwando','katana','guandao','trishula','khopesh','olympus','viking','macuahuitl','morningstar','tomahawk','relic_hammer','spear','tusk','horn','ivory','beastspear','beastspear_x'].includes(k),sc=k==='stone'?2.4:long?1.12:1.3;
     g.translate(48,48);g.rotate(.7);g.scale(sc,sc);g.translate(0,k==='stone'?6:long?30:24);ink=1.2;WEAPON_ART[k]();g=main;ink=2;
     iconArt[k]=q.toDataURL();
   }
@@ -877,7 +888,7 @@ function drawHero(preview){
   const knock=hurt*hurt*11,tilt=(pose.lean*hero.face-hero.from*hurt*.3),jit=hurt?Math.sin(hero.hurt*75)*2.5*hurt:0;
   g.save();g.translate(hero.x+hero.face*pose.dx-hero.from*knock+jit,hero.y+19-bob);g.rotate(tilt);g.scale(hero.face*1.22,1.22*breath*(1-hurt*.07));g.translate(0,-19/1.22);
   // 전설급 무기를 들면 은은한 빛이 나요
-  if(me.weapon==='meteor'||me.weapon==='fang'||me.weapon.startsWith('relic')){
+  if(me.weapon==='meteor'||me.weapon==='fang'||me.weapon.startsWith('relic')||me.weapon.startsWith('myth')||me.weapon.startsWith('sp_')){
     const glow=g.createRadialGradient(0,-6,4,0,-6,40),c=me.weapon==='meteor'?'127,216,255':me.weapon==='fang'?'255,120,60':'255,210,80';
     glow.addColorStop(0,`rgba(${c},${.45+Math.sin(time*4)*.12})`);glow.addColorStop(1,`rgba(${c},0)`);
     g.fillStyle=glow;g.beginPath();g.arc(0,-6,40,0,7);g.fill();
@@ -1004,7 +1015,7 @@ function drawBeast(b){
   g.drawImage(sp.img,-72*k,-80*k-foot,144*k,108*k);
   g.restore();
   for(const [x,y,r] of sp.glow){const u=x*k*sx,v=(y*k-foot)*sy;eyes.push([px+u*cos-v*sin,py+u*sin+v*cos,r*k])}
-  const mine=me?me.lv:1,hard=s.lv>mine+3?'#ff7a6a':s.lv>mine?'#ffd24a':'#fff',top=b.y-z*(b.hidden?2.55:{brachio:3.15,trex:2.75,mammoth:2.15,rabbit:2.1,trike:2.15,raptor:1.8,saber:1.75,boar:1.45}[b.type]||1.75);
+  const mine=me?me.lv:1,hard=s.lv>mine+3?'#ff7a6a':s.lv>mine?'#ffd24a':'#fff',top=b.y-z*(b.hidden?2.55:{brachio:3.15,trex:2.75,mammoth:2.15,rabbit:2.1,trike:2.15,raptor:1.8,saber:1.75,boar:1.45}[BEASTS[b.type].base||b.type]||1.75);
   label(b.hidden?`⭐ ${s.name}`:`${s.boss?'👑 ':''}${b.stat?s.lv+'층':'Lv.'+s.lv} ${s.name}${b.hard?' ⚔️':''}`,b.x,top-8,b.hidden?'#ffd23f':hard,s.boss||b.hidden?15:12);
   if(b.hp<b.max){g.fillStyle='#000a';g.fillRect(b.x-22,top-4,44,6);g.fillStyle='#ff3b2f';g.fillRect(b.x-21,top-3,42*Math.max(0,b.hp)/b.max,4)}
   if(b.chase&&b.angry)label('💢',b.x+z*.9,top-4+Math.sin(time*10)*3,'#fff',18);
@@ -1115,11 +1126,10 @@ function drawLairs(){
 function drawMap(){ // 오른쪽 위 작은 지도 (지금 있는 맵)
   const R=40,x=vw-R-10,y=108+R*.2,k=R/1400;
   const at=p=>[x+(p.x-HOME.x)*k,y+(p.y-HOME.y)*k];
-  g.beginPath();g.arc(x,y,R,0,7);g.fillStyle={town:'#4a6238',forest:'#1c3822',jungle:'#14403a',snow:'#66788f',volcano:'#4a1d14',cave:'#2a2230'}[map];g.fill();g.lineWidth=3;g.strokeStyle='#c9a26a';g.stroke();
+  g.beginPath();g.arc(x,y,R,0,7);g.fillStyle={town:'#4a6238',forest:'#1c3822',jungle:'#14403a',snow:'#66788f',volcano:'#4a1d14',cave:'#2a2230'}[map]||AT[map].ground[1];g.fill();g.lineWidth=3;g.strokeStyle='#c9a26a';g.stroke();
   g.font='13px system-ui';g.textAlign='center';g.textBaseline='middle';
   if(map==='town'){
     blob(x,y,HOME_R*k,HOME_R*k,'#c9a26a');
-    for(const [key,r] of Object.entries(REGIONS))g.fillText(ownerOf(key)?contested(key)?'⚔️':'🚩':r.icon,x+Math.cos(r.ang)*R*.62,y+Math.sin(r.ang)*R*.62);
   }else if(map!=='cave'){
     blob(x,y,3.5,3.5,'#ffc53d');
     g.fillText(contested(map)?'⚔️':'👑',...at(REGIONS[map]));
@@ -1180,6 +1190,7 @@ function weather(){
   if(j>.05){g.strokeStyle=`rgba(170,220,230,${.45*j})`;g.lineWidth=1.3;g.beginPath();
     for(let i=0;i<90;i++){const y=wrap(i*97+time*(620+i%5*40),vh+40)-20,x=wrap(i*67-time*120,vw+40)-20;g.moveTo(x,y);g.lineTo(x-4,y+17)}g.stroke()}
   if(sn>.05)for(let i=0;i<110;i++){const x=wrap(i*83+time*(25+i%7*9)+Math.sin(time+i)*20,vw),y=wrap(i*131+time*(45+i%5*18),vh),r=1+i%3*.9;blob(x,y,r,r,`rgba(255,255,255,${.85*sn})`)}
+  if(typeof countryWeather==='function')countryWeather();
   if(v>.05)for(let i=0;i<55;i++){const x=wrap(i*101+Math.sin(time*1.5+i)*35,vw),y=vh-wrap(i*71+time*(40+i%6*16),vh+20),r=1+i%3;blob(x,y,r,r,`rgba(255,${90+i%5*30},30,${v*(.55+Math.sin(time*6+i)*.3)})`)}
 }
 function draw(){
@@ -1194,7 +1205,7 @@ function draw(){
   drawLairs();
   eyes=[];
   const seen=o=>o.x>cam.x-100&&o.x<cam.x+sw+100&&o.y>cam.y-100&&o.y<cam.y+sh+100;
-  const list=[...deco.filter(seen).map(o=>[o.y,()=>drawDeco(o)]),...beasts.filter(b=>!b.dead&&seen(b)).map(b=>[b.y,()=>drawBeast(b)])];
+  const list=[...(typeof landmarkList==='function'?landmarkList():[]),...deco.filter(seen).map(o=>[o.y,()=>drawDeco(o)]),...beasts.filter(b=>!b.dead&&seen(b)).map(b=>[b.y,()=>drawBeast(b)])];
   list.push(...falls.filter(seen).map(o=>[o.y,()=>drawFall(o)]));
   const hall=map==='town'&&me&&typeof thronesList==='function';
   if(hall)list.push(...thronesList());
@@ -1239,8 +1250,8 @@ function draw(){
 function hud(){
   $('who').textContent=`Lv.${me.lv} ${me.id} · 💰 ${me.gold.toLocaleString()}`;
   $('hpBar').style.width=Math.max(0,me.hp/maxHp()*100)+'%';$('hpText').textContent=`체력 ${Math.ceil(me.hp)} / ${maxHp()}`;
-  $('xpBar').style.width=me.xp/need(me.lv)*100+'%';$('xpText').textContent=`경험치 ${Math.floor(me.xp)} / ${need(me.lv)}`;
-  $('stat').textContent=`💪 ${str()}  🛡️ ${def()}  🦴 ${me.kills}  🚩 ${me.conq.length}/4`;
+  $('xpBar').style.width=(me.lv>=LV_MAX?100:me.xp/need(me.lv)*100)+'%';$('xpText').textContent=me.lv>=LV_MAX?'👑 최고 레벨':`경험치 ${Math.floor(me.xp)} / ${need(me.lv)}`;
+  $('stat').textContent=`💪 ${str()}  🛡️ ${def()}  🦴 ${me.kills}  🚩 ${me.conq.length}/${Object.keys(REGIONS).length}`;
   $('shopBtn').classList.toggle('hide',!shopNear());
   $('meat').textContent=me.meat;
   if(buffs.str>0)$('stat').textContent+=`  🔴${Math.ceil(buffs.str)}초`;
