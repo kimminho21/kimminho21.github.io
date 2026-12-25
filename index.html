@@ -109,6 +109,7 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <input id="pw" type="password" maxlength="20" placeholder="비밀번호 (4자 이상)" autocomplete="current-password" style="margin-top:0">
   <button id="start" style="width:100%">모험 시작</button>
   <p id="loginMsg" style="font-size:12px;color:#c0392b"></p>
+  <a href="3d/" style="display:block;margin-top:10px;padding:10px;border-radius:12px;background:#1c1410;color:#ffd68a;font-weight:800;text-decoration:none">⚔️ 3D 체험판 해보기</a>
   <p style="font-size:12px">📱 누른 채 끌면 이동, 살짝 누르면 그곳으로 이동/공격<br>💻 WASD로 이동, 몬스터를 클릭해 공격<br>처음 쓰는 아이디는 자동으로 만들어져요.</p>
 </div></div>
 <div id="bagModal" class="modal hide"><div class="panel">
@@ -151,6 +152,7 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <button id="menuCave">🕳️ 동굴 도전</button>
   <button id="saveNow">💾 저장하기</button>
   <button id="saveQuit">🚪 저장하고 그만하기</button>
+  <button onclick="save().then(()=>location.href='3d/')">⚔️ 3D 체험판 가기</button>
   <button id="menuMusic">🔊 음악 끄기</button>
   <p id="menuMsg"></p>
 </div></div>
@@ -160,14 +162,14 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <div id="faceList"></div>
   <button id="faceClose" style="width:100%">저장하고 닫기</button>
 </div></div>
-<script src="music.js?v=31"></script>
-<script src="monsters.js?v=31"></script>
-<script src="game.js?v=31"></script>
-<script src="heroes.js?v=31"></script>
-<script src="relics.js?v=31"></script>
-<script src="thrones.js?v=31"></script>
-<script src="face.js?v=31"></script>
-<script src="countries.js?v=31"></script>
-<script src="slaegi.js?v=31"></script>
+<script src="music.js?v=32"></script>
+<script src="monsters.js?v=32"></script>
+<script src="game.js?v=32"></script>
+<script src="heroes.js?v=32"></script>
+<script src="relics.js?v=32"></script>
+<script src="thrones.js?v=32"></script>
+<script src="face.js?v=32"></script>
+<script src="countries.js?v=32"></script>
+<script src="slaegi.js?v=32"></script>
 </body>
 </html>
