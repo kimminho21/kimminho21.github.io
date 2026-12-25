@@ -344,9 +344,11 @@ function spawnFloor(){
   announce(`🕳️ ${floor}층 / ${TOP_FLOOR}`,`${stat.boss?'👑 ':''}${base.name} · 공격력 ${stat.atk}`,stat.boss?'#ff6b5a':'#ffd9a0');banner.t=1.8;
   caveHidden();
 }
-function enterCave(){
+let startFloor=1; // 도전을 시작한 층
+function enterCave(from=1){
+  startFloor=from;
   delete worlds.cave;setMap('cave');auto=false;$('auto').classList.remove('on');press=null;
-  hero.x=HOME.x;hero.y=HOME.y+120;me.hp=maxHp();floor=1;caveWait=0;spawnFloor();
+  hero.x=HOME.x;hero.y=HOME.y+120;me.hp=maxHp();floor=from;caveWait=0;spawnFloor();
 }
 function nextFloor(wait){ // 다음 층으로. 마지막 층이면 정복
   beasts=[];target=null;
@@ -410,6 +412,7 @@ function useItem(k){
   if(e.skip){
     if(map!=='cave')return log('🧿 동굴 안에서만 쓸 수 있어요');
     if(!beasts.some(b=>!b.dead))return log('🧿 몬스터가 나타나면 쓸 수 있어요');
+    if(startFloor>1&&floor===startFloor)return log('🧿 시작한 층은 직접 이겨야 해요');
   }
   if(!me.use[k])return;
   if((e.heal||e.rate)&&me.hp>=maxHp())return log('배가 불러요');
@@ -473,7 +476,7 @@ function faint(){
     return log('🔥 불사조의 힘으로 되살아났어요!');
   }
   if(map==='cave'){
-    me.hp=maxHp();goHome();announce('🕳️ 도전 종료',`${floor-1}층 돌파 · 최고 기록 ${me.cave}층`,'#ffd9a0');return save();
+    me.hp=maxHp();goHome();announce('🕳️ 도전 종료',`${floor>startFloor?`${floor-1}층 돌파`:`${floor}층에서 쓰러졌어요`} · 최고 기록 ${me.cave}층`,'#ffd9a0');return save();
   }
   me.xp=Math.floor(me.xp*.9);me.hp=maxHp();goHome();
   log('💫 기절해서 마을로 돌아왔어요 (경험치 -10%)');keep();
@@ -1440,9 +1443,9 @@ cv.addEventListener('pointermove',e=>{
 function release(e){
   if(!press||e.pointerId!==press.id)return;
   if(!press.drag&&e.type==='pointerup'){
-    const p={x:cam.x+e.clientX/zoom,y:cam.y+e.clientY/zoom};
+    const in3d=window.Skin&&window.Skin.ready,p=in3d?window.Skin.pickW(e.clientX,e.clientY):{x:cam.x+e.clientX/zoom,y:cam.y+e.clientY/zoom};
     if(shopNear()&&dist(p,stallAt())<48){press=null;return openShop()}
-    const hit=beasts.filter(b=>!b.dead&&Math.hypot(b.x-p.x,b.y-p.y)<statOf(b).size+22).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+    const hit=in3d?window.Skin.pickB(e.clientX,e.clientY):beasts.filter(b=>!b.dead&&Math.hypot(b.x-p.x,b.y-p.y)<statOf(b).size+22).sort((a,b)=>dist(a,p)-dist(b,p))[0];
     stopAuto();target=hit||null;dest=hit?null:p;
   }
   press=null;
@@ -1480,7 +1483,7 @@ $('resume').onclick=closeMenu;
 $('menuCave').onclick=()=>{
   if(chased()){log('😡 쫓기는 중에는 동굴에 갈 수 없어요');return $('menuMsg').textContent='😡 쫓기는 중에는 갈 수 없어요'}
   closeMenu();if(map==='cave')return;
-  if(confirm('동굴에 도전할까요?\n쓰러질 때까지 층마다 더 강한 몬스터가 나와요.\n(지도에서 마을을 누르면 언제든 나올 수 있어요)'))enterCave();
+  pickFloor();
 };
 $('menuMusic').onclick=()=>{Music.toggle();soundIcon();$('menuMusic').textContent=Music.on?'🔊 음악 끄기':'🔇 음악 켜기'};
 $('saveNow').onclick=async()=>{$('menuMsg').textContent='저장 중...';$('menuMsg').textContent=await save()?'✅ 저장했어요':'⚠️ 이 기기에만 저장했어요'};
@@ -1512,11 +1515,21 @@ function showMap(){
   }
   const row=el('div','row'),text=el('div','txt'),b=el('button','',map==='cave'?'도전 중':'도전');
   text.append(el('b','','🕳️ 동굴 도전 (최종장)'),el('small','',`500층까지 강해지는 몬스터 · 내 최고 ${me.cave}층`));
-  b.disabled=run||map==='cave';b.onclick=()=>{$('mapModal').classList.add('hide');enterCave()};
+  b.disabled=run||map==='cave';b.onclick=()=>{$('mapModal').classList.add('hide');pickFloor()};
   row.append(text,b);list.append(row);
   $('mapModal').classList.remove('hide');
 }
 $('topMap').onclick=()=>$('home').onclick();
+// 어느 층부터 도전할지 골라요: 1층, 또는 100층부터 50층 간격
+function pickFloor(){
+  const list=$('floorList');list.textContent='';
+  for(const f of [1,...Array.from({length:8},(_,i)=>100+i*50)]){
+    const b=el('button','',`${f}층`),n=floorAtk(f);b.append(el('small','',f<=me.cave?'✅ 돌파함':`공격력 ${n}`));
+    b.onclick=()=>{$('caveModal').classList.add('hide');enterCave(f)};list.append(b)}
+  $('floorNote').textContent=`내 최고 기록 ${me.cave}층 · 끝은 ${TOP_FLOOR}층`;
+  $('caveModal').classList.remove('hide');
+}
+$('caveNo').onclick=()=>$('caveModal').classList.add('hide');
 $('topCave').onclick=()=>$('menuCave').onclick();
 $('mapClose').onclick=()=>$('mapModal').classList.add('hide');
 $('home').onclick=async()=>{showMap();await refreshLands();if(!$('mapModal').classList.contains('hide'))showMap()};
@@ -1545,7 +1558,7 @@ async function start(){
   if(isNew)save();else{$('sync').textContent=cloud?'☁️ 온라인 연결됨':'⚠️ 이 기기에만 저장돼요';if(cloud&&!restored)publishRank(me)}
 }
 $('start').onclick=start;
-for(const el of ['id','pw'])$(el).addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!me&&!$('start').disabled)start()});
+for(const el of ['id','pw'])$(el).addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!me&&!$('start').disabled)$('start').click()});
 try{$('id').value=localStorage.getItem('stoneage-last')||''}catch(e){}
 setInterval(()=>{if(dirty)keep()},5000);
 addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)keep()});
