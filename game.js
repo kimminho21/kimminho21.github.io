@@ -331,35 +331,91 @@ function poly(pts,fill){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.move
 function dot(x,y,r=2.6){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle='#22140a';g.fill();g.beginPath();g.arc(x+.8,y-.8,r*.35,0,7);g.fillStyle='#fff';g.fill()}
 function shadow(x,y,r){g.beginPath();g.ellipse(x,y,r,r*.38,0,0,7);g.fillStyle='#0003';g.fill()}
 function label(text,x,y,color='#fff'){g.font='bold 12px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#000a';g.strokeText(text,x,y);g.fillStyle=color;g.fillText(text,x,y)}
+// 장비별 그림 (좌표는 캐릭터 중심 기준, 오른쪽을 보고 있어요)
+function stick(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);g.lineWidth=2;g.strokeStyle=LINE;g.strokeRect(x,y,w,h)}
+const tri=(x,y,dx,dy,w,c)=>poly([[x-w,y],[x+dx,y+dy],[x+w,y]],c);
+const WEAPON_ART={
+  '':()=>oval(0,0,4,4,'#f7c49a'),
+  club:()=>{stick(-3,-18,6,21,'#8b5a2b');oval(0,-24,7,10,'#a06a35')},
+  stone:()=>{oval(0,-4,9,8,'#9aa3a8');dot(-2,-6,1.2)},
+  axe:()=>{stick(-3,-28,6,31,'#8b5a2b');poly([[1,-30],[15,-34],[15,-16],[1,-21]],'#9aa3a8')},
+  bonebat:()=>{stick(-3,-26,6,29,'#f3ead2');for(const x of [-5,5]){oval(x,-29,5,5,'#f3ead2');oval(x*.8,3,3.5,3.5,'#f3ead2')}},
+  spear:()=>{stick(-2,-32,4,40,'#8b5a2b');tri(0,-32,0,-18,6,'#f3ead2')},
+  tusk:()=>{stick(-2,-32,4,40,'#6b3a1f');poly([[-3,-32],[-8,-48],[1,-40],[10,-50],[4,-32]],'#fff7e0')},
+  blade:()=>{stick(-3,-10,6,13,'#8b5a2b');poly([[-6,-10],[-3,-40],[7,-28],[5,-10]],'#4b3f66')},
+  claw:()=>{stick(-3,-30,6,33,'#6b3a1f');poly([[1,-32],[16,-38],[22,-22],[14,-28],[13,-16],[1,-22]],'#ffb347');oval(0,-24,4,3,'#c4361f')},
+  horn:()=>{stick(-2,-30,4,38,'#3f7f76');poly([[-7,-30],[3,-56],[7,-30]],'#fff4d6');for(const y of [-28,-23])stick(-6,y,12,3,'#e8735a')},
+  fang:()=>{stick(-3,-10,6,13,'#6b3a1f');stick(-9,-13,18,4,'#c4361f');poly([[-7,-13],[1,-46],[15,-50],[8,-38],[7,-13]],'#fff8e0')},
+  meteor:()=>{stick(-3,-10,6,13,'#3b2a5c');stick(-11,-14,22,5,'#ffd23f');poly([[-7,-14],[-7,-46],[0,-58],[7,-46],[7,-14]],'#7fd8ff');
+    for(const y of [-24,-36,-46]){g.beginPath();g.arc(0,y,2,0,7);g.fillStyle='#fff';g.fill()}}
+};
+function armorArt(k){
+  const body=[[-12,-2],[12,-2],[15,14],[6,10],[0,15],[-7,10],[-15,14]];
+  poly(body,ITEMS[k]?ITEMS[k].look:'#c98b4b');
+  if(k==='leaf')for(const [x,y,a] of [[-7,3,.7],[6,4,-.7],[-1,9,0]])oval(x,y,3,6,'#4f9a32',a);
+  else if(k==='fur')for(const x of [-9,-3,3,9])oval(x,0,4,4,'#fff');
+  else if(k==='hide'){stick(-13,6,26,4,'#5d3519');oval(0,8,3,3,'#ffd23f')}
+  else if(k==='wolfcoat'){for(const x of [-12,12])oval(x,0,7,6,'#e8ecf0');stick(-2,0,4,13,'#77808c')}
+  else if(k==='bone'){stick(-1.5,0,3,12,'#fff');for(const y of [1,6])stick(-10,y,20,3,'#fff')}
+  else if(k==='raptorarmor'){for(const x of [-8,0,8])tri(x,1,0,8,4,'#c4361f');for(const x of [-13,13])tri(x,0,x<0?-7:7,-8,4,'#c4361f')}
+  else if(k==='scale'){for(const y of [2,7,12])for(const x of [-8,0,8]){g.beginPath();g.arc(x+(y===7?4:0),y,4,0,Math.PI);g.lineWidth=1.5;g.stroke()}
+    for(const x of [-13,13])oval(x,0,7,5,'#2f6f61')}
+  else if(k==='king'){stick(-12,7,24,4,'#ffd23f');oval(0,3,4,4,'#7fd8ff');
+    for(const x of [-14,14]){oval(x,0,8,7,'#ffd23f');tri(x,-5,x<0?-4:4,-10,3,'#fff4d6')}}
+}
+const CAPE={raptorarmor:'#c4361f',scale:'#2f6f61',king:'#b02a37'};
+function hatArt(k){
+  if(k==='flower')for(const x of [-11,0,11]){oval(x,-30,5,5,'#ff8fb3');oval(x,-30,1.5,1.5,'#ffe04a')}
+  else if(k==='feather'){stick(-17,-28,34,5,'#c4361f');oval(-7,-41,4,12,'#ff6b5a',-.3);oval(1,-44,4,13,'#59c3ff',.1);oval(9,-40,4,11,'#8fd35a',.4)}
+  else if(k==='wolfhead'){poly([[-19,-16],[-19,-30],[-15,-47],[-5,-34],[5,-34],[15,-47],[20,-28],[10,-24],[-9,-24]],'#9aa5b3');dot(-6,-30,2);dot(7,-30,2)}
+  else if(k==='skull'){poly([[-18,-20],[-18,-36],[-2,-43],[16,-37],[28,-26],[14,-24],[10,-28],[-10,-26]],'#f3ead2');oval(-1,-33,4,4,'#4a2c12');
+    for(const x of [13,18,23])tri(x,-25,0,5,2,'#fff')}
+  else if(k==='crown'){poly([[-13,-28],[-15,-46],[-6,-37],[0,-50],[6,-37],[15,-46],[13,-28]],'#ffd23f');oval(0,-33,3,3,'#e8453c');for(const x of [-8,8])oval(x,-32,2,2,'#59c3ff')}
+}
+function accArt(k){
+  if(!ITEMS[k])return;
+  g.beginPath();g.arc(1,-5,8,.3,2.84);g.lineWidth=1.5;g.strokeStyle=LINE;g.stroke();
+  if(k==='foot'){oval(1,5,3.5,5,'#fff')}
+  else if(k==='shell'){poly([[1,1],[-5,9],[1,7],[7,9]],'#ffc9de')}
+  else if(k==='wolftooth'){for(const x of [-4,1,6])tri(x,2,0,8,2,'#fff')}
+  else if(k==='amber'){poly([[1,0],[6,5],[1,11],[-4,5]],'#ff9f1a')}
+  else if(k==='egg'){oval(1,5,5,6.5,'#d9f0c0');dot(-1,4,1);dot(3,7,1)}
+  else if(k==='heart'){oval(-2,3,3.5,3.5,'#ff3b3b');oval(4,3,3.5,3.5,'#ff3b3b');tri(1,4,0,8,6,'#ff3b3b')}
+}
+function footArt(x,k){
+  if(!ITEMS[k]){oval(x,15,5,6,'#f2b98a');return}
+  const c=ITEMS[k].look;
+  if(k==='straw'){oval(x,15,5,6,'#f2b98a');oval(x+1,19,7,3,c);return}
+  stick(x-4.5,9,9,9,c);oval(x+2,18,7,4.5,c);
+  if(k==='furboot'||k==='wolfboot')oval(x,9,6.5,3,'#fff');
+  if(k==='boneboot')stick(x-4.5,12,9,2.5,'#fff');
+  if(k==='raptorboot')tri(x-5,13,-9,-7,3,'#ffd23f');
+  if(k==='scaleboot'){tri(x+8,19,7,-4,2.5,'#fff4d6');stick(x-4.5,12,9,2.5,'#bff0e0')}
+}
 function drawHero(preview){
   const bob=Math.abs(Math.sin(hero.walk))*3;
-  shadow(hero.x,hero.y+18,18);
+  shadow(hero.x,hero.y+19,18);
   g.save();g.translate(hero.x,hero.y-bob);g.scale(hero.face,1);
-  const feet=ITEMS[me.boots]?ITEMS[me.boots].look:'#f2b98a';
-  oval(-6,15,5.5,6,feet);oval(7,15,5.5,6,feet);
-  const armor=ITEMS[me.armor]?ITEMS[me.armor].look:'#c98b4b';
-  poly([[-12,-2],[12,-2],[15,14],[6,10],[0,15],[-7,10],[-15,14]],armor);
+  // 전설급 무기를 들면 은은한 빛이 나요
+  if(me.weapon==='meteor'||me.weapon==='fang'){
+    const glow=g.createRadialGradient(0,-6,4,0,-6,40),c=me.weapon==='meteor'?'127,216,255':'255,120,60';
+    glow.addColorStop(0,`rgba(${c},${.45+Math.sin(time*4)*.12})`);glow.addColorStop(1,`rgba(${c},0)`);
+    g.fillStyle=glow;g.beginPath();g.arc(0,-6,40,0,7);g.fill();
+  }
+  if(CAPE[me.armor])poly([[-9,-3],[-25,18],[-14,15],[-9,20],[-2,6]],CAPE[me.armor]);
+  footArt(-6,me.boots);footArt(7,me.boots);
+  armorArt(me.armor);
   oval(0,-16,17,16,'#f7c49a');
   poly([[-19,-16],[-18,-32],[-9,-28],[-4,-39],[3,-30],[13,-36],[13,-27],[19,-22],[8,-24],[-2,-22],[-10,-24],[-14,-10]],'#6b3a1f');
   dot(3,-15);dot(12,-15);
-  g.beginPath();g.arc(8,-9,3.5,.2,2.9);g.lineWidth=2;g.stroke();
-  const hat=ITEMS[me.hat]?ITEMS[me.hat].look:'';
-  if(hat==='flower')for(const x of [-11,0,11]){oval(x,-30,5,5,'#ff8fb3');oval(x,-30,1.5,1.5,'#ffe04a')}
-  else if(hat==='feather'){oval(-5,-42,4,12,'#ff6b5a',-.3);oval(4,-43,4,12,'#59c3ff',.2)}
-  else if(hat==='wolf'){poly([[-17,-26],[-14,-44],[-5,-32],[5,-32],[14,-44],[17,-26]],'#9aa5b3')}
-  else if(hat==='skull'){oval(0,-30,17,9,'#f3ead2');dot(-6,-30);dot(8,-30)}
-  else if(hat==='crown')poly([[-13,-28],[-15,-44],[-6,-36],[0,-48],[6,-36],[15,-44],[13,-28]],'#ffd23f');
-  if(ITEMS[me.acc])oval(1,1,3.5,3.5,'#7fe0d0');
-  g.translate(13,3);g.rotate(hero.swing>0?1.3:-.4);
-  const w=ITEMS[me.weapon]?ITEMS[me.weapon].look:'';
-  g.fillStyle='#8b5a2b';g.fillRect(-3,-24,6,27);g.strokeRect(-3,-24,6,27);
-  if(w==='axe')poly([[1,-26],[14,-30],[14,-14],[1,-18]],'#9aa3a8');
-  else if(w==='spear')poly([[-6,-22],[0,-40],[6,-22]],'#f3ead2');
-  else if(w==='blade')poly([[-5,-22],[-2,-44],[6,-34],[4,-22]],'#4b3f66');
-  else if(w==='fang')poly([[-7,-22],[2,-48],[14,-44],[5,-34],[6,-22]],'#fff8e0');
-  else oval(0,-26,8,10,'#a06a35');
+  g.beginPath();g.arc(8,-9,3.5,.2,2.9);g.lineWidth=2;g.strokeStyle=LINE;g.stroke();
+  hatArt(me.hat);
+  accArt(me.acc);
+  g.translate(19,4);g.rotate(hero.swing>0?1.4:.28);
+  (WEAPON_ART[me.weapon]||WEAPON_ART[''])();
+  if(me.weapon&&me.weapon!=='stone')oval(0,0,4,4,'#f7c49a');
   g.restore();
-  if(!preview)label(`Lv.${me.lv} ${me.id}`,hero.x,hero.y-48,'#fff6a0');
+  if(!preview)label(`Lv.${me.lv} ${me.id}`,hero.x,hero.y-62,'#fff6a0');
 }
 function drawBeast(b){
   const s=BEASTS[b.type],z=s.size,hop=b.type==='rabbit'?Math.abs(Math.sin(time*5+b.wx))*5:Math.sin(time*4+b.wx)*1.5;
@@ -462,7 +518,7 @@ function cell(icon,name,count,color,onclick){
 function drawDoll(){ // 장착한 모습 미리보기
   const c=$('doll'),main=g,pos={x:hero.x,y:hero.y,face:hero.face,walk:hero.walk,swing:hero.swing};
   g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);
-  g.setTransform(2.6,0,0,2.6,c.width/2-6,c.height-60);g.lineJoin=g.lineCap='round';
+  g.setTransform(2.8,0,0,2.8,c.width/2-12,c.height-68);g.lineJoin=g.lineCap='round';
   Object.assign(hero,{x:0,y:0,face:1,walk:0,swing:0});
   drawHero(true);
   Object.assign(hero,pos);g=main;
