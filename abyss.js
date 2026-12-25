@@ -12,8 +12,20 @@ const ABYSS=[ // 이름, 색, 빛, [검, 둔기, 창/지팡이], 투구, 갑옷,
   ['월영','#4a5ac0','#a0b4ff',['월영의 초승달검','달그림자 전투도끼','월광 성좌창'],'월영의 복면','그믐달 갑주','그림자 걸음','보름달 반지','달의 파편'],
   ['태양신','#e89a10','#ffd040',['태양신의 황금검','일식의 망치','여명의 태양창'],'태양신의 황금관','작열하는 태양갑주','태양을 좇는 장화','황도의 반지','작은 태양'],
   ['은하','#9a3ad0','#f090ff',['은하를 가르는 검','초신성 망치','혜성의 창'],'성운의 관','은하수 갑주','별을 밟는 장화','토성의 고리','블랙홀 목걸이'],
-  ['종말','#1c0c18','#ff2a6a',['종말의 마검','세계를 부수는 망치','최후의 창'],'종말의 왕관','종말의 갑주','시간의 끝을 걷는 장화','영원회귀의 반지','마지막 별의 심장']
+  ['종말','#1c0c18','#ff2a6a',['종말의 마검','세계를 부수는 망치','최후의 창'],'종말의 왕관','종말의 갑주','시간의 끝을 걷는 장화','영원회귀의 반지','마지막 별의 심장'],
+  // 여기부터 우주 세트: 행성마다 하나씩, 그 행성 몬스터만 떨어뜨려요
+  ['월면','#b8bccc','#e8f0ff',['월광 티타늄 검','월석 망치','달 착륙선의 창'],'우주인의 헬멧','월면 탐사복','무중력 장화','초승달 고리','고요의 바다 조각'],
+  ['화성','#b84a28','#ff7a40',['붉은 행성의 검','산화철 전쟁망치','화성 군주의 창'],'화성 군주의 투구','붉은 전쟁갑주','모래폭풍 장화','포보스의 반지','데이모스의 눈'],
+  ['금성','#c8a830','#ffe850',['산성비의 검','황산 철퇴','여왕거미의 독침창'],'금빛 독관','산성 껍질갑주','늪을 걷는 장화','샛별의 반지','황금 고치'],
+  ['이오','#b85a10','#ffa020',['분화하는 대검','화산핵 망치','용암 분출창'],'화룡의 투구','용암 비늘갑주','불길 도약장화','마그마 반지','화룡의 심장'],
+  ['토성','#c8a868','#ffe0a0',['고리 절단검','거신의 운석망치','성채 파수창'],'고리의 왕관','성채 갑주','궤도를 도는 장화','얼음 고리 반지','토성의 저울'],
+  ['해왕','#2a6ab8','#50b8ff',['심해의 검','해일 망치','리바이어던의 작살'],'심해왕의 관','리바이어던 비늘갑','해류를 타는 장화','트리톤의 반지','심해의 눈'],
+  ['혜성','#3aa898','#90fff0',['유성을 베는 검','운석 파쇄추','혜성 꼬리창'],'별똥별 투구','혜성 질주복','빛보다 빠른 장화','별똥별 반지','소원의 별'],
+  ['성운','#9a50c8','#ff90f0',['별을 잉태한 검','초신성의 망치','성운의 지팡이'],'성운의 여우관','별구름 예복','별안개를 걷는 신','쌍둥이별 반지','은하수 목걸이'],
+  ['공허','#2a1c48','#9060ff',['사건의 지평선','중력 붕괴망치','공허를 꿰뚫는 창'],'공허의 가면','암흑물질 갑주','시공을 접는 장화','특이점 반지','삼켜진 별'],
+  ['창조','#e8d080','#fff0a0',['창조주의 검','빅뱅 망치','태초의 빛'],'창조주의 후광','태초의 갑주','우주를 걷는 신발','무한의 반지','모든 것의 시작']
 ];
+const SPACE_FROM=12,SPACE_POW=[2.5,3.8,5,6.3,7.5,8.8,10,11.1,12.3,13.6],powOf=t=>t<SPACE_FROM?t:SPACE_POW[t-SPACE_FROM];
 const SWORDS=['longsword','silver_dagger','flamberge','gilded_sword','longsword','messer','rusted_blade','broad_greatsword','black_longsword','gilded_sword','flamberge','black_longsword'],
   MAULS=['flanged_mace','carpenter_hammer','quarry_maul','war_maul','flanged_mace','bearded_axe','flanged_mace','quarry_maul','bearded_axe','war_maul','quarry_maul','war_maul'],
   POLES=['bone_javelin','bone_javelin','skull_staff','bone_javelin','crescent_staff','crescent_staff','skull_staff','bone_javelin','crescent_staff','bone_javelin','crescent_staff','skull_staff'],
@@ -22,24 +34,24 @@ const ABYSS_FROM=[100,200,260,320,400,500,620,780,980,1230,1500,1750]; // 단계
 const aKey=(t,p,star)=>`ab${t}_${p}${star?'_x':''}`,A_PARTS=['w1','w2','w3','hat','armor','boots','ring','neck'];
 PERK_TEXT.might=v=>`힘 +${R(v*100)}%`;PERK_TEXT.ward=v=>`초살 공격을 ${R(v*100)}% 확률로 막아요`;
 ABYSS.forEach(([set,c,glow,[w1,w2,w3],hat,armor,boots,ring,neck],t)=>{
-  const s=ABYSS_STR(t),d=ABYSS_DEF(t),h=ABYSS_HP(t),k=t/11;
+  const pw=powOf(t),s=ABYSS_STR(pw),d=ABYSS_DEF(pw),h=ABYSS_HP(pw),k=Math.min(1.1,pw/11),st=t%12;
   for(const star of [false,true]){
     const up=v=>R(v*(star?1.25:1)),mark=star?'★ ':'';
     const add=(p,name,type,a,b,hp,look,icon,perk,m3)=>{
       const key=aKey(t,p,star);
-      ITEMS[key]=Object.assign(E(mark+name,type,up(a),up(b),up(hp),look),{set:t,star,fx:{t,c,glow,m3,part:p}});
+      ITEMS[key]=Object.assign(E(mark+name,type,up(a),up(b),up(hp),look),{set:t,star,fx:{t,c,glow,m3,part:p,st}});
       if(perk)PERK[key]=perk;
       RELICS[key]={item:ITEMS[key],icon,power:Object.entries(perk||{}).map(([n,v])=>PERK_TEXT[n](v)).join(' · ')};ICON[key]=icon;
     };
-    add('w1',w1,'weapon',s,0,0,'fang','⚔️',{crit:.22+.18*k},SWORDS[t]);
-    add('w2',w2,'weapon',s*1.22,d*.06,h*.05,'club','🔨',{might:.06+.1*k},MAULS[t]);
-    add('w3',w3,'weapon',s*.92,0,0,'spear','🔱',{steal:.02+.02*k,crit:.12+.1*k},POLES[t]);
-    add('hat',hat,'hat',s*.22,d*.22,h*.2,'aby',['🎭','🪖','👹','👑','😇','🧛','🐍','🗿','🥷','🌞','🌌','☠️'][t],{might:.08+.1*k},HELMS[t]);
+    add('w1',w1,'weapon',s,0,0,'fang','⚔️',{crit:.22+.18*k},SWORDS[(t+(t>11?5:0))%12]);
+    add('w2',w2,'weapon',s*1.22,d*.06,h*.05,'club','🔨',{might:.06+.1*k},MAULS[(t+(t>11?3:0))%12]);
+    add('w3',w3,'weapon',s*.92,0,0,'spear','🔱',{steal:.02+.02*k,crit:.12+.1*k},POLES[(t+(t>11?7:0))%12]);
+    add('hat',hat,'hat',s*.22,d*.22,h*.2,'aby',['🎭','🪖','👹','👑','😇','🧛','🐍','🗿','🥷','🌞','🌌','☠️','👨‍🚀','🪖','🐝','🐲','👑','🔱','☄️','🦊','🎭','😇'][t],{might:.08+.1*k},HELMS[(t+(t>11?4:0))%12]);
     add('armor',armor,'armor',s*.08,d*.45,h*.42,c,'🛡️',{guard:.2+.15*k});
     add('boots',boots,'boots',s*.08,d*.18,h*.13,c,'🥾',{crit:.05+.07*k});
     add('ring',ring,'acc',s*.26,d*.1,h*.12,'','💍',{crit:.08+.12*k});
-    add('neck',neck,'acc',s*.14,d*.16,h*.25,'',['👁️','💙','🔥','🌀','💧','🏆','🟢','⚙️','🌙','☀️','🕳️','💫'][t],{regen:.03+.04*k,guard:.05+.05*k});
-    SPEED[aKey(t,'boots',star)]=R((40+t*7)*(star?1.15:1));
+    add('neck',neck,'acc',s*.14,d*.16,h*.25,'',['👁️','💙','🔥','🌀','💧','🏆','🟢','⚙️','🌙','☀️','🕳️','💫','🌕','👁️','🟡','❤️‍🔥','⚖️','🫧','🌠','🌌','⚫','✨'][t],{regen:.03+.04*k,guard:.05+.05*k});
+    SPEED[aKey(t,'boots',star)]=R((40+pw*7)*(star?1.15:1));
     ICON.aby='👑';
   }
 });
@@ -52,18 +64,18 @@ for(const k in ITEMS)if(ITEMS[k].fx&&ITEMS[k].type==='weapon'){
 
 /* ---------- 세트 효과 ---------- */
 const wornSet=()=>{const n={};for(const slot in SLOTS){const it=me&&ITEMS[me[slot]];if(it&&it.set!==undefined)n[it.set]=(n[it.set]||0)+1}return n};
-const setBonus=(t,n)=>({...(n>=2&&{might:.1+.005*t}),...(n>=3&&{crit:.08+.005*t}),...(n>=4&&{guard:.08+.005*t}),...(n>=5&&{ward:.3+.03*t,steal:.01+.001*t})});
+const setBonus=(i,n,t=powOf(i))=>({...(n>=2&&{might:.1+.005*t}),...(n>=3&&{crit:.08+.005*t}),...(n>=4&&{guard:.08+.005*t}),...(n>=5&&{ward:.3+.03*t,steal:.01+.001*t})});
 setPerk=name=>{let v=0;const n=wornSet();for(const t in n)v+=setBonus(+t,n[t])[name]||0;return v};
 function setText(k){ // 가방 설명에 나오는 세트 안내
   const t=ITEMS[k].set;if(t===undefined)return '';
   const n=wornSet()[t]||0,one=(need,p)=>`${n>=need?'✅':'⬜'} ${need}개: ${p}`,b=setBonus(t,5),T=p=>PERK_TEXT[p](b[p]);
-  return `${ABYSS[t][0]} 세트 (${Math.min(5,n)}/5) · 동굴 ${ABYSS_FROM[t]}층부터\n${one(2,T('might'))}\n${one(3,T('crit'))}\n${one(4,T('guard'))}\n${one(5,`${T('ward')} + ${ABYSS[t][0]}의 날개`)}`;
+  return `${ABYSS[t][0]} 세트 (${Math.min(5,n)}/5) · ${t<SPACE_FROM?`동굴 ${ABYSS_FROM[t]}층부터`:SPACE[t-SPACE_FROM][1]}\n${one(2,T('might'))}\n${one(3,T('crit'))}\n${one(4,T('guard'))}\n${one(5,`${T('ward')} + ${ABYSS[t][0]}의 날개`)}`;
 }
 
 /* ---------- 획득 ---------- */
-const abyssPrice=k=>R(2000*(ITEMS[k].set+1)**1.6)*(ITEMS[k].star?2:1);
+const abyssPrice=k=>R(2000*(powOf(ITEMS[k].set)+1)**1.6)*(ITEMS[k].star?2:1);
 function rollAbyss(f,boss,hidden){
-  if(f<100||Math.random()>=(hidden?.8:boss?.4:.12))return false;
+  if(f<100||!f||Math.random()>=(hidden?.8:boss?.4:.12))return false;
   let t=ABYSS_FROM.findLastIndex(v=>f>=v);if(t&&Math.random()<.25)t--;
   const star=Math.random()<(hidden?.3:.1),keys=A_PARTS.map(p=>aKey(t,p,star)),left=keys.filter(k=>!me.bag[k]);
   // 없는 부위가 더 잘 나와요. 이미 가진 것은 바로 돈으로 바꿔요
@@ -74,6 +86,16 @@ function rollAbyss(f,boss,hidden){
   for(let i=0;i<4;i++)burst(hero.x+rnd(-70,70),hero.y-rnd(10,90),i%2?'#ffffff':ABYSS[t][2],28,280);
   save();return true;
 }
+
+// 우주 세트: 그 행성의 몬스터가 떨어뜨려요
+function rollSpace(zone,boss,elite){
+  const i=SPACE.findIndex(s=>s[0]===zone);if(i<0||Math.random()>=(boss?.7:elite?.3:.035))return false;
+  const t=SPACE_FROM+i,star=Math.random()<(boss?.25:.12),left=A_PARTS.map(p=>aKey(t,p,star)).filter(k=>!me.bag[k]),all=A_PARTS.map(p=>aKey(t,p,star)),k=left.length&&Math.random()<.75?left[Math.random()*left.length|0]:all[Math.random()*all.length|0];
+  if(me.bag[k]){const v=abyssPrice(k);me.gold+=v;log(`💰 ${ITEMS[k].name} (중복) → ${v.toLocaleString()}원`);return true}
+  gain(k);announce(`🚀 ${ABYSS[t][0]} 세트 획득!`,`${ITEMS[k].name} · ${RELICS[k].power}`,ABYSS[t][2]);banner.t=3.5;for(let j=0;j<4;j++)burst(hero.x+rnd(-70,70),hero.y-rnd(10,90),j%2?'#ffffff':ABYSS[t][2],28,280);save();return true;
+}
+// 행성 상점: 그 행성 세트의 망치, 투구, 반지를 팔아요
+SPACE.forEach((s,i)=>{for(const p of ['w2','hat','ring'])for(const star of [false,true]){const k=aKey(SPACE_FROM+i,p,star);SHOP[k]={price:abyssPrice(k)*12,zone:s[0],star,power:RELICS[k].power}}});
 
 /* ---------- 나라별 사냥 장비: 그 나라 몬스터에게서만 나와요 ---------- */
 const HUNT={

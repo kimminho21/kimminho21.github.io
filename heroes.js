@@ -38,8 +38,8 @@ function makeHidden(k,x,y,stat){
   for(const [k,lv] of Object.entries(L)){const x=(lv-100)/100;Object.assign(HIDDEN[k],{lv,hp:Math.round(240000*(1+x*3.4)),atk:Math.round(1400*(1+x*2.6))})}}
 // 레벨 제한이 없어요. 내 레벨과 동굴 기록을 따라 강해지고, 쓰러뜨릴 때마다 10레벨씩 더 세져서 돌아와요
 function hiddenStat(k){
-  const h=HIDDEN[k],n=me.beat[k]||0,m=h.boss?1.6:1,up=Math.max(0,me.lv-100);
-  const lv=h.lv+up+Math.floor(me.cave/2)+n*10,f=Math.max(1,me.cave),grow=1+up*.006;
+  const h=HIDDEN[k],n=me.beat[k]||0,m=h.boss?1.6:1,up=Math.max(0,me.lv-100),far=me.conq.reduce((a,k)=>REGIONS[k].space?Math.max(a,parseInt(REGIONS[k].lv,10)):a,0);
+  const lv=h.lv+up+Math.floor(me.cave/2)+n*10,f=Math.max(1,me.cave,far),grow=1+(lvBonus(me.lv)-1)*1.6;
   return {lv,hp:Math.round(Math.max(h.hp,floorHp(f-(f%5?0:1))*1.8*m)*grow*(1+n*.08)),atk:Math.round(Math.max(h.atk,floorAtk(f)*1.25*(h.boss?1.15:1))*grow*(1+n*.04))};
 }
 // 지역: 들어설 때, 그리고 머무는 동안 가끔 나타나요

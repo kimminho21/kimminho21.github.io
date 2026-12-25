@@ -24,7 +24,7 @@ const SKILLS={
 const SKILL_HITS={meteor:6,blades:8,giant:1,whirl:7,fissure:4,dragon:3,storm:8,cross:10,beam:5,nova:3}; // 몇 번 때리는지
 const SLAMMER=/^(club|stone|bonebat|thunder|morningstar|relic_hammer|sp_dumbbell|h_ko1)$|_w2$/,POKER=/spear$|^(tusk|ivory|horn|trishula|olympus|guandao|h_cn1|h_in1)$|_w3$/;
 const skillOf=k=>{const it=ITEMS[k];if(!it||it.type!=='weapon')return null;
-  const b=bare(k),el=elemOf(k),[name,pat]=SKILLS[el][SLAMMER.test(b)?1:POKER.test(b)?2:0],t=it.set,star=/_x$/.test(k);
+  const b=bare(k),el=elemOf(k),[name,pat]=SKILLS[el][SLAMMER.test(b)?1:POKER.test(b)?2:0],t=it.set===undefined?undefined:powOf(it.set),star=/_x$/.test(k);
   const rank=/^sp_/.test(k)?9:/^myth_/.test(k)?8:/^relic_/.test(k)?6:t!==undefined?4+t*.55:it.str<40?0:it.str<160?1.5:3; // 0~10
   return {name,pat,el,p:Math.round((.05+rank*.006+(star?.015:0))*1000)/1000,total:R((3+rank*.35)*(star?1.1:1)*10)/10,hits:SKILL_HITS[pat],size:.85+rank*.06}};
 const skillText=k=>{const s=skillOf(k);return s?`🌠 스킬 [${s.name}] · 때릴 때 ${R(s.p*1000)/10}% 확률로 ${s.hits>1?s.hits+'연타, ':''}주변까지 총 ${R(s.total*100)}% 피해`:''};

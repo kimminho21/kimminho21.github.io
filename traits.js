@@ -26,10 +26,10 @@ const TRAIT_POOL={weapon:['exec','critdmg','double','boss','first','haste','skil
 const TRAIT_CAP={evade:.35,double:.4,haste:.5,last:.5,skill:.12};
 const TRAIT={};
 for(const k in ITEMS){
-  const it=ITEMS[k],b=bare(k),pool=TRAIT_POOL[it.type],star=/_x$/.test(k),t=it.set;
+  const it=ITEMS[k],b=bare(k),pool=TRAIT_POOL[it.type],star=/_x$/.test(k),t=it.set===undefined?undefined:powOf(it.set);
   const r=/^sp_/.test(k)?.85:/^myth_/.test(k)?.75:/^relic_/.test(k)?.6:t!==undefined?.35+t*.055:Math.min(.45,worth(k)/1300); // 0~1 등급
   const n=/^sp_/.test(k)||t>=8?3:r>=.3?2:1;let h=7;for(const c of b)h=(h*31+c.charCodeAt(0))%100003;
-  const got=[];if(/^(sp_|myth_)/.test(k)&&['armor','acc'].includes(it.type)||t===11&&it.type==='armor')got.push('undying');
+  const got=[];if(/^(sp_|myth_)/.test(k)&&['armor','acc'].includes(it.type)||t>=11&&it.type==='armor')got.push('undying');
   for(let i=0;got.length<n;i++){const x=pool[(h+i*(1+h%3))%pool.length]||pool[i%pool.length];if(!got.includes(x))got.push(x);else if(i>20){const y=pool.find(z=>!got.includes(z));if(!y)break;got.push(y)}}
   TRAIT[k]=got.map(x=>[x,Math.round((TRAITS[x][2]+(TRAITS[x][3]-TRAITS[x][2])*r)*(star?1.15:1)*1000)/1000]);
 }

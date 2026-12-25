@@ -151,14 +151,14 @@ for(const [zone,key,name,type,a,d,hp,look,price,art,spd] of [
 
 /* ---------- 캐릭터 ---------- */
 let me=null,cloud=false,dirty=false,restored=false,isNew=false,queue=Promise.resolve();
-const need=lv=>Math.max(8,Math.round((Math.round(30*Math.pow(lv,1.7)))*(lv<50?.33:lv<100?1:3+(lv-100)*.09))); // 50레벨까지는 세 배 빨리, 100레벨부터는 점점 더 천천히 올라요
+const need=lv=>lv>200?Math.round(need(200)*(lv/200)**2.2):Math.max(8,Math.round((Math.round(30*Math.pow(lv,1.7)))*(lv<50?.33:lv<100?1:3+(lv-100)*.09))); // 50레벨까지는 세 배 빨리, 100레벨부터는 점점 더 천천히 올라요
 const gear=k=>Object.keys(SLOTS).reduce((sum,slot)=>sum+(ITEMS[me[slot]]?ITEMS[me[slot]][k]:0),0);
 const buffs={str:0,def:0};
 const PERK={}; // 장비의 특수 능력: crit, steal, guard, regen, xp, gold, might
 const perk=name=>me?Object.keys(SLOTS).reduce((sum,slot)=>sum+(PERK[me[slot]]&&PERK[me[slot]][name]||0),0)+setPerk(name):0;
 let setPerk=()=>0; // 세트 효과 (abyss.js)
 const guard=()=>1-Math.min(.65,perk('guard')); // 받는 피해 배율
-const LV_MAX=200;
+const LV_MAX=2000;
 function levelUp(){ // 쌓인 경험치만큼 올려요. 최고 레벨에서는 더 쌓이지 않아요
   let up=0;
   while(me.lv<LV_MAX&&me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;up++}
@@ -166,7 +166,8 @@ function levelUp(){ // 쌓인 경험치만큼 올려요. 최고 레벨에서는 
   return up;
 }
 const speed=()=>190*(1+(me&&SPEED[me.boots]||0)/100);
-const bonus=()=>(1+me.conq.length*.05)*(1+Math.max(0,me.lv-100)*.002); // 접수한 지역마다 힘과 체력 +5%, 100레벨부터는 레벨마다 +0.2%
+const lvBonus=lv=>1+Math.max(0,Math.min(200,lv)-100)*.002+Math.max(0,lv-200)*.0005; // 100부터 레벨마다 +0.2%, 200부터 +0.05%
+const bonus=()=>(1+me.conq.length*.05)*lvBonus(me.lv); // 접수한 지역마다 힘과 체력 +5%, 100레벨부터는 레벨마다 +0.2%
 const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(typeof power==='object'&&power.rage>0?1.4:1)*(1+perk('might'))*bonus());
 const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
 // 방어력이 아무리 높아도 피해가 0이 되지는 않아요
@@ -347,7 +348,7 @@ const ABYSS_STR=t=>STR0*1.4**t,ABYSS_DEF=t=>DEF0*1.24**t,ABYSS_HP=t=>HP0*1.27**t
 function spawnFloor(){
   const type=floorBeast(floor),base=BEASTS[type],a=rnd(Math.PI*1.2,Math.PI*1.8);
   const hp=floorHp(floor),x=HOME.x+Math.cos(a)*300,y=HOME.y+Math.sin(a)*300;
-  const stat={name:floorTitle(floor)+base.name,lv:floor,hp,atk:floorAtk(floor),xp:Math.round(60*Math.pow(floor,1.5)),
+  const stat={name:floorTitle(floor)+base.name,lv:floor,hp,atk:floorAtk(floor),xp:Math.round(60*Math.pow(floor,1.5)*(1+Math.max(0,floor-100)/100)),
     speed:Math.min(170,90+floor*3),size:base.size,boss:floor%5===0};
   beasts=[{type,stat,x,y,wx:x,wy:y,ox:x,oy:y,hp,max:hp,hard:false,cd:1,angry:true,chase:true,back:false,dead:0,wt:0,face:1,slam:null,slamWait:3}];
   if(auto)target=beasts[0];
@@ -449,6 +450,7 @@ function kill(b){
   for(const [item,p] of DROPS[b.type])if(Math.random()<p*(el>1?2.5:1))gain(item);
   if(levelUp()){ring(hero.x,hero.y+14,'#ffe45c');burst(hero.x,hero.y-20,'#ffe45c',30,190);me.hp=maxHp();log(`🎉 레벨 ${me.lv}! 힘과 체력이 늘었어요`);keep()}
   dirty=true;
+  if(REGIONS[s.zone]&&REGIONS[s.zone].space)rollSpace(s.zone,s.boss,el>1);
   if(s.boss)conquer(s.zone);
 }
 let banner=null; // 화면 가운데 큰 알림
@@ -509,13 +511,15 @@ function moveTo(o,x,y,speed,dt){
   return true;
 }
 const keys={};
+// 나보다 레벨이 너무 높은지. 우주에서는 레벨 폭이 넓어서 40까지는 싸울 만해요
+const tooHigh=b=>BEASTS[b.type].lv>me.lv+(REGIONS[map]&&REGIONS[map].space?40:0);
 function attack(b){
   const bolt=me.weapon==='thunder'&&Math.random()<.25;
   const crit=Math.random()<Math.min(.8,.05+perk('crit')); // 치명타는 200% 피해. 누구나 기본 5%
   const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:crit?2+trait('critdmg'):1)*outMul(b));
   if(crit){ring(b.x,b.y+10,'#ffd23f');burst(b.x,b.y-10,'#ffd23f',22,240)}
   if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
-  if(!b.chase&&statOf(b).lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
+  if(!b.chase&&(b.hidden||statOf(b).boss||tooHigh(b))&&statOf(b).lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
   const steal=perk('steal');if(steal&&me.hp<maxHp()){const h=maxHp()*steal*(map==='cave'?1/(1+floor/80):1)*(b.hidden?.4:1);me.hp=Math.min(maxHp(),me.hp+h);float(hero.x+rnd(-14,14),hero.y-24,'+'+Math.max(1,Math.round(h)).toLocaleString(),'#7dff9a')} // 때릴 때마다 체력 회복
   b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=SWING;hero.combo++;hero.big=bolt||crit||b.hp<=0;hero.face=b.x>=hero.x?1:-1;
   strikeFx(b,bolt||crit||b.hp<=0);
@@ -542,7 +546,7 @@ function update(dt){
     if(auto&&!target&&!dest){
       if(me.hp<maxHp()*.4&&me.meat)eat();
       // 내 레벨에서 상대할 만한 가장 가까운 사냥감
-      target=beasts.filter(b=>!b.dead&&(map==='cave'||!b.hidden&&!BEASTS[b.type].boss&&BEASTS[b.type].lv<=me.lv)).sort((a,b)=>dist(a,hero)-dist(b,hero))[0]||null;
+      target=beasts.filter(b=>!b.dead&&(map==='cave'||!b.hidden&&!BEASTS[b.type].boss&&!tooHigh(b))).sort((a,b)=>dist(a,hero)-dist(b,hero))[0]||null;
     }
     if(auto&&me.hp<maxHp()*.35){if(me.meat)eat();else if(map!=='cave'){target=null;dest={...HOME}}}
     if(target){
@@ -1234,7 +1238,7 @@ function atmosphere(dt){
   const here=me?regionOf(hero):null;
   for(const k in mood)mood[k]+=((here===k?1:0)-mood[k])*Math.min(1,dt*1.5);
   const hiddenFight=me&&beasts.some(b=>b.hidden&&!b.dead&&(b.angry||target===b)); // 히든 몬스터와 싸울 때는 긴박한 곡
-  const fight=hiddenFight||me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),want=hiddenFight?'hidden':fight?'boss':map==='cave'?'cave':here||'village';
+  const fight=hiddenFight||me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),want=hiddenFight?'hidden':fight?'boss':map==='cave'?'cave':here?REGIONS[here]&&REGIONS[here].song||here:'village';
   if(want!==nextSong){nextSong=want;songWait=hiddenFight?0:fight?(map==='cave'?2.5:0):map==='cave'?3:1.2} // 동굴에서는 금방 끝나는 싸움마다 곡이 바뀌지 않게 조금 기다려요
   else if(nextSong!==song&&(songWait-=dt)<=0){song=nextSong;Music.theme(song)}
 }
@@ -1531,6 +1535,7 @@ function showMap(){
   const list=$('mapList'),run=chased();list.textContent='';
   $('mapMsg').textContent=run?'😡 쫓기는 중에는 순간이동할 수 없어요. 관문을 지나 마을로!':'';
   for(const key of ['town',...Object.keys(REGIONS)]){
+    if(key===SPACE[0][0])list.append(el('h3','spaceHead','🚀 우주 원정 · 레벨 200~2000'));
     const r=REGIONS[key],o=r&&ownerOf(key),row=el('div','row'),text=el('div','txt'),here=key===map;
     text.append(el('b','',r?`${r.icon} ${r.name} (Lv.${r.lv})`:'🏕️ 마을'),
       el('small','',!r?'체력 회복 · 상점':!o?'아직 주인이 없어요':`👑 점령: ${o.id}${contested(key)?' · 몬스터 강화, ★장비 판매':''}`));
@@ -1546,7 +1551,7 @@ function showMap(){
     row.append(text,b);list.append(row);
   }
   const row=el('div','row'),text=el('div','txt'),b=el('button','',map==='cave'?'도전 중':'도전');
-  text.append(el('b','','🕳️ 동굴 도전 (최종장)'),el('small','',`500층까지 강해지는 몬스터 · 내 최고 ${me.cave}층`));
+  text.append(el('b','','🕳️ 동굴 도전 (최종장)'),el('small','',`${TOP_FLOOR}층까지 강해지는 몬스터 · 내 최고 ${me.cave}층`));
   b.disabled=run||map==='cave';b.onclick=()=>{$('mapModal').classList.add('hide');pickFloor()};
   row.append(text,b);list.append(row);
   $('mapModal').classList.remove('hide');

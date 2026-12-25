@@ -1,6 +1,6 @@
 'use strict';
 // 발동 효과: 무기는 때릴 때, 갑옷은 맞을 때 확률로 터져요
-const ABYSS_EL=['dark','ice','fire','thunder','holy','blood','poison','earth','moon','sun','galaxy','doom'];
+const ABYSS_EL=['dark','ice','fire','thunder','holy','blood','poison','earth','moon','sun','galaxy','doom','moon','fire','poison','fire','earth','ice','thunder','galaxy','dark','holy'];
 const WEAPON_EL={club:'stone',stone:'stone',bonebat:'stone',claw:'blood',fang:'blood',meteor:'galaxy',thunder:'thunder',moonclaw:'moon',beastspear:'wind',frost:'ice',lava:'fire',ivory:'ice',horn:'earth',hwando:'wind',katana:'blossom',guandao:'jade',trishula:'thunder',khopesh:'sun',olympus:'holy',viking:'ice',macuahuitl:'sun',morningstar:'earth',tomahawk:'thunder',relic_hammer:'sun',myth_blade:'galaxy',sp_dumbbell:'earth',
   h_ko1:'ghost',h_jp1:'wind',h_cn1:'jade',h_in1:'poison',h_eg1:'dark',h_gr1:'steel',h_no1:'ice',h_mx1:'blood',h_ru1:'steel',h_us1:'fire'};
 const bare=k=>(k||'').replace(/_x$/,'');
@@ -24,11 +24,11 @@ const ABYSS_AFX=[['dodge'],['burst',1.2,'ice'],['burst',1.5,'fire'],['burst',1.7
 const BURST_NAME={fire:'불꽃 폭발',ice:'서리 폭발',thunder:'번개 반격',poison:'독안개',sun:'태양의 노여움',galaxy:'별의 폭발',doom:'종말의 파동'};
 const PROC={}; // 장비별 {p 확률, ...}
 for(const k in ITEMS){
-  const it=ITEMS[k],star=/_x$/.test(k)?.03:0,deep=it.set!==undefined?it.set:-1,rare=/^sp_/.test(k)?.3:/^myth_/.test(k)?.27:/^relic_/.test(k)?.24:0;
+  const it=ITEMS[k],star=/_x$/.test(k)?.03:0,deep=it.set!==undefined?powOf(it.set):-1,rare=/^sp_/.test(k)?.3:/^myth_/.test(k)?.27:/^relic_/.test(k)?.24:0;
   if(it.type==='weapon'){const part=it.fx&&it.fx.part; // 검은 자주, 둔기는 드물지만 세게, 창은 효과가 길게
     const base=rare||(deep>=0?.17+deep*.008:it.str<40?.08:it.str<160?.12:.15);
     PROC[k]={el:elemOf(k),p:Math.round((base*(part==='w1'?1.2:part==='w2'?.75:1)+star)*100)/100,mul:part==='w2'?1.6:1,dur:part==='w3'?1.5:1};
-  }else if(it.type==='armor'){const [kind,v=0,el]=deep>=0?ABYSS_AFX[deep]:ARMOR_FX[bare(k)]||['block'];
+  }else if(it.type==='armor'){const [kind,v=0,el]=deep>=0?ABYSS_AFX[it.set%12]:ARMOR_FX[bare(k)]||['block'];
     const scale={thorn:1.2,block:.8,dodge:.85,heal:.8,rage:.9,burst:1.1,shield:.5}[kind];
     PROC[k]={kind,v,el,p:Math.round(((rare||(deep>=0?.15+deep*.007:it.def<12?.08:it.def<40?.12:.15))*scale+star)*100)/100}}
 }
