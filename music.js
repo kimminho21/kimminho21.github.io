@@ -205,9 +205,9 @@ const Music=(()=>{
   SONGS.space=SONGS.cosmos=SONGS.cave;
   SONGS.hidden=SONGS.boss; // 파일을 못 받았을 때 쓰는 곡
   // 실제 악기 샘플로 만든 모든 지역 곡과 보스 곡 (길이는 초). 파일 앞뒤 .25초는 이어 붙이는 여유분
-  const TRACKS={space:129.231,cosmos:106.667,village:134.4,forest:115.862,jungle:110.164,snow:152.727,cave:160.0,hidden:82.105,korea:55.385,japan:70.0,china:66.207,india:73.846,egypt:71.111,greece:69.677,norway:76.364,russia:83.81,usa:73.22,boss:94.545,mexico:68.571,volcano:93.333},loaded={};
+  const TRACKS={village:126.316,forest:117.073,jungle:109.091,snow:133.333,volcano:104.348,korea:114.286,japan:120.0,china:111.628,india:106.667,egypt:114.286,greece:123.077,norway:120.0,mexico:104.348,russia:126.316,usa:117.073,cave:137.143,space:129.73,cosmos:120.0,boss:96.0,hidden:88.889},loaded={};
   let playing=null;
-  const track=key=>loaded[key]||(loaded[key]=fetch(`bgm/${key}.mp3?v=3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).catch(()=>{loaded[key]=null;return null}));
+  const track=key=>loaded[key]||(loaded[key]=fetch(`bgm/${key}.mp3?v=4`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).catch(()=>{loaded[key]=null;return null}));
   let file=false; // 지금 곡을 파일로 틀고 있는지
   function playFile(){
     const key=name,to=bus;file=!!TRACKS[key];
@@ -256,7 +256,7 @@ const Music=(()=>{
     if(!on||timer||document.hidden)return;
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC)return;
-    if(!ac){setup(AC);playFile();setTimeout(()=>{for(const k of ['boss','hidden'])fetch(`bgm/${k}.mp3?v=3`).catch(()=>{})},6000)} // 보스 곡은 미리 받아 둬서 싸움이 시작되면 바로 나와요
+    if(!ac){setup(AC);playFile();setTimeout(()=>{for(const k of ['boss','hidden'])fetch(`bgm/${k}.mp3?v=4`).catch(()=>{})},6000)} // 보스 곡은 미리 받아 둬서 싸움이 시작되면 바로 나와요
     ac.resume();next=ac.currentTime+.1;schedule();timer=setInterval(schedule,100);
   }
   function stop(){clearInterval(timer);timer=null;if(ac)ac.suspend()}
