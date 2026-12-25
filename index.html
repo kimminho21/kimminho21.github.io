@@ -14,6 +14,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 .bar i{display:block;height:100%}
 .bar span{position:absolute;inset:0;font-size:10px;line-height:13px;text-align:center}
 #log{position:fixed;left:8px;right:8px;bottom:82px;text-align:center;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;font-size:14px;line-height:1.5}
+#sound{position:fixed;right:8px;top:8px;width:46px;height:46px;padding:0;font-size:20px}
 #actions{position:fixed;left:4px;right:4px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:4px;max-width:520px;margin:auto}
 button{font:inherit;font-weight:800;color:#4a2c12;background:#ffd666;border:3px solid #7a4a1f;border-radius:14px;padding:12px 6px;cursor:pointer}
 #actions button{flex:1;font-size:12px;white-space:nowrap;padding:12px 2px}
@@ -38,6 +39,7 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
   <div id="stat"></div>
   <div id="sync" style="font-size:10px;font-weight:500"></div>
 </div>
+<button id="sound" class="hide" aria-label="배경음악 켜고 끄기">🔊</button>
 <div id="log"></div>
 <div id="actions" class="hide">
   <button id="auto">⚔️ 자동사냥</button>
@@ -65,6 +67,7 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
   <div id="rankList"></div>
   <button id="rankClose" style="width:100%">닫기</button>
 </div></div>
+<script src="music.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

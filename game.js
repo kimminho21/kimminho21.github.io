@@ -416,10 +416,17 @@ $('auto').onclick=()=>{auto=!auto;target=dest=null;$('auto').classList.toggle('o
 $('eat').onclick=()=>{eat();hud()};
 $('bag').onclick=bag;
 $('rank').onclick=showRank;
+const soundIcon=()=>{$('sound').textContent=Music.on?'🔊':'🔇'};
+$('sound').onclick=()=>{Music.toggle();soundIcon();$('sound').blur()};
+soundIcon();
+addEventListener('visibilitychange',()=>{document.hidden?Music.stop():me&&Music.start()});
+// 휴대폰에서 소리가 멈췄다면 다음 터치 때 다시 켜요
+addEventListener('pointerup',()=>{if(me)Music.wake()});
 $('rankClose').onclick=()=>$('rankModal').classList.add('hide');
 $('close').onclick=()=>$('bagModal').classList.add('hide');
 $('home').onclick=()=>{auto=false;$('auto').classList.remove('on');target=null;dest={...HOME};log('마을로 걸어가요')};
 async function start(){
+  Music.start(); // 버튼을 누른 순간에 시작해야 휴대폰에서 소리가 나요
   const id=$('id').value.trim();
   if(!/^[가-힣a-zA-Z0-9_]{2,10}$/.test(id)){$('loginMsg').textContent='한글, 영문, 숫자, _ 로 2~10자를 입력해주세요';return}
   const pw=$('pw').value;
@@ -435,7 +442,7 @@ async function start(){
   try{localStorage.setItem('stoneage-last',id)}catch(e){}
   $('id').blur();
   for(const el of ['login'])$(el).classList.add('hide');
-  $('hud').classList.remove('hide');$('actions').classList.remove('hide');
+  $('hud').classList.remove('hide');$('sound').classList.remove('hide');$('actions').classList.remove('hide');
   log(me.t?`다시 오셨네요, ${id}님!`:`환영해요, ${id}님! 마을 밖의 토끼부터 사냥해보세요`);
   save();
 }
