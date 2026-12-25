@@ -36,6 +36,14 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
 #shopList small{display:block;font-size:11px}
 #shopList button{padding:6px 9px;font-size:12px;white-space:nowrap}
 #shopList button.wide{width:100%;margin-bottom:6px}
+#faceModal>div{padding:12px;max-height:94dvh;line-height:1.4}
+#faceView{background:#3b2a20;border-radius:12px;display:block;margin:6px auto;width:150px;height:142px}
+.frow{display:flex;gap:6px;align-items:flex-start;text-align:left;margin:6px 0}
+.frow>b{width:42px;font-size:12px;padding-top:6px}
+.fbtns{display:flex;flex-wrap:wrap;gap:5px;flex:1}
+#faceList .fbtns button{padding:5px 8px;font-size:12px;border-width:2px;border-radius:9px}
+#faceList .fbtns button.chip{width:30px;height:28px;padding:0}
+#faceList .fbtns button.chip.on{outline:3px solid #f76b1c;outline-offset:1px}
 #mapList{text-align:left;margin:6px 0 12px}
 #mapList .row{display:flex;align-items:center;gap:8px;border-bottom:1px dashed #b99a66;padding:8px 2px;line-height:1.35}
 #mapList .txt{flex:1;min-width:0;font-size:14px}
@@ -135,6 +143,7 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
 <div id="menuModal" class="modal hide"><div class="panel">
   <h2>☰ 메뉴</h2>
   <button id="resume">▶️ 계속하기</button>
+  <button id="menuFace">🙂 얼굴 꾸미기</button>
   <button id="menuCave">🕳️ 동굴 도전</button>
   <button id="saveNow">💾 저장하기</button>
   <button id="saveQuit">🚪 저장하고 그만하기</button>
@@ -142,11 +151,18 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <button id="menuMusic">🔊 음악 끄기</button>
   <p id="menuMsg"></p>
 </div></div>
-<script src="music.js?v=23"></script>
-<script src="monsters.js?v=23"></script>
-<script src="game.js?v=23"></script>
-<script src="heroes.js?v=23"></script>
-<script src="relics.js?v=23"></script>
-<script src="thrones.js?v=23"></script>
+<div id="faceModal" class="modal hide"><div class="panel">
+  <h2>🙂 얼굴 꾸미기</h2>
+  <canvas id="faceView" width="200" height="190"></canvas>
+  <div id="faceList"></div>
+  <button id="faceClose" style="width:100%">저장하고 닫기</button>
+</div></div>
+<script src="music.js?v=24"></script>
+<script src="monsters.js?v=24"></script>
+<script src="game.js?v=24"></script>
+<script src="heroes.js?v=24"></script>
+<script src="relics.js?v=24"></script>
+<script src="thrones.js?v=24"></script>
+<script src="face.js?v=24"></script>
 </body>
 </html>

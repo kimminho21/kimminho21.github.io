@@ -157,7 +157,7 @@ const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(me.hat
 const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
 const maxHp=()=>Math.round((100+(me.lv-1)*22+gear('hp'))*bonus());
 const worth=key=>ITEMS[key]?ITEMS[key].str*2+ITEMS[key].def*2+ITEMS[key].hp/8+(SPEED[key]||0)/2:0;
-const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],took:{},cave:0,gold:0,kills:0,t:0});
+const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],took:{},cave:0,gold:0,kills:0,face:null,t:0});
 function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
   const p=newPlayer(id),num=(v,min,dflt)=>Number.isFinite(v)&&v>=min?v:dflt;
   if(!d||typeof d!=='object')return p;
@@ -168,6 +168,7 @@ function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
   for(const k in d.bag||{})if(ITEMS[k])p.bag[k]=Math.floor(num(d.bag[k],1,1));
   for(const k in d.use||{})if(USES[k])p.use[k]=Math.floor(num(d.use[k],0,0));
   for(const slot in SLOTS)if(ITEMS[d[slot]]&&ITEMS[d[slot]].type===slot)p[slot]=d[slot];
+  p.face=faceOf(d.face);
   return p;
 }
 // 비밀번호는 저장하지 않고, 아이디+비밀번호로 만든 긴 열쇠로 캐릭터를 찾아요
@@ -237,7 +238,7 @@ function save(){ // 진짜 저장. 순서대로 하나씩 보내요
 let lastRank='';
 const lookOf=p=>Object.fromEntries(Object.keys(SLOTS).map(k=>[k,p[k]||''])); // 왕좌에 앉은 모습에 써요
 async function publishRank(p){
-  const body=JSON.stringify({id:p.id,lv:p.lv,xp:Math.floor(p.xp),kills:p.kills,conq:p.conq.length,took:p.took,cave:p.cave,look:lookOf(p)});
+  const body=JSON.stringify({id:p.id,lv:p.lv,xp:Math.floor(p.xp),kills:p.kills,conq:p.conq.length,took:p.took,cave:p.cave,look:lookOf(p),face:faceOf(p.face)});
   if(body===lastRank)return;
   try{await request('ranks/'+encodeURIComponent(p.id),{method:'PUT',body,keepalive:true});lastRank=body}catch(e){}
 }
@@ -864,8 +865,10 @@ function drawTrail(pose){
 }
 function drawHero(preview){
   const pose=heroPose(),hurt=preview?0:Math.max(0,hero.hurt)/.45;
-  const bob=Math.abs(Math.sin(hero.walk))*3,breath=hero.walk?1:1+Math.sin(time*2.6)*.012,px=preview?3:2.2,w=210*px,h=170*px,q=buffer(1,w,h).canvas,main=g;
-  shadow(hero.x+hero.face*pose.dx,hero.y+19,20);
+  const bob=Math.abs(Math.sin(hero.walk))*1.2,breath=hero.walk?1:1+Math.sin(time*2.6)*.012,px=preview?3:2.2,w=210*px,h=170*px,q=buffer(1,w,h).canvas,main=g;
+  if(!preview){const x=hero.x+hero.face*pose.dx;
+    shadow(x,hero.y+24,21);blob(x,hero.y+23.5,15,4.6,'#00000055');
+    for(const k of [-1,1])blob(x+k*7+Math.sin(hero.walk)*k*3,hero.y+24,6.5,2.6,'#00000077')}
   g=q.getContext('2d');g.setTransform(px,0,0,px,105*px,118*px);g.lineJoin=g.lineCap='round';ink=1.4;
   paintHero(preview,pose);
   g=main;ink=2;
@@ -886,7 +889,6 @@ function drawHero(preview){
   if(!preview)label(`Lv.${me.lv} ${me.id}`,hero.x,hero.y-(ITEMS[me.hat]?68:60),'#fff6a0');
 }
 // 현실적인 비율의 원시인. 장비 그림은 몸에 맞게 줄여서 입혀요
-const SKIN='#b4744c',SKIN_D='#8f5637',HAIR='#2b1a10';
 function limb(pts,w,color=SKIN){
   g.lineCap=g.lineJoin='round';
   for(const [width,c] of [[w+2,LINE],[w,color],[w*.35,'#ffffff22']]){g.strokeStyle=c;g.lineWidth=width;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke()}
@@ -895,8 +897,7 @@ function line(x1,y1,c,x2,y2,color,w=1){g.beginPath();g.moveTo(x1,y1);g.quadratic
 function scaled(x,y,sx,sy,ox,oy,fn){g.save();g.translate(x,y);g.scale(sx,sy);g.translate(-ox,-oy);fn();g.restore()}
 function paintHero(preview,pose=heroPose(),sit=false){
   const step=Math.sin(hero.walk)*5+(pose.p>=0?pose.dx*.3:0),swing=pose.p>=0;
-  // 뒤로 늘어진 긴 머리와 망토
-  poly([[-5,-34],[-11,-27],[-12,-16],[-8,-19],[-7,-12],[-3,-19],[2,-22]],HAIR);
+  useFace(me.face);paintBackHair(); // 머리와 망토
   if(CAPE[me.armor])scaled(0,-14,1,1.3,0,-3,()=>poly([[-7,-3],[-20,19],[-12,16],[-7,20],[-2,6]],CAPE[me.armor]));
   limb([[-7,-16],[-12,-7],[-12+step*.5,2]],4.6,SKIN_D); // 뒤쪽 팔
   // 다리: 허벅지, 무릎, 발
@@ -924,13 +925,10 @@ function paintHero(preview,pose=heroPose(),sit=false){
   limb([[1,-20],[3,-24]],6.5);
   oval(3,-29,7.2,8,SKIN);
   poly([[9,-30],[13.2,-26],[9.6,-25]],SKIN); // 코
-  poly([[-4,-30],[-2,-39],[4,-41],[11,-37],[11,-33],[7,-34],[3,-35],[-1,-31],[-3,-24]],HAIR); // 머리카락
-  poly([[-1,-27],[2,-24],[6,-23],[11,-24],[11,-19],[8,-20],[6,-15],[3,-19],[0,-18],[-2,-23]],'#3a2416'); // 수염
+  paintTopHair();paintBeard();
   if(swing&&pose.p<.65||hero.hurt>.1)blob(8,-22.4,2.4,1.7,'#3a0d08'); // 벌린 입
   else line(5,-22.6,[7.5,-23.6],10.5,-22.6,'#c98a76',1.3); // 입
-  line(3.5,-31.5,[7,-33],11,-30.8,HAIR,2.2); // 눈썹뼈
-  if(!preview&&time%3.4<.12)line(6,-29,[7.4,-28.6],9,-29,HAIR,1);
-  else{blob(7.6,-29,1.7,1.1,'#efe3d0');blob(8.1,-29,1,1,'#1d0f08')}
+  paintEyes(preview);
   line(0,-28,[1.5,-31],2.5,-26,SKIN_D,1.2); // 귀
   line(8,-27,[9.5,-26],10,-24.5,'#8f5637aa',.8);
   if(ITEMS[me.hat])scaled(3,-29,.47,.47,0,-16,()=>hatArt(ART[me.hat]||me.hat));
