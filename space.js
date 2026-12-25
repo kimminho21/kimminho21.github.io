@@ -13,19 +13,23 @@ const SPACE=[
   ['void','블랙홀 · 사건의 지평선','⚫',1640,1770,'#a080ff',['#1a1428','#08060e'],'cosmos',['공허의 기사','dark'],['공허 촉수','dark'],['별을 삼키는 자','dark'],['특이점','⚫']],
   ['genesis','우주의 끝 · 태초의 문','✨',1900,2000,'#ffe8a0',['#3a3050','#141020'],'cosmos',['종말의 사도','doom'],['시간의 파수병','sun'],['우주의 창조주','holy'],['창조주의 눈물','✨']]
 ];
+// 행성마다 다음 행성 시작 레벨까지 빈틈없이 몬스터가 살아요
+SPACE.forEach((s,i)=>s[4]=SPACE[i+1]?SPACE[i+1][3]:2000);
 const SPACE_EL={},MOB_LV={};
 SPACE.forEach(([key,name,icon,lv,top,color,ground,song,m1,m2,boss,[tname,ticon]],i)=>{
   REGIONS[key]={name,icon,lv:`${lv}~${top}`,boss:key+'_b',trophy:key+'_t',color,country:true,space:true,song,x:HOME.x,y:HOME.y-1050};
   AT[key]={ground,patch:['200,200,220','40,40,60','120,120,150'],blade:null,tree:'mesa',sky:'',mark:'arch'};mood[key]=0;
-  const base={size:34,ring:[320,1220],zone:key},mid=Math.round((lv+top)/2);
+  const base={size:34,ring:[320,1220],zone:key},mid=Math.round(lv+(top-lv)*.45);
   const put=(k,[n,el],L,hp,atk,xp,ex)=>{BEASTS[k]={name:n,lv:L,hp:R(hp),atk:R(atk),xp:R(xp),speed:100,...base,...ex};SPACE_EL[k]=el;MONSTERS[k]=MONSTERS.wolf};
   const F=v=>v-(v%5?0:1); // 5층 단위 우두머리 배율을 피해요
   put(key+'_m',m1,lv+5,floorHp(F(lv))*.24,floorAtk(lv)*.5,need(lv)/3.5,{count:14});
   put(key+'_s',m2,mid,floorHp(F(mid))*.3,floorAtk(mid)*.58,need(mid)/2.8,{count:12,size:38,speed:90});
-  put(key+'_b',boss,top,floorHp(F(top))*3.2,floorAtk(top)*1,need(top)*4,{count:1,boss:true,size:86,speed:85});
+  put(key+'_b',boss,top,floorHp(F(top))*2.6,floorAtk(top)*1,need(top)*4,{count:1,boss:true,size:86,speed:85});
   DROPS[key+'_m']=[['meat',.8],['bigmeat',.2],['herb',.12],['power',.1]];DROPS[key+'_s']=[['meat',.8],['bigmeat',.25],['shroom',.12],['power',.1]];DROPS[key+'_b']=[['meat',1],['bigmeat',1],['power',.8],['shroom',.8],['breaker',.5]];
   ITEMS[key+'_t']=E(tname,'acc',R(ABYSS_STR(1+i)*.2),R(ABYSS_DEF(1+i)*.12),R(ABYSS_HP(1+i)*.16),'');ICON[key+'_t']=ticon;PERK[key+'_t']={might:.05+.01*i,crit:.05+.01*i};
 });
 
-// 우주에서는 레벨이 올라도 경험치가 부족해지지 않아요. 다음 행성에 갈 수 있는 레벨까지는 몬스터가 내 레벨에 맞춰 경험치를 줘요
-const spaceXp=(s,xp)=>{const i=SPACE.findIndex(p=>p[0]===s.zone);if(i<0)return xp;const cap=SPACE[i+1]?SPACE[i+1][3]+10:LV_MAX,L=Math.min(me.lv,cap);return Math.max(xp,Math.round(need(L)/(s.boss?.25:s.size===38?2.8:3.5)))};
+// 어느 행성이든 비슷한 시간에 넘어가요: 다음 행성까지 남은 레벨이 많을수록 한 마리가 주는 경험치도 커져요
+const PLANET_KILLS=210; // 한 행성을 넘어가는 데 잡는 몬스터 수. 줄이면 더 빨리 올라요
+const spaceXp=(s,xp)=>{const p=SPACE.find(q=>q[0]===s.zone);if(!p)return xp;const cap=Math.min(LV_MAX,p[4]+10),n=Math.max(.45,(p[4]-p[3])/PLANET_KILLS),strong=s.lv>=p[3]+(p[4]-p[3])*.4;return Math.max(xp,Math.round(need(Math.min(me.lv,cap))*n*(s.boss?12:strong?1.3:1)))};
+const spaceGap=k=>{const p=SPACE.find(q=>q[0]===k);return p?p[4]-p[3]:0};

@@ -519,8 +519,8 @@ function moveTo(o,x,y,speed,dt){
   return true;
 }
 const keys={};
-// 나보다 레벨이 너무 높은지. 우주에서는 레벨 폭이 넓어서 40까지는 싸울 만해요
-const tooHigh=b=>BEASTS[b.type].lv>me.lv+(REGIONS[map]&&REGIONS[map].space?40:0);
+// 나보다 레벨이 너무 높은지. 우주에서는 레벨 폭이 넓어서 그 행성 폭의 40%까지는 싸울 만해요
+const tooHigh=b=>BEASTS[b.type].lv>me.lv+(REGIONS[map]&&REGIONS[map].space?spaceGap(map)*.4+20:0);
 function attack(b){
   const bolt=me.weapon==='thunder'&&Math.random()<.25;
   const crit=Math.random()<Math.min(.8,.05+perk('crit')); // 치명타는 200% 피해. 누구나 기본 5%

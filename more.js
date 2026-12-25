@@ -12,7 +12,7 @@ const MORE={
 };
 for(const [zone,L] of Object.entries(MORE))L.forEach(([name,el],i)=>{
   const key=zone+(i?'_c':'_a'),space=!!(REGIONS[zone]&&REGIONS[zone].space);let st;
-  if(space){const s=BEASTS[zone+(i?'_s':'_m')],k=i?1.08:.94;st={lv:s.lv+(i?6:3),hp:R(s.hp*k),atk:R(s.atk*k),xp:s.xp};DROPS[key]=DROPS[zone+(i?'_s':'_m')]}
+  if(space){const p=SPACE.find(q=>q[0]===zone),s=BEASTS[zone+(i?'_s':'_m')],L=Math.round(p[3]+(p[4]-p[3])*(i?.72:.22)),F=L-(L%5?0:1);st={lv:L,hp:R(floorHp(F)*(i?.31:.25)),atk:R(floorAtk(L)*(i?.58:.5)),xp:s.xp};DROPS[key]=DROPS[zone+(i?'_s':'_m')]}
   else if(zone==='town'){st=i?{lv:5,hp:170,atk:15,xp:75,ring:[600,1250]}:{lv:2,hp:50,atk:5,xp:20,ring:[280,800]};DROPS[key]=DROPS[i?'skel':'mush']}
   else{const base={forest:['spider','orc'],jungle:['raptor','liz'],snow:['saber','yeti'],volcano:['trike','golem']}[zone]||[zone+'_m',zone+'_s'],s=BEASTS[base[i]],k=i?1.1:.9;st={lv:s.lv+(i?1:0),hp:R(s.hp*k),atk:R(s.atk*k),xp:R(s.xp*k)};DROPS[key]=DROPS[base[i]]}
   BEASTS[key]={name,speed:[95,80][i],size:32,ring:[320,1220],count:zone==='town'?6:7,...(zone==='town'?{}:{zone}),...st};SPACE_EL[key]=el;MONSTERS[key]=MONSTERS.wolf});
