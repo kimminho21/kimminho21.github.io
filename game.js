@@ -98,13 +98,14 @@ const SUPPLY={herb:40,bigmeat:120,power:90,shroom:90,horn2:50};
 // 지역 상점의 고유 장비. 다른 유저가 그 땅을 차지하면 ★강화판이 들어와요
 const ART={}; // 새 장비가 빌려 쓰는 그림
 const special=k=>!!(RELICS[k]||SHOP[k]); // 한꺼번에 팔 때는 남겨 두는 귀한 장비
-const priceOf=k=>k.startsWith('sp_')?200000:k.startsWith('myth_')?100000:k.startsWith('relic_')?20000:SHOP[k]?Math.round(SHOP[k].price/2):Math.round(worth(k)*3)+3; // 사냥 아이템을 팔 때 받는 값
+const priceOf=k=>ITEMS[k].set!==undefined?abyssPrice(k):k.startsWith('sp_')?200000:k.startsWith('myth_')?100000:k.startsWith('relic_')?20000:SHOP[k]?Math.round(SHOP[k].price/2):Math.round(worth(k)*3)+3; // 사냥 아이템을 팔 때 받는 값
 const SPEED={windboot:45,straw:4,furboot:6,hideboot:8,wolfboot:14,boneboot:12,raptorboot:22,scaleboot:20}; // 이동속도 +%
 const ICON={club:'🏏',axe:'🪓',spear:'🔱',blade:'🔪',fang:'⚔️',flower:'🌸',feather:'🪶',wolf:'🐺',skull:'💀',crown:'👑',
   thunder:'⚡',dragon:'🐲',crystal:'💎',foot:'🐾',kingfang:'🐺',shell:'🐚',wolftooth:'🦷',amber:'🔶',egg:'🥚',heart:'❤️'};
 const iconOf=k=>{const it=ITEMS[k];
+  if(it.fx){const s=el('span','fxi',ICON[k]);if(it.set!==undefined)s.style.filter=`drop-shadow(0 0 3px ${it.fx.glow}) drop-shadow(0 0 1px ${it.fx.c})`;return s}
   return it.type==='weapon'||it.type==='hat'?ICON[it.look]:it.type==='acc'?ICON[k]:it.type==='boots'?'👢':'👕'};
-const rarity=k=>{const w=worth(k);return k.startsWith('sp_')?'#0a9ab0':k.startsWith('myth_')?'#8a2ad8':k.startsWith('relic_')?'#c98a00':w>=80?'#e8590c':w>=40?'#9c36b5':w>=18?'#1c7ed6':w>=8?'#2b8a3e':'#868e96'};
+const rarity=k=>{const w=worth(k);return ITEMS[k].set!==undefined?(ITEMS[k].set===4?'#c8a850':ITEMS[k].fx.c):k.startsWith('sp_')?'#0a9ab0':k.startsWith('myth_')?'#8a2ad8':k.startsWith('relic_')?'#c98a00':w>=80?'#e8590c':w>=40?'#9c36b5':w>=18?'#1c7ed6':w>=8?'#2b8a3e':'#868e96'};
 // 소모품
 const U=(name,icon,text,effect)=>({name,icon,text,effect});
 const priceOfUse=k=>k==='breaker'?5000:Math.round((SUPPLY[k]||20)/4);
@@ -154,7 +155,8 @@ const need=lv=>Math.max(8,Math.round((Math.round(30*Math.pow(lv,1.7)))*(lv<50?.3
 const gear=k=>Object.keys(SLOTS).reduce((sum,slot)=>sum+(ITEMS[me[slot]]?ITEMS[me[slot]][k]:0),0);
 const buffs={str:0,def:0};
 const PERK={}; // 장비의 특수 능력: crit, steal, guard, regen, xp, gold, might
-const perk=name=>me?Object.keys(SLOTS).reduce((sum,slot)=>sum+(PERK[me[slot]]&&PERK[me[slot]][name]||0),0):0;
+const perk=name=>me?Object.keys(SLOTS).reduce((sum,slot)=>sum+(PERK[me[slot]]&&PERK[me[slot]][name]||0),0)+setPerk(name):0;
+let setPerk=()=>0; // 세트 효과 (abyss.js)
 const guard=()=>1-Math.min(.65,perk('guard')); // 받는 피해 배율
 const LV_MAX=100;
 function levelUp(){ // 쌓인 경험치만큼 올려요. 최고 레벨에서는 더 쌓이지 않아요
@@ -330,18 +332,22 @@ function float(x,y,msg,color){texts.push({x,y,msg,color,t:1})}
 /* ---------- 동굴 도전: 끝없이 강해지는 공룡 ---------- */
 const CAVE_R=420,CAVE_LINE=['raptor','saber','trike','wolfking','mammoth','raptor','trike','brachio','saber','trex'];
 let floor=0,caveWait=0;
-const TOP_FLOOR=500,DOOM_FLOOR=300; // DOOM_FLOOR층부터는 맞으면 체력이 1 남는 초살 공격을 써요
+const TOP_FLOOR=2000,DOOM_FLOOR=300; // DOOM_FLOOR층부터는 맞으면 체력이 1 남는 초살 공격을 써요
 // 층별 세기: 레벨 100에 좋은 상점 장비면 70층은 할 만하고 100층은 아슬아슬, 500층은 초월 장비가 있어야 해요
-const floorHp=f=>Math.round((300+200*(f-1)+6*(f-1)**2)*(f%5?1:1.5));
+// 500층부터 2000층까지는 심연 세트를 단계마다 갖춰야 버틸 수 있어요
+const floorHp=f=>{const g=Math.min(f,500);return Math.round((300+200*(g-1)+6*(g-1)**2)*(f>500?(f/500)**1.7:1)*(f%5?1:1.5))};
 const floorAtk=f=>Math.round(24+7.4*(f-1)+1.6*Math.min(100,Math.max(0,f-40)));
+// 심연 장비 한 벌의 힘·방어·체력 (단계 0~11)
+const STR0=1500,DEF0=1900,HP0=26000;
+const ABYSS_STR=t=>STR0*1.4**t,ABYSS_DEF=t=>DEF0*1.24**t,ABYSS_HP=t=>HP0*1.27**t;
 function spawnFloor(){
-  const type=CAVE_LINE[(floor-1)%CAVE_LINE.length],base=BEASTS[type],a=rnd(Math.PI*1.2,Math.PI*1.8);
+  const type=floorBeast(floor),base=BEASTS[type],a=rnd(Math.PI*1.2,Math.PI*1.8);
   const hp=floorHp(floor),x=HOME.x+Math.cos(a)*300,y=HOME.y+Math.sin(a)*300;
-  const stat={name:base.name,lv:floor,hp,atk:floorAtk(floor),xp:Math.round(60*Math.pow(floor,1.5)),
+  const stat={name:floorTitle(floor)+base.name,lv:floor,hp,atk:floorAtk(floor),xp:Math.round(60*Math.pow(floor,1.5)),
     speed:Math.min(170,90+floor*3),size:base.size,boss:floor%5===0};
   beasts=[{type,stat,x,y,wx:x,wy:y,ox:x,oy:y,hp,max:hp,hard:false,cd:1,angry:true,chase:true,back:false,dead:0,wt:0,face:1,slam:null,slamWait:3}];
   if(auto)target=beasts[0];
-  announce(`🕳️ ${floor}층 / ${TOP_FLOOR}`,`${stat.boss?'👑 ':''}${base.name} · 공격력 ${stat.atk}`,stat.boss?'#ff6b5a':'#ffd9a0');banner.t=1.8;
+  announce(`🕳️ ${floor}층 / ${TOP_FLOOR}`,`${stat.boss?'👑 ':''}${stat.name} · 공격력 ${stat.atk.toLocaleString()}`,stat.boss?'#ff6b5a':'#ffd9a0');banner.t=1.8;
   caveHidden();
   if(floor===DOOM_FLOOR||floor===startFloor&&floor>DOOM_FLOOR)log('💀 보라색 원이 보이면 바로 피하세요. 맞으면 체력이 딱 1 남아요!');
 }
@@ -371,7 +377,7 @@ function clearFloor(b){
   me.cave=Math.max(me.cave,floor);me.hp=Math.min(maxHp(),me.hp+maxHp()*.3);
   // 유물: 동굴 히든 몬스터는 잘 주고, 일반 층은 5층 단위만 조금
   rollRelic(b.hidden?(HIDDEN[b.type].boss?.35:.12):floor%5===0?.02:.003);
-  rollMyth(floor,floor%5===0,b.hidden);if(b.hidden)rollSupreme(b.type);
+  rollAbyss(floor,floor%5===0,b.hidden);rollMyth(floor,floor%5===0,b.hidden);if(b.hidden)rollSupreme(b.type);
   if(b.hidden)rollBreaker(b.type);
   b.dead=99;nextFloor(b.hidden?2.5:1.5);
 }
@@ -582,7 +588,8 @@ function update(dt){
         const {x,y,r,doom}=b.slam;b.slam=null;
         if(doom){
           ring(x,y,'#c040ff');burst(x,y,'#c040ff',46,340);shake=Math.max(shake,16);b.strike=STRIKE;
-          if(Math.hypot(hero.x-x,hero.y-y)<r){const lost=Math.max(0,Math.ceil(me.hp-1));me.hp=Math.min(me.hp,1);float(hero.x,hero.y-46,'💀 초살 -'+lost.toLocaleString(),'#e08aff');dirty=true;hurtHero(b,lost);log('💀 초살 공격! 체력이 딱 1 남았어요. 고기를 먹어요!')}
+          if(Math.hypot(hero.x-x,hero.y-y)<r&&Math.random()<perk('ward'))float(hero.x,hero.y-46,'🛡️ 세트의 힘으로 막았어요!','#ffe27a');
+          else if(Math.hypot(hero.x-x,hero.y-y)<r){const lost=Math.max(0,Math.ceil(me.hp-1));me.hp=Math.min(me.hp,1);float(hero.x,hero.y-46,'💀 초살 -'+lost.toLocaleString(),'#e08aff');dirty=true;hurtHero(b,lost);log('💀 초살 공격! 체력이 딱 1 남았어요. 고기를 먹어요!')}
           else{float(hero.x,hero.y-46,'회피!','#8affc0')}
           continue;
         }
@@ -592,7 +599,7 @@ function update(dt){
       }
       continue;
     }
-    if(map==='cave'&&floor>=DOOM_FLOOR&&(b.doomWait=(b.doomWait??4)-dt)<=0){b.doomWait=9;b.slam={x:hero.x,y:hero.y,r:75,t:2,d:2,doom:true};float(b.x,b.y-90,'💀 초살 공격!','#e08aff');continue}
+    if(map==='cave'&&floor>=DOOM_FLOOR&&(b.doomWait=(b.doomWait??4)-dt)<=0){b.doomWait=floor>=1500?6.5:floor>=1000?7.5:9;b.slam={x:hero.x,y:hero.y,r:75,t:2,d:2,doom:true};float(b.x,b.y-90,'💀 초살 공격!','#e08aff');continue}
     if(b.angry&&s.boss&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:60,t:1.3};continue}
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
@@ -1293,14 +1300,15 @@ function hud(){
   $('who').textContent=`Lv.${me.lv} ${me.id} · 💰 ${me.gold.toLocaleString()}`;
   $('hpBar').style.width=Math.max(0,me.hp/maxHp()*100)+'%';$('hpText').textContent=`체력 ${Math.ceil(me.hp)} / ${maxHp()}`;
   $('xpBar').style.width=(me.lv>=LV_MAX?100:me.xp/need(me.lv)*100)+'%';$('xpText').textContent=me.lv>=LV_MAX?'👑 최고 레벨':`경험치 ${Math.floor(me.xp)} / ${need(me.lv)}`;
-  $('stat').textContent=`💪 ${str()}  🛡️ ${def()}  🦴 ${me.kills}  🚩 ${me.conq.length}/${Object.keys(REGIONS).length}`;
+  $('stat').textContent=`💪 ${short(str())}  🛡️ ${short(def())}  🦴 ${short(me.kills)}  🚩 ${me.conq.length}/${Object.keys(REGIONS).length}`;
   $('shopBtn').classList.toggle('hide',!shopNear());
   $('meat').textContent=me.meat;
   if(buffs.str>0)$('stat').textContent+=`  🔴${Math.ceil(buffs.str)}초`;
   if(buffs.def>0)$('stat').textContent+=`  🍄${Math.ceil(buffs.def)}초`;
 }
+const short=v=>v>=10000?(v/10000).toFixed(v>=1e6?0:1)+'만':String(v); // 큰 숫자 줄여 쓰기
 let picked=null; // {kind:'item'|'use', key}
-const statText=k=>[['힘',ITEMS[k].str],['방어',ITEMS[k].def],['체력',ITEMS[k].hp]].filter(x=>x[1]).map(x=>`${x[0]} +${x[1]}`)
+const statText=k=>[['힘',ITEMS[k].str],['방어',ITEMS[k].def],['체력',ITEMS[k].hp]].filter(x=>x[1]).map(x=>`${x[0]} +${x[1].toLocaleString()}`)
   .concat(SPEED[k]?[`속도 +${SPEED[k]}%`]:[]).join(' · ');
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
 function cell(icon,name,count,color,onclick){
@@ -1372,6 +1380,7 @@ function detail(){
     text.append(title,el('br'),el('small','',`${SLOTS[it.type][0]} · ${statText(k)}`));
     if(!on&&me[it.type])text.append(el('br'),el('small','',`착용 중: ${ITEMS[me[it.type]].name} (${statText(me[it.type])})`));
     const power=(RELICS[k]||SHOP[k]||{}).power;if(power)text.append(el('br'),el('small','',`✨ ${power}`));
+    const set=setText(k);if(set){const s=el('small','',set);s.style.whiteSpace='pre-line';text.append(el('br'),s)}
     act(on?'해제':'장착',()=>{me[it.type]=on?'':k;dirty=true});
     dropButtons(k,false,act);
   }
@@ -1418,6 +1427,10 @@ function shop(){
     if(sum){const b=el('button','wide',`💰 전부 팔기 (+${sum.toLocaleString()}원)`);
       b.onclick=()=>{if(!confirm('고기, 소모품, 착용하지 않은 장비를 모두 팔까요?\n(보스 전리품도 팔려요. 착용 장비, 상점 장비, 전설 유물은 남겨요)'))return;
         me.meat=0;for(const k of uses)me.use[k]=0;for(const k of every)delete me.bag[k];sold(sum);hud();shop()};list.append(b)}
+    // 지금 입은 것보다 약한 심연 장비 정리
+    const weak=Object.keys(ITEMS).filter(k=>ITEMS[k].set!==undefined&&spare(k)>0&&worth(k)<worth(me[ITEMS[k].type])),weakSum=weak.reduce((a,k)=>a+spare(k)*priceOf(k),0);
+    if(weak.length){const b=el('button','wide',`🔮 약한 심연 장비 ${weak.length}개 팔기 (+${weakSum.toLocaleString()}원)`);
+      b.onclick=()=>{if(!confirm('지금 입은 것보다 약한 심연 장비를 모두 팔까요?'))return;for(const k of weak)delete me.bag[k];sold(weakSum);hud();shop()};list.append(b)}
     if(me.meat)shopRow('🍖','고기',`${me.meat}개 · 개당 4원`,'#4a2c12',[['1개',()=>{me.meat--;sold(4)}],['전부',()=>{const n=me.meat;me.meat=0;sold(n*4)}]]);
     for(const k in USES)if(me.use[k]){const p=priceOfUse(k);
       shopRow(USES[k].icon,USES[k].name,`${me.use[k]}개 · 개당 ${p}원`,'#4a2c12',[['1개',()=>{me.use[k]--;sold(p)}],['전부',()=>{const n=me.use[k];me.use[k]=0;sold(n*p)}]])}
@@ -1533,11 +1546,12 @@ $('topMap').onclick=()=>$('home').onclick();
 // 어느 층부터 도전할지 골라요: 1층, 또는 100층부터 50층 간격
 function pickFloor(){
   const list=$('floorList');list.textContent='';
-  for(const f of [1,...Array.from({length:8},(_,i)=>100+i*50)]){
-    const b=el('button','',`${f}층`),n=floorAtk(f);b.append(el('small','',f<=me.cave?'✅ 돌파함':`${f>=DOOM_FLOOR?'💀 ':''}공격력 ${n}`));
+  for(const f of [1,...Array.from({length:(TOP_FLOOR-100)/50},(_,i)=>100+i*50)]){
+    const b=el('button','',`${f}층`),n=floorAtk(f);b.append(el('small','',f<=me.cave?'✅ 돌파함':`${f>=DOOM_FLOOR?'💀 ':''}공격력 ${n.toLocaleString()}`));if(f===Math.max(1,Math.floor(me.cave/50)*50))b.id='floorNow';
     b.onclick=()=>{$('caveModal').classList.add('hide');enterCave(f)};list.append(b)}
   $('floorNote').textContent=`내 최고 기록 ${me.cave}층 · 끝은 ${TOP_FLOOR}층 · 💀 ${DOOM_FLOOR}층부터 초살 공격`;
   $('caveModal').classList.remove('hide');
+  const now=$('floorNow');list.scrollTop=now?Math.max(0,now.offsetTop-list.offsetTop-60):0;
 }
 $('caveNo').onclick=()=>$('caveModal').classList.add('hide');
 $('topCave').onclick=()=>$('menuCave').onclick();
