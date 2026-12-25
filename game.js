@@ -295,7 +295,10 @@ function spawn(type,b={}){
     const a=rnd(0,Math.PI*2),r=rnd(...s.ring),p={x:HOME.x+Math.cos(a)*r,y:HOME.y+Math.sin(a)*r};
     if(s.zone?dist(p,REGIONS[s.zone])>330:dist(p,CAVE_GATE)>130)at=p;
   }
-  return Object.assign(b,{type,x:at.x,y:at.y,wx:at.x,wy:at.y,hp:s.hp,cd:0,angry:false,chase:false,back:false,ox:at.x,oy:at.y,dead:0,wt:0,face:1,slam:null,slamWait:4,hard:undefined,max:0});
+  // 가끔 정예 몬스터가 나와요: 더 크고 세고, 스킬을 쓰고, 보상도 네 배
+  const elite=!s.boss&&!s.hidden&&Math.random()<.06;b.stat=elite?{...s,name:'정예 '+s.name,hp:s.hp*4,atk:Math.round(s.atk*1.45),size:Math.round(s.size*1.3),elite:true}:undefined;
+  const put=v=>elite?Object.assign(v,{hp:b.stat.hp,max:b.stat.hp,hard:false}):v;
+  return put(Object.assign(b,{type,x:at.x,y:at.y,wx:at.x,wy:at.y,hp:s.hp,cd:0,angry:false,chase:false,back:false,ox:at.x,oy:at.y,dead:0,wt:0,face:1,slam:null,slamWait:4,hard:undefined,max:0}));
 }
 function makeWorld(key){
   if(key==='cave')return {beasts:[],left:0,deco:Array.from({length:150},(_,i)=>{const a=i*.42+rnd(0,.4),r=CAVE_R+rnd(45,330);return {x:HOME.x+Math.cos(a)*r,y:HOME.y+Math.sin(a)*r,k:'rock',s:rnd(1,2.6)}}).sort((a,b)=>a.y-b.y)};
@@ -439,10 +442,11 @@ function kill(b){
   const s=BEASTS[b.type];
   b.dead=s.boss?120:b.type==='trike'?20:7;b.slam=null;target=null;
   burst(b.x,b.y,'#f4e3c1',18,150);
-  const xp=Math.round(s.xp*((me.hat==='dragoncrown'?1.3:1)+perk('xp'))*(b.hard?1.25:1));
+  const el=b.stat&&b.stat.elite?4:1;if(el>1){me.gold+=R(s.lv*60);log(`💠 정예 몬스터 격파! +${(s.lv*60).toLocaleString()}원`)}
+  const xp=Math.round(el*s.xp*((me.hat==='dragoncrown'?1.3:1)+perk('xp'))*(b.hard?1.25:1));
   if(REGIONS[s.zone]&&REGIONS[s.zone].country){const gold=Math.round((s.boss?s.lv*100:s.lv*1.5)*(1+perk('gold')));me.gold+=gold;float(b.x,b.y-46,`+${gold}원`,'#ffe45c')}
   me.kills++;me.xp+=xp;float(b.x,b.y-30,'+'+xp+' EXP','#8fe3ff');
-  for(const [item,p] of DROPS[b.type])if(Math.random()<p)gain(item);
+  for(const [item,p] of DROPS[b.type])if(Math.random()<p*(el>1?2.5:1))gain(item);
   if(levelUp()){ring(hero.x,hero.y+14,'#ffe45c');burst(hero.x,hero.y-20,'#ffe45c',30,190);me.hp=maxHp();log(`🎉 레벨 ${me.lv}! 힘과 체력이 늘었어요`);keep()}
   dirty=true;
   if(s.boss)conquer(s.zone);
@@ -604,7 +608,7 @@ function update(dt){
       continue;
     }
     if(map==='cave'&&floor>=DOOM_FLOOR&&(b.doomWait=(b.doomWait??4)-dt)<=0){b.doomWait=floor>=1500?6.5:floor>=1000?7.5:9;b.slam={x:hero.x,y:hero.y,r:75,t:2,d:2,doom:true};float(b.x,b.y-90,'💀 초살 공격!','#e08aff');continue}
-    if(b.angry&&s.boss&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:60,t:1.3};continue}
+    if(b.angry&&(s.boss||s.elite)&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:60,t:1.3};continue}
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){

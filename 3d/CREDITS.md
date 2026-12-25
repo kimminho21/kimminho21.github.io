@@ -8,5 +8,6 @@
 - 투구 (CC BY 4.0, 가공됨): Evil Helmet - Pappak, Barbuta Helmet·Helmet Archery - Multipainkiller Studio, Gothic Bascinet - Lessien 외. 전체 목록과 링크는 위 The Lost Storm의 [ASSETS.md](https://github.com/marginsystems/the-lost-storm/blob/main/ASSETS.md)
 - 무기 (CC BY 4.0, 가공됨): High Templar Fantasy Greatsword - Joan LP, Zweihander - Siesta, Damascus Longsword - Aparicio Silva 3D
 - 오크, 전투 멧돼지: founden-bot/free-rigged-game-characters (CC0) / 무사: mintdotgg/free-animated-3d-characters (CC0)
+- 슬라임, 골렘, 미라, 털과 비늘 표현: 이 게임에서 직접 만듦
 - 티라노, 용, 굴(ghoul)과 동작: Mesh2Motion (CC0)
 - 고블린, 늑대인간(WarWolf), 숲 괴물, 코끼리: OpenGameArt (CC0), https://github.com/zuujis-cc0 미러 사용 / 왕좌: OpenDungeons, OpenGameArt (CC0)

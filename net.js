@@ -35,7 +35,8 @@ const Net=(()=>{
     const row=document.createElement('p'),b=document.createElement('b');b.textContent=v.id;row.append(b,' '+msg);if(me&&v.id===me.id)row.className='me';list.append(row);while(list.children.length>60)list.firstChild.remove();list.scrollTop=1e6;
     if(old)return;
     if(me&&v.id===me.id)hero.say={text:msg,t:6};else{const q=peers.get(v.id);if(q)q.say={text:msg,t:6}}
-    if(!open){const f=row.cloneNode(true);feed.append(f);while(feed.children.length>4)feed.firstChild.remove();setTimeout(()=>f.remove(),9000);if(!me||v.id!==me.id){unread++;badge()}}
+    // 모두의 화면 가운데에 크게 띄워요. 어느 맵에 있어도 보여요
+    const f=row.cloneNode(true);f.prepend('📢 ');feed.append(f);while(feed.children.length>3)feed.firstChild.remove();setTimeout(()=>f.remove(),8000);if(!open&&(!me||v.id!==me.id)){unread++;badge()}
   }
   function stream(path,fn){
     const s=new EventSource(DB+path);
@@ -83,7 +84,7 @@ const Net=(()=>{
     for(const q of l.slice(0,20)){const b=document.createElement('button');b.textContent=`${q.id} · ${place(q.map)}`;b.onclick=()=>{if(q.map==='cave')return log('동굴은 혼자 도전하는 곳이에요');if(map==='cave')return log('동굴에서 나온 뒤에 갈 수 있어요');if(q.map!==map)q.map==='town'?goHome():enter(q.map);hero.x=Math.max(30,Math.min(W-30,q.tx+40));hero.y=Math.max(30,Math.min(W-30,q.ty+20));target=dest=null;show(false)};who.append(b)}
   }
   function badge(){const n=me&&on&&!blocked?alive().length+1:0;btn.textContent='💬';const s=document.createElement('small');s.textContent=unread?`+${unread}`:n?`${n}명`:'채팅';s.className=unread?'new':'';btn.append(s)}
-  function show(v){open=v;box.classList.toggle('hide',!v);feed.textContent='';if(v){unread=0;status();list.scrollTop=1e6;for(const k in keys)delete keys[k];if(!matchMedia('(pointer:coarse)').matches)field.focus()}else field.blur();badge()}
+  function show(v){open=v;box.classList.toggle('hide',!v);feed.classList.toggle('low',v);if(v){unread=0;status();list.scrollTop=1e6;for(const k in keys)delete keys[k];if(!matchMedia('(pointer:coarse)').matches)field.focus()}else field.blur();badge()}
   btn.onclick=()=>show(!open);$('chatClose').onclick=()=>show(false);
   $('chatForm').onsubmit=async e=>{e.preventDefault();const v=field.value;field.value='';if(!await say(v)&&!field.value)field.value=v};
   for(const k of ['keydown','keyup'])field.addEventListener(k,e=>{e.stopPropagation();if(k==='keydown'&&e.key==='Escape')show(false)}); // 글을 쓰는 동안 캐릭터가 움직이지 않게

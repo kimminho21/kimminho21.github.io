@@ -43,8 +43,8 @@ function draw3d(){
     const o=me&&ownerOf(map);if(o)label3(`🚩 ${o.id}님의 땅`,s(REGIONS[map].x,REGIONS[map].y+90,.4),REGIONS[map].color,14);
   }
   for(const b of beasts){if(b.dead||Math.hypot(b.x-hero.x,b.y-hero.y)>720)continue;const st=statOf(b),h=K.height(b),p=s(b.x,b.y,h+.25);if(!p.ok)continue;
-    const mine=me?me.lv:1,c=b.hidden?'#ffd23f':st.lv>mine+3?'#ff7a6a':st.lv>mine?'#ffd24a':'#f4ead4',big=st.boss||b.hidden,near=Math.hypot(b.x-hero.x,b.y-hero.y)<330;
-    if(near||big||b===target||b.angry)label(b.hidden?`⭐ ${map==='cave'?st.lv+'층':'Lv.'+st.lv} ${st.name}`:`${st.boss?'👑 ':''}${b.stat?st.lv+'층':'Lv.'+st.lv} ${st.name}${b.hard?' ⚔️':''}`,p.x,p.y-9,c,big?15:12);
+    const mine=me?me.lv:1,c=b.hidden?'#ffd23f':st.elite?'#7fe8ff':st.lv>mine+3?'#ff7a6a':st.lv>mine?'#ffd24a':'#f4ead4',big=st.boss||b.hidden,near=Math.hypot(b.x-hero.x,b.y-hero.y)<330;
+    if(near||big||b===target||b.angry)label(b.hidden?`⭐ ${map==='cave'?st.lv+'층':'Lv.'+st.lv} ${st.name}`:`${st.boss?'👑 ':st.elite?'💠 ':''}${map==='cave'?st.lv+'층':'Lv.'+st.lv} ${st.name}${b.hard?' ⚔️':''}`,p.x,p.y-9,c,big?15:12);
     if(b.hp<b.max||b===target){const w=big?96:58;g.fillStyle='#0a0504dd';g.fillRect(p.x-w/2-1,p.y-4,w+2,7);const gr=g.createLinearGradient(0,p.y-3,0,p.y+2);gr.addColorStop(0,'#ff5a3a');gr.addColorStop(1,'#8a1208');g.fillStyle=gr;g.fillRect(p.x-w/2,p.y-3,w*Math.max(0,b.hp)/(b.max||st.hp),5)}
     if(b.hidden&&b.say){g.font='bold 13px system-ui';const w=g.measureText(b.say.text).width+18,y=p.y-54;g.beginPath();g.roundRect(p.x-w/2,y,w,25,11);g.moveTo(p.x-6,y+25);g.lineTo(p.x,y+34);g.lineTo(p.x+6,y+25);g.fillStyle='#fffdf5';g.fill();g.fillStyle='#2a1707';g.textAlign='center';g.fillText(b.say.text,p.x,y+17)}}
   if(me){
@@ -84,5 +84,5 @@ $('menu').addEventListener('click',qualText);
   addEventListener('error',e=>{if(/skin\.js/.test(e.filename||'')&&!(window.Skin&&window.Skin.ready))dispatchEvent(new Event('skin3dfail'))});
   addEventListener('skin3dready',()=>{if(failed)return;note.textContent='⚔️ 3D 준비 완료!';draw=draw3d;go.disabled=false;go.textContent='모험 시작';qualText()});
   addEventListener('skin3dfail',()=>{failed=true;note.textContent='3D 화면을 켜지 못했어요. 인터넷 연결을 확인하고 다시 시도하거나, 크롬·사파리 최신 버전으로 열어주세요.';go.disabled=false;go.textContent='다시 시도';go.onclick=()=>location.reload()});
-  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=48';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
+  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=49';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
 }
