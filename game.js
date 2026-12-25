@@ -349,14 +349,14 @@ const floorAtk=f=>Math.round(24+7.4*(f-1)+1.6*Math.min(100,Math.max(0,f-40)));
 const STR0=1500,DEF0=1900,HP0=26000;
 const ABYSS_STR=t=>STR0*1.4**t,ABYSS_DEF=t=>DEF0*1.24**t,ABYSS_HP=t=>HP0*1.27**t;
 function spawnFloor(){
-  const type=floorBeast(floor),base=BEASTS[type],a=rnd(Math.PI*1.2,Math.PI*1.8);
-  const hp=floorHp(floor),x=HOME.x+Math.cos(a)*300,y=HOME.y+Math.sin(a)*300;
-  const stat={name:floorTitle(floor)+base.name,lv:floor,hp,atk:floorAtk(floor),xp:Math.round(60*Math.pow(floor,1.5)*(1+Math.max(0,floor-100)/100)),
-    speed:Math.min(170,90+floor*3),size:base.size,boss:floor%5===0};
+  const king=kingAt(floor),type=king?king[1]:floorBeast(floor),base=BEASTS[type],a=rnd(Math.PI*1.2,Math.PI*1.8);
+  const x=HOME.x+Math.cos(a)*300,y=HOME.y+Math.sin(a)*300;
+  const stat=kingStat(floor,{name:floorTitle(floor)+base.name,lv:floor,hp:floorHp(floor),atk:floorAtk(floor),xp:Math.round(60*Math.pow(floor,1.5)*(1+Math.max(0,floor-100)/100)),
+    speed:Math.min(170,90+floor*3),size:base.size,boss:floor%5===0}),hp=stat.hp;
   beasts=[{type,stat,x,y,wx:x,wy:y,ox:x,oy:y,hp,max:hp,hard:false,cd:1,angry:true,chase:true,back:false,dead:0,wt:0,face:1,slam:null,slamWait:3}];
   if(auto)target=beasts[0];
   announce(`🕳️ ${floor}층 / ${TOP_FLOOR}`,`${stat.boss?'👑 ':''}${stat.name} · 공격력 ${stat.atk.toLocaleString()}`,stat.boss?'#ff6b5a':'#ffd9a0');banner.t=1.8;
-  caveHidden();
+  if(king){announce(`👑 ${floor}층의 왕 · ${king[0]}`,`“${king[10]}” · 쓰러뜨려야 기록이 남아요`,king[8]);banner.t=3.5;beasts[0].say={text:king[10],t:4}}else caveHidden();
   if(floor===DOOM_FLOOR||floor===startFloor&&floor>DOOM_FLOOR)log('💀 보라색 원이 보이면 바로 피하세요. 맞으면 체력이 딱 1 남아요!');
 }
 let startFloor=1; // 도전을 시작한 층
@@ -367,13 +367,13 @@ function enterCave(from=1){
 }
 function nextFloor(wait){ // 다음 층으로. 마지막 층이면 정복
   beasts=[];target=null;
-  if(floor>=TOP_FLOOR){me.hp=maxHp();goHome();announce('👑 동굴 완전 정복!!',`${TOP_FLOOR}층을 모두 돌파했어요`,'#ffd23f');banner.t=8;return save()}
+  if(floor>=TOP_FLOOR){me.hp=maxHp();goHome();announce('👑 동굴 완전 정복!!',`최후의 왕을 쓰러뜨리고 ${TOP_FLOOR}층을 정복했어요`,'#ffd23f');banner.t=8;return save()}
   floor++;caveWait=wait;save();
 }
 function breakFloor(){ // 층 돌파 부적: 싸우지 않고 지금 층을 넘어가요
   const b=beasts.find(x=>!x.dead);
   burst(b.x,b.y,'#7ff4ff',50,320);ring(b.x,b.y+10,'#7ff4ff');shake=10;
-  me.cave=Math.max(me.cave,floor);announce(`🧿 ${floor}층 돌파!`,'부적의 힘으로 층을 뛰어넘었어요','#7ff4ff');
+  announce(`🧿 ${floor}층 돌파!`,'부적의 힘으로 층을 뛰어넘었어요','#7ff4ff');
   nextFloor(1.5);
 }
 function clearFloor(b){
@@ -382,7 +382,7 @@ function clearFloor(b){
   me.kills++;me.gold+=reward*(b.hidden?5:1);me.xp+=xp;float(b.x,b.y-30,`+${reward*(b.hidden?5:1)}원`,'#ffe45c');
   if(levelUp())log(`🎉 레벨 ${me.lv}!`);
   if(floor%5===0)gain('bigmeat');
-  me.cave=Math.max(me.cave,floor);me.hp=Math.min(maxHp(),me.hp+maxHp()*.3);
+  if(b.stat.king)crownKing(floor);me.hp=Math.min(maxHp(),me.hp+maxHp()*.3);
   // 유물: 동굴 히든 몬스터는 잘 주고, 일반 층은 5층 단위만 조금
   rollRelic(b.hidden?(HIDDEN[b.type].boss?.35:.12):floor%5===0?.02:.003);
   rollAbyss(floor,floor%5===0,b.hidden);rollMyth(floor,floor%5===0,b.hidden);if(b.hidden)rollSupreme(b.type);
@@ -425,6 +425,7 @@ function goHome(){
 function useItem(k){
   const e=USES[k].effect;
   if(e.skip){
+    if(map==='cave'&&kingAt(floor))return log('👑 왕에게는 부적이 통하지 않아요. 직접 쓰러뜨려야 해요!');
     if(map!=='cave')return log('🧿 동굴 안에서만 쓸 수 있어요');
     if(!beasts.some(b=>!b.dead))return log('🧿 몬스터가 나타나면 쓸 수 있어요');
     if(startFloor>1&&floor===startFloor)return log('🧿 시작한 층은 직접 이겨야 해요');
@@ -494,7 +495,7 @@ function faint(){
     return log('🔥 불사조의 힘으로 되살아났어요!');
   }
   if(map==='cave'){
-    me.hp=maxHp();goHome();announce('🕳️ 도전 종료',`${floor>startFloor?`${floor-1}층 돌파`:`${floor}층에서 쓰러졌어요`} · 최고 기록 ${me.cave}층`,'#ffd9a0');return save();
+    me.hp=maxHp();goHome();announce('🕳️ 도전 종료',`${floor>startFloor?`${floor-1}층까지 돌파`:`${floor}층에서 쓰러졌어요`} · 내 기록 ${me.cave}층 · 다음 기록은 ${nextKing(Math.max(floor,me.cave+1))}층의 왕`,'#ffd9a0');return save();
   }
   me.xp=Math.floor(me.xp*.9);me.hp=maxHp();goHome();
   log('💫 기절해서 마을로 돌아왔어요 (경험치 -10%)');keep();
@@ -1570,10 +1571,11 @@ const CAVE_LV=100; // 동굴은 이 레벨부터 들어갈 수 있어요
 function pickFloor(){
   if(me.lv<CAVE_LV){announce('🔒 동굴은 아직 위험해요',`레벨 ${CAVE_LV}부터 들어갈 수 있어요 (지금 Lv.${me.lv})`,'#ffb46a');banner.t=2.5;return log(`🔒 동굴은 레벨 ${CAVE_LV}부터 들어갈 수 있어요`)}
   const list=$('floorList');list.textContent='';
-  for(const f of [1,...Array.from({length:(TOP_FLOOR-100)/50},(_,i)=>100+i*50)]){
-    const b=el('button','',`${f}층`),n=floorAtk(f);b.append(el('small','',f<=me.cave?'✅ 돌파함':`${f>=DOOM_FLOOR?'💀 ':''}공격력 ${n.toLocaleString()}`));if(f===Math.max(1,Math.floor(me.cave/50)*50))b.id='floorNow';
+  for(const f of [1,...Array.from({length:TOP_FLOOR/50},(_,i)=>50+i*50)]){
+    const king=kingAt(f),open=f<=(Math.floor(me.cave/100)+1)*100;
+    const b=el('button',king?'king':'',`${king?'👑 ':''}${f}층`),n=floorAtk(f);b.disabled=!open;b.append(el('small','',!open?`🔒 ${Math.floor((f-1)/100)*100}층 왕부터`:f<=me.cave?'✅ 돌파함':king?king[0]:`${f>=DOOM_FLOOR?'💀 ':''}공격력 ${n.toLocaleString()}`));if(f===Math.max(1,Math.floor(me.cave/50)*50))b.id='floorNow';
     b.onclick=()=>{$('caveModal').classList.add('hide');enterCave(f)};list.append(b)}
-  $('floorNote').textContent=`내 최고 기록 ${me.cave}층 · 끝은 ${TOP_FLOOR}층 · 💀 ${DOOM_FLOOR}층부터 초살 공격`;
+  $('floorNote').textContent=`내 기록 ${me.cave}층 · 👑 100층마다 왕을 쓰러뜨려야 기록이 남고 다음 구간이 열려요 · 💀 ${DOOM_FLOOR}층부터 초살 공격`;
   $('caveModal').classList.remove('hide');
   const now=$('floorNow');list.scrollTop=now?Math.max(0,now.offsetTop-list.offsetTop-60):0;
 }

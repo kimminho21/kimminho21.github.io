@@ -11,3 +11,5 @@
 - 슬라임, 골렘, 미라, 털과 비늘 표현: 이 게임에서 직접 만듦
 - 티라노, 용, 굴(ghoul)과 동작: Mesh2Motion (CC0)
 - 고블린, 늑대인간(WarWolf), 숲 괴물, 코끼리: OpenGameArt (CC0), https://github.com/zuujis-cc0 미러 사용 / 왕좌: OpenDungeons, OpenGameArt (CC0)
+- 방호복 좀비(hazmat-zombie), 뚱보 악마(fat-demon), 거미 악마(exploding-spider-demon), 촉수 눈알(nightmare-monsters, Teh_Bucket): OpenGameArt (CC0), 같은 미러 사용, 가공됨
+- 꽃·미믹·말벌·호박·거북·박쥐·눈사람·수정·불씨·게·가면·책·전갈·눈알·선인장·비행접시·아귀·해파리: 이 게임에서 직접 만듦

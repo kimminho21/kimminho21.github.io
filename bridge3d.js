@@ -60,7 +60,7 @@ function draw3d(){
     g.font=`900 ${px}px Georgia,"Apple SD Gothic Neo",serif`;g.textAlign='center';g.lineWidth=7;g.strokeStyle='#0a0408';g.strokeText(n.text,0,0);g.shadowColor=n.color;g.shadowBlur=22;g.fillStyle=n.color;g.fillText(n.text,0,0);g.shadowBlur=0;if(n.ult){g.font=`900 ${px*.3}px Georgia,serif`;g.lineWidth=4;g.strokeText('★ 궁극기 ★',0,-px*1.02);g.fillStyle='#fff';g.fillText('★ 궁극기 ★',0,-px*1.02);g.font=`900 ${px}px Georgia,"Apple SD Gothic Neo",serif`}
     const w=g.measureText(n.text).width*.62,l=g.createLinearGradient(-w,0,w,0);l.addColorStop(0,'#0000');l.addColorStop(.5,n.color);l.addColorStop(1,'#0000');g.fillStyle=l;g.fillRect(-w,px*.32,w*2,2.5);g.restore()}
   compass();
-  if(map==='cave')label(`🕳️ ${floor}층 / ${TOP_FLOOR} · 내 최고 ${me.cave}층`,vw/2,vh-182,'#ffd9a0',15);
+  if(map==='cave')label(kingAt(floor)?`👑 ${floor}층의 왕 · 이기면 기록!`:`🕳️ ${floor}층 · 👑 왕까지 ${nextKing(floor)-floor}층 · 내 기록 ${me.cave}층`,vw/2,vh-182,'#ffd9a0',15);
   const boss=beasts.find(b=>!b.dead&&b.angry&&(statOf(b).boss||b.hidden));
   if(boss){const st=statOf(boss),w=Math.min(460,vw*.62),x=(vw-w)/2,y=vw<700?vh-150:46;g.fillStyle='#000c';g.fillRect(x-3,y-3,w+6,16);g.strokeStyle='#a07a3c';g.lineWidth=1.5;g.strokeRect(x-3,y-3,w+6,16);const gr=g.createLinearGradient(0,y,0,y+10);gr.addColorStop(0,'#ff5a3a');gr.addColorStop(1,'#7a0c06');g.fillStyle=gr;g.fillRect(x,y,w*Math.max(0,boss.hp)/(boss.max||st.hp),10);label(`👑 ${st.name}`,vw/2,y-10,'#ffc0a0',16)}
   if(banner){g.globalAlpha=Math.min(1,banner.t);const y=vh*.3,gr=g.createLinearGradient(0,0,vw,0);gr.addColorStop(0,'rgba(6,4,2,0)');gr.addColorStop(.5,'rgba(6,4,2,.82)');gr.addColorStop(1,'rgba(6,4,2,0)');g.fillStyle=gr;g.fillRect(0,y-52,vw,100);
@@ -84,5 +84,5 @@ $('menu').addEventListener('click',qualText);
   addEventListener('error',e=>{if(/skin\.js/.test(e.filename||'')&&!(window.Skin&&window.Skin.ready))dispatchEvent(new Event('skin3dfail'))});
   addEventListener('skin3dready',()=>{if(failed)return;note.textContent='⚔️ 3D 준비 완료!';draw=draw3d;go.disabled=false;go.textContent='모험 시작';qualText()});
   addEventListener('skin3dfail',()=>{failed=true;note.textContent='3D 화면을 켜지 못했어요. 인터넷 연결을 확인하고 다시 시도하거나, 크롬·사파리 최신 버전으로 열어주세요.';go.disabled=false;go.textContent='다시 시도';go.onclick=()=>location.reload()});
-  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=56';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
+  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=57';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
 }

@@ -28,4 +28,4 @@ SPACE.forEach(([key,name,icon,lv,top,color,ground,song,m1,m2,boss,[tname,ticon]]
 });
 
 // 우주에서는 레벨이 올라도 경험치가 부족해지지 않아요. 다음 행성에 갈 수 있는 레벨까지는 몬스터가 내 레벨에 맞춰 경험치를 줘요
-const spaceXp=(s,xp)=>{const i=SPACE.findIndex(p=>p[0]===s.zone);if(i<0)return xp;const cap=SPACE[i+1]?SPACE[i+1][3]+10:LV_MAX,L=Math.min(me.lv,cap);return Math.max(xp,Math.round(need(L)/(s.boss?.25:s.count===12?2.8:3.5)))};
+const spaceXp=(s,xp)=>{const i=SPACE.findIndex(p=>p[0]===s.zone);if(i<0)return xp;const cap=SPACE[i+1]?SPACE[i+1][3]+10:LV_MAX,L=Math.min(me.lv,cap);return Math.max(xp,Math.round(need(L)/(s.boss?.25:s.size===38?2.8:3.5)))};
