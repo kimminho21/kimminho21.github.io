@@ -63,7 +63,7 @@ function weaponProc(b){ // 때릴 때. 맞은 상대의 마지막 처리는 atta
   const [name,icon,m,o]=WPROC[q.el],base=str()*q.mul;
   float(hero.x,hero.y-70,`${icon} ${name}!`,'#ffe27a');shake=Math.max(shake,8);
   const near=beasts.filter(x=>x!==b&&!x.dead&&x.angry&&dist(x,b)<190).slice(0,o.chain||0),frozen=o.stun?stun(b,o.stun*q.dur):false;
-  showProc(q.el,b.x,b.y,1.6,frozen?o.stun*q.dur:0);
+  heroFx('proc',b.x,b.y,{el:q.el,stun:frozen?o.stun*q.dur:0});
   b.hp-=Math.round(base*m);float(b.x+rnd(-20,20),b.y-statOf(b).size-26,Math.round(base*m),'#ffb040');
   if(o.hits)for(let i=1;i<o.hits;i++)procHits.push({t:i*.13,b,d:base*m,el:q.el});
   for(const [i,x] of near.entries())procHits.push({t:.08+i*.07,b:x,d:base*m*.7,el:q.el});

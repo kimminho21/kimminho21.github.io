@@ -159,10 +159,13 @@ const perk=name=>me?Object.keys(SLOTS).reduce((sum,slot)=>sum+(PERK[me[slot]]&&P
 let setPerk=()=>0; // 세트 효과 (abyss.js)
 const guard=()=>1-Math.min(.65,perk('guard')); // 받는 피해 배율
 const LV_MAX=2000;
+let lastLevelFx=-9;
+const heroFx=(ev,x,y,o={})=>{if(procFx.length<24)procFx.push({ev,el:elemOf(me.weapon),x,y,size:1,...o})}; // 결정적인 순간의 큰 이펙트
 function levelUp(){ // 쌓인 경험치만큼 올려요. 최고 레벨에서는 더 쌓이지 않아요
   let up=0;
   while(me.lv<LV_MAX&&me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;up++}
   if(me.lv>=LV_MAX)me.xp=0;
+  if(up){const big=time-lastLevelFx>12;if(big){lastLevelFx=time;skillName={text:`LEVEL UP! Lv.${me.lv}`,color:'#ffd23f',t:1.5}}heroFx('level',hero.x,hero.y,{big})}
   return up;
 }
 const speed=()=>190*(1+(me&&SPEED[me.boots]||0)/100);
@@ -492,7 +495,7 @@ function strikeFx(b,big){
   for(let i=0;i<(big?14:7);i++)parts.push({x:b.x-dir*z*.3,y:b.y-z*.2,vx:dir*rnd(40,230),vy:rnd(-170,40),t:rnd(.2,.5),r:rnd(1,2.6),color:i%3?'#fff1a8':'#ffb13d'});
   if(big)shake=Math.max(shake,6);
 }
-function fall(b){falls.push({type:b.type,x:b.x,y:b.y,face:b.face,size:statOf(b).size,dir:b.x>=hero.x?1:-1,t:1.1,f:0})}
+function fall(b){heroFx('kill',b.x,b.y,{size:statOf(b).size,boss:!!(statOf(b).boss||b.hidden)});falls.push({type:b.type,x:b.x,y:b.y,face:b.face,size:statOf(b).size,dir:b.x>=hero.x?1:-1,t:1.1,f:0})}
 function faint(){
   if(me.armor==='phoenix'&&time>=reviveAt){
     reviveAt=time+180;me.hp=maxHp();dirty=true;ring(hero.x,hero.y+14,'#ff7a2a');burst(hero.x,hero.y-20,'#ffb02a',40,240);
@@ -525,6 +528,10 @@ function attack(b){
   const bolt=me.weapon==='thunder'&&Math.random()<.25;
   const crit=Math.random()<Math.min(.8,.05+perk('crit')); // 치명타는 200% 피해. 누구나 기본 5%
   const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:crit?2+trait('critdmg'):1)*outMul(b));
+  // 연속 공격: 2.4초 안에 이어 때리면 쌓여요
+  hero.chain=time-(hero.chainT??-9)<2.4?(hero.chain||0)+1:1;hero.chainT=time;
+  if([10,25,50,100].includes(hero.chain)||hero.chain>100&&hero.chain%100===0)heroFx('combo',hero.x,hero.y,{n:hero.chain});
+  if(crit||bolt)heroFx('crit',b.x,b.y);
   if(crit){ring(b.x,b.y+10,'#ffd23f');burst(b.x,b.y-10,'#ffd23f',22,240)}
   if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
   if(!b.chase&&(b.hidden||statOf(b).boss||tooHigh(b))&&statOf(b).lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
@@ -1625,7 +1632,7 @@ addEventListener('resize',size);size();
 let last=0,smooth=.016;
 function frame(now){
   // 프레임 간격이 들쭉날쭉해도 걸음이 부드럽게 보이도록 고르게 펴요
-  smooth+=(Math.min(.05,(now-last)/1000||0)-smooth)*.2;last=now;const dt=window.frameDt=smooth;
+  smooth+=(Math.min(.05,(now-last)/1000||0)-smooth)*.2;last=now;const stop=window.Skin&&Skin.takeStop&&Skin.takeStop(smooth),dt=window.frameDt=stop?smooth*.18:smooth; // 큰 한 방에는 시간이 잠깐 느려져요
   if(me){if(!document.querySelector('.modal:not(.hide)'))update(dt);hud()}else time+=dt;
   draw();requestAnimationFrame(frame);
 }
