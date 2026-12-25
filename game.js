@@ -645,10 +645,13 @@ function update(dt){
     }else{
       if(b.back){b.wt-=dt;if(!moveTo(b,b.ox,b.oy,s.speed,dt)||b.wt<=0){b.back=false;b.wt=0}}
       else if(s.boss&&!b.hidden)moveTo(b,REGIONS[s.zone].x,REGIONS[s.zone].y,s.speed*.6,dt);
-      else if((b.wt-=dt)<=0){b.wt=rnd(1.5,4);b.wx=Math.random()<.5?b.x:b.x+rnd(-90,90);b.wy=b.y+rnd(-90,90)}
+      else if((b.wt-=dt)<=0){b.wt=rnd(1.5,4);const go=Math.random()<.6,a=(b.wa=(b.wa??rnd(0,6.28))+rnd(-1.1,1.1)),d=rnd(50,120);b.wx=go?b.x+Math.cos(a)*d:b.x;b.wy=go?b.y+Math.sin(a)*d:b.y}
       if((!s.boss||b.hidden)&&dist({x:b.wx,y:b.wy},HOME)>HOME_R+60&&(map!=='town'||dist({x:b.wx,y:b.wy},CAVE_GATE)>100))moveTo(b,b.wx,b.wy,s.speed*.4,dt);
     }
   }
+  // 몰려드는 몬스터끼리 겹치지 않게 서로 살짝 비켜서요
+  const crowd=beasts.filter(b=>!b.dead&&b.angry&&!b.slam);
+  for(let i=0;i<crowd.length;i++)for(let j=i+1;j<crowd.length;j++){const a=crowd[i],c=crowd[j],dx=c.x-a.x||.1,dy=c.y-a.y||.1,l=Math.hypot(dx,dy),need=(statOf(a).size+statOf(c).size)*.62;if(l<need){const k=Math.min(1,dt*4)*(need-l)*.5/l;a.x-=dx*k;a.y-=dy*k;c.x+=dx*k;c.y+=dy*k}}
   fx(dt);
   hiddenTick(dt);dreadTick(dt);procTick(dt);traitTick(dt);
   texts=texts.filter(t=>(t.t-=dt)>0);
