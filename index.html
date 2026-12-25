@@ -14,15 +14,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 .bar i{display:block;height:100%}
 .bar span{position:absolute;inset:0;font-size:10px;line-height:13px;text-align:center}
 #log{position:fixed;left:8px;right:8px;bottom:82px;text-align:center;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;font-size:14px;line-height:1.5}
-#actions{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
+#actions{position:fixed;left:4px;right:4px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:4px;max-width:520px;margin:auto}
 button{font:inherit;font-weight:800;color:#4a2c12;background:#ffd666;border:3px solid #7a4a1f;border-radius:14px;padding:12px 6px;cursor:pointer}
-#actions button{flex:1;font-size:13px;white-space:nowrap}
+#actions button{flex:1;font-size:12px;white-space:nowrap;padding:12px 2px}
 button.on{background:#ff8a4c;color:#fff}
 .modal{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .modal>div{width:100%;max-width:360px;max-height:90vh;overflow:auto;padding:20px;text-align:center;line-height:1.7}
 input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;margin:10px 0;border-radius:12px;border:3px solid #7a4a1f;user-select:text;-webkit-user-select:text}
 .hide{display:none!important}
-#bagList{text-align:left;font-size:14px;margin:10px 0}
+#bagList,#rankList{text-align:left;font-size:14px;margin:10px 0}
+#rankList div{display:flex;justify-content:space-between;border-bottom:1px dashed #b99a66;padding:7px 4px}
+#rankList div.me{background:#ffd666;font-weight:800;border-radius:6px}
 #bagList div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #b99a66;padding:6px 0}
 #bagList button{padding:4px 10px;font-size:12px}
 </style>
@@ -41,6 +43,7 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
   <button id="auto">⚔️ 자동사냥</button>
   <button id="eat">🍖 고기 <span id="meat">0</span></button>
   <button id="bag">🎒 가방</button>
+  <button id="rank">🏆 랭킹</button>
   <button id="home">🏕️ 마을</button>
 </div>
 <div id="login" class="modal"><div class="panel">
@@ -56,6 +59,11 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
   <h2>🎒 가방</h2>
   <div id="bagList"></div>
   <button id="close" style="width:100%">닫기</button>
+</div></div>
+<div id="rankModal" class="modal hide"><div class="panel">
+  <h2>🏆 레벨 랭킹</h2>
+  <div id="rankList"></div>
+  <button id="rankClose" style="width:100%">닫기</button>
 </div></div>
 <script src="game.js"></script>
 </body>

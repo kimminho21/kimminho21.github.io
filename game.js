@@ -107,7 +107,37 @@ async function save(){
     const r=await fetch(url('saves/'+saveKey),{method:'PUT',body,keepalive:true});
     $('sync').textContent=r.ok?'☁️ 온라인 저장됨':'⚠️ 이 기기에만 저장 중';
   }catch(e){$('sync').textContent='⚠️ 이 기기에만 저장 중'}
+  publishRank();
   saving=false;
+}
+// 랭킹에는 아이디, 레벨, 경험치, 사냥 수만 올려요 (비밀번호 열쇠는 올리지 않아요)
+let lastRank='';
+async function publishRank(){
+  const body=JSON.stringify({id:me.id,lv:me.lv,xp:Math.floor(me.xp),kills:me.kills});
+  if(body===lastRank)return;
+  try{await request('ranks/'+encodeURIComponent(me.id),{method:'PUT',body,keepalive:true});lastRank=body}catch(e){}
+}
+let rankSeq=0;
+async function showRank(){
+  const seq=++rankSeq,list=$('rankList');
+  $('rankModal').classList.remove('hide');list.textContent='불러오는 중...';
+  if(dirty)await save();
+  let rows;
+  try{rows=Object.values(await request('ranks')||{})}
+  catch(e){if(seq===rankSeq)list.textContent='랭킹을 불러오지 못했어요 😢';return}
+  if(seq!==rankSeq)return;
+  rows=rows.filter(r=>r&&typeof r.id==='string'&&Number.isFinite(r.lv))
+    .sort((a,b)=>b.lv-a.lv||(b.xp||0)-(a.xp||0));
+  list.textContent=rows.length?'':'아직 기록이 없어요';
+  const mine=rows.findIndex(r=>r.id===me.id);
+  rows.forEach((r,i)=>{
+    if(i>=20&&i!==mine)return;
+    const row=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');
+    a.textContent=`${['🥇','🥈','🥉'][i]||i+1+'위'} ${r.id}`;
+    b.textContent=`Lv.${r.lv} · 🦴${Number(r.kills)||0}`;
+    if(i===mine)row.className='me';
+    row.append(a,b);list.append(row);
+  });
 }
 
 /* ---------- 세계 ---------- */
@@ -385,6 +415,8 @@ addEventListener('blur',()=>{for(const k in keys)delete keys[k];press=null});
 $('auto').onclick=()=>{auto=!auto;target=dest=null;$('auto').classList.toggle('on',auto)};
 $('eat').onclick=()=>{eat();hud()};
 $('bag').onclick=bag;
+$('rank').onclick=showRank;
+$('rankClose').onclick=()=>$('rankModal').classList.add('hide');
 $('close').onclick=()=>$('bagModal').classList.add('hide');
 $('home').onclick=()=>{auto=false;$('auto').classList.remove('on');target=null;dest={...HOME};log('마을로 걸어가요')};
 async function start(){
@@ -416,7 +448,7 @@ addEventListener('resize',size);size();
 let last=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
-  if(me){if($('bagModal').classList.contains('hide'))update(dt);hud()}else time+=dt;
+  if(me){if($('bagModal').classList.contains('hide')&&$('rankModal').classList.contains('hide'))update(dt);hud()}else time+=dt;
   draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
