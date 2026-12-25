@@ -486,10 +486,11 @@ function eat(){
   if(me.hp>=maxHp())return log('배가 불러요');
   me.meat--;me.hp=Math.min(maxHp(),me.hp+Math.max(40,maxHp()*.35));dirty=true;
 }
+const PACE=.5; // 모두의 이동 속도 배율. 느리게 하려면 줄이고 빠르게 하려면 늘려요
 function moveTo(o,x,y,speed,dt){
   const dx=x-o.x,dy=y-o.y,d=Math.hypot(dx,dy);
   if(d<1)return false;
-  const step=Math.min(d,speed*dt);
+  const step=Math.min(d,speed*PACE*dt);
   o.x=Math.max(20,Math.min(W-20,o.x+dx/d*step));o.y=Math.max(20,Math.min(W-20,o.y+dy/d*step));
   if(Math.abs(dx)>2)o.face=dx>0?1:-1;
   return true;
@@ -583,7 +584,7 @@ function update(dt){
       }
       continue;
     }
-    if(b.angry&&s.boss&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:105,t:1.3};continue}
+    if(b.angry&&s.boss&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:85,t:1.3};continue}
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){
@@ -1563,9 +1564,10 @@ try{$('id').value=localStorage.getItem('stoneage-last')||''}catch(e){}
 setInterval(()=>{if(dirty)keep()},5000);
 addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)keep()});
 addEventListener('resize',size);size();
-let last=0;
+let last=0,smooth=.016;
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  // 프레임 간격이 들쭉날쭉해도 걸음이 부드럽게 보이도록 고르게 펴요
+  smooth+=(Math.min(.05,(now-last)/1000||0)-smooth)*.2;last=now;const dt=window.frameDt=smooth;
   if(me){if(!document.querySelector('.modal:not(.hide)'))update(dt);hud()}else time+=dt;
   draw();requestAnimationFrame(frame);
 }
