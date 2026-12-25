@@ -1551,14 +1551,16 @@ function showMap(){
     row.append(text,b);list.append(row);
   }
   const row=el('div','row'),text=el('div','txt'),b=el('button','',map==='cave'?'도전 중':'도전');
-  text.append(el('b','','🕳️ 동굴 도전 (최종장)'),el('small','',`${TOP_FLOOR}층까지 강해지는 몬스터 · 내 최고 ${me.cave}층`));
-  b.disabled=run||map==='cave';b.onclick=()=>{$('mapModal').classList.add('hide');pickFloor()};
+  text.append(el('b','','🕳️ 동굴 도전 (최종장)'),el('small','',`${TOP_FLOOR}층까지 강해지는 몬스터 · ${me.lv<CAVE_LV?`🔒 레벨 ${CAVE_LV}부터`:`내 최고 ${me.cave}층`}`));
+  b.disabled=run||map==='cave'||me.lv<CAVE_LV;b.onclick=()=>{$('mapModal').classList.add('hide');pickFloor()};
   row.append(text,b);list.append(row);
   $('mapModal').classList.remove('hide');
 }
 $('topMap').onclick=()=>$('home').onclick();
 // 어느 층부터 도전할지 골라요: 1층, 또는 100층부터 50층 간격
+const CAVE_LV=100; // 동굴은 이 레벨부터 들어갈 수 있어요
 function pickFloor(){
+  if(me.lv<CAVE_LV){announce('🔒 동굴은 아직 위험해요',`레벨 ${CAVE_LV}부터 들어갈 수 있어요 (지금 Lv.${me.lv})`,'#ffb46a');banner.t=2.5;return log(`🔒 동굴은 레벨 ${CAVE_LV}부터 들어갈 수 있어요`)}
   const list=$('floorList');list.textContent='';
   for(const f of [1,...Array.from({length:(TOP_FLOOR-100)/50},(_,i)=>100+i*50)]){
     const b=el('button','',`${f}층`),n=floorAtk(f);b.append(el('small','',f<=me.cave?'✅ 돌파함':`${f>=DOOM_FLOOR?'💀 ':''}공격력 ${n.toLocaleString()}`));if(f===Math.max(1,Math.floor(me.cave/50)*50))b.id='floorNow';

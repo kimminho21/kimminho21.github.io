@@ -37,7 +37,7 @@ function draw3d(){
   if(map==='town'){
     const top=champions();THRONES.forEach((t,i)=>{const p=s(HOME.x+t.dx,HOME.y+t.dy,3.5*t.s),who=top[i];if(!p.ok)return;
       if(who){label(`${i+1}위 ${who.id}`,p.x,p.y-14,i?'#fff':'#ffe45c',i?12:15);label(`🕳️ ${Number(who.cave)}층`,p.x,p.y+1,'#ffd9a0',11)}else label(`${i+1}위 · 비어 있음`,p.x,p.y,'#cfc6b4',11)});
-    label3('🏪 상점',s(STALL.x,STALL.y-10,3.1),'#ffe45c');label3('🕳️ 동굴 도전',s(CAVE_GATE.x,CAVE_GATE.y,4.2),'#ffb46a',15);
+    label3('🏪 상점',s(STALL.x,STALL.y-10,3.1),'#ffe45c');label3(me&&me.lv<CAVE_LV?`🔒 동굴 (Lv.${CAVE_LV}부터)`:'🕳️ 동굴 도전',s(CAVE_GATE.x,CAVE_GATE.y,4.2),'#ffb46a',15);
   }else if(map!=='cave'){
     label3('🏕️ 마을로 가는 관문',s(HOME.x,HOME.y,3.6),'#ffd98a',14);label3('🏪 지역 상점',s(LAND_STALL.x,LAND_STALL.y-10,3.1),'#ffe45c');
     const o=me&&ownerOf(map);if(o)label3(`🚩 ${o.id}님의 땅`,s(REGIONS[map].x,REGIONS[map].y+90,.4),REGIONS[map].color,14);
@@ -84,5 +84,5 @@ $('menu').addEventListener('click',qualText);
   addEventListener('error',e=>{if(/skin\.js/.test(e.filename||'')&&!(window.Skin&&window.Skin.ready))dispatchEvent(new Event('skin3dfail'))});
   addEventListener('skin3dready',()=>{if(failed)return;note.textContent='⚔️ 3D 준비 완료!';draw=draw3d;go.disabled=false;go.textContent='모험 시작';qualText()});
   addEventListener('skin3dfail',()=>{failed=true;note.textContent='3D 화면을 켜지 못했어요. 인터넷 연결을 확인하고 다시 시도하거나, 크롬·사파리 최신 버전으로 열어주세요.';go.disabled=false;go.textContent='다시 시도';go.onclick=()=>location.reload()});
-  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=50';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
+  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=51';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
 }
