@@ -17,11 +17,12 @@ const SPACE=[
 SPACE.forEach((s,i)=>s[4]=SPACE[i+1]?SPACE[i+1][3]:2000);
 const SPACE_EL={},MOB_LV={};
 const spaceHard=i=>({hp:1.15+.055*i,atk:i?3.4+1.3*i:1.6}); // 행성 몬스터의 세기 배율. 뒤로 갈수록 세져요
+const BRUTE=i=>({hp:Math.min(1.5,1.1+.1*i),atk:Math.min(1.2,1+.06*Math.max(0,i-1))}); // 우주에는 약한 몬스터가 없어요. 늘어난 체력만큼 경험치도 더 줘요
 SPACE.forEach(([key,name,icon,lv,top,color,ground,song,m1,m2,boss,[tname,ticon]],i)=>{
   REGIONS[key]={name,icon,lv:`${lv}~${top}`,boss:key+'_b',trophy:key+'_t',color,country:true,space:true,song,x:HOME.x,y:HOME.y-1050};
   AT[key]={ground,patch:['200,200,220','40,40,60','120,120,150'],blade:null,tree:'mesa',sky:'',mark:'arch'};mood[key]=0;
   const base={size:34,ring:[320,1220],zone:key},mid=Math.round(lv+(top-lv)*.45);
-  const put=(k,[n,el],L,hp,atk,xp,ex)=>{BEASTS[k]={name:n,lv:L,hp:R(hp*spaceHard(i).hp),atk:R(atk*(ex.boss?1.25:spaceHard(i).atk)),xp:R(xp),speed:100,...base,...ex};SPACE_EL[k]=el;MONSTERS[k]=MONSTERS.wolf};
+  const put=(k,[n,el],L,hp,atk,xp,ex)=>{BEASTS[k]={name:n,lv:L,hp:R(hp*spaceHard(i).hp*(ex.boss?1:BRUTE(i).hp)),atk:R(atk*(ex.boss?1.25:spaceHard(i).atk*BRUTE(i).atk)),xp:R(xp),speed:100,...base,...ex};SPACE_EL[k]=el;MONSTERS[k]=MONSTERS.wolf};
   const F=v=>v-(v%5?0:1); // 5층 단위 우두머리 배율을 피해요
   put(key+'_m',m1,lv+5,floorHp(F(lv))*.24,floorAtk(lv)*.5,need(lv)/3.5,{count:14});
   put(key+'_s',m2,mid,floorHp(F(mid))*.3,floorAtk(mid)*.58,need(mid)/2.8,{count:12,size:38,speed:90});
@@ -32,5 +33,5 @@ SPACE.forEach(([key,name,icon,lv,top,color,ground,song,m1,m2,boss,[tname,ticon]]
 
 // 어느 행성이든 비슷한 시간에 넘어가요: 다음 행성까지 남은 레벨이 많을수록 한 마리가 주는 경험치도 커져요
 const PLANET_KILLS=i=>280+i*22+Math.max(0,i-6)*55; // 한 행성을 넘어가는 데 잡는 몬스터 수. 뒤 행성일수록 많아져요. 줄이면 더 빨리 올라요
-const spaceXp=(s,xp)=>{const i=SPACE.findIndex(q=>q[0]===s.zone),p=SPACE[i];if(!p)return xp;const cap=Math.min(LV_MAX,p[4]+10),n=(p[4]-p[3])/PLANET_KILLS(i),strong=s.lv>=p[3]+(p[4]-p[3])*.4;return Math.round(need(Math.min(me.lv,cap))*n*(s.boss?20:strong?1.3:1))};
+const spaceXp=(s,xp)=>{const i=SPACE.findIndex(q=>q[0]===s.zone),p=SPACE[i];if(!p)return xp;const cap=Math.min(LV_MAX,p[4]+10),n=(p[4]-p[3])/PLANET_KILLS(i),strong=s.lv>=p[3]+(p[4]-p[3])*.4;return Math.round(need(Math.min(me.lv,cap))*n*(s.boss?20:(strong?1.3:1)*BRUTE(i).hp))};
 const spaceGap=k=>{const p=SPACE.find(q=>q[0]===k);return p?p[4]-p[3]:0};

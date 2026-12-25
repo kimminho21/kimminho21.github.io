@@ -303,7 +303,7 @@ function spawn(type,b={}){
     if(s.zone?dist(p,REGIONS[s.zone])>330:dist(p,CAVE_GATE)>130)at=p;
   }
   // 가끔 정예 몬스터가 나와요: 더 크고 세고, 스킬을 쓰고, 보상도 네 배
-  const elite=!s.boss&&!s.hidden&&Math.random()<.06;b.stat=elite?{...s,name:'정예 '+s.name,hp:s.hp*4,atk:Math.round(s.atk*1.45),size:Math.round(s.size*1.3),elite:true}:undefined;
+  const elite=!s.boss&&!s.hidden&&Math.random()<(s.zone&&REGIONS[s.zone].space?.14:.06);b.stat=elite?{...s,name:'정예 '+s.name,hp:s.hp*4,atk:Math.round(s.atk*1.45),size:Math.round(s.size*1.3),elite:true}:undefined;
   const put=v=>elite?Object.assign(v,{hp:b.stat.hp,max:b.stat.hp,hard:false}):v;
   return put(Object.assign(b,{type,x:at.x,y:at.y,wx:at.x,wy:at.y,hp:s.hp,cd:0,angry:false,chase:false,back:false,ox:at.x,oy:at.y,dead:0,wt:0,face:1,slam:null,slamWait:4,hard:undefined,max:0}));
 }
@@ -637,7 +637,7 @@ function update(dt){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){
         // 보통 몬스터도 네 번에 한 번쯤은 자기 기술을 써요
-        const cast=!b.dread&&Math.random()<(s.boss||s.elite?.34:.24);if(cast)b.cast=(b.cast||0)+1;
+        const cast=!b.dread&&Math.random()<(s.boss||s.elite?.34:s.zone&&REGIONS[s.zone].space?.36:.24);if(cast)b.cast=(b.cast||0)+1;
         const dmg=takeHit(b,harm(s.atk*(b.hard?1.2:1)*(cast?1.25:1),rnd(.85,1.15)));
         me.hp-=dmg;b.cd=1.2;b.strike=STRIKE;b.face=hero.x>=b.x?1:-1;hurtHero(b,dmg);float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;
         if(me.hp<=0){if(b.dread)dreadWin(b);else faint();break}
@@ -1437,7 +1437,11 @@ function shopRow(icon,name,info,color,buttons){
   for(const [label,fn,off] of buttons){const b=el('button','',label);b.disabled=!!off;b.onclick=()=>{fn();me.hp=Math.min(me.hp,maxHp());hud();shop()};row.append(b)}
   $('shopList').append(row);
 }
-function sold(gain){me.gold+=gain;keep()}
+// 팔 때는 묻지 않아요. 대신 방금 판 것은 상점에서 되돌릴 수 있어요
+let undo=null,was=null;
+const before=()=>was={bag:{...me.bag},use:{...me.use},meat:me.meat};
+function sold(gain){const back=[];for(const k in was.bag){const n=was.bag[k]-(me.bag[k]||0);if(n>0)back.push(['bag',k,n])}for(const k in was.use){const n=was.use[k]-(me.use[k]||0);if(n>0)back.push(['use',k,n])}undo={who:me,gain,back,meat:was.meat-me.meat};me.gold+=gain;keep()}
+function unsell(){if(!undo||undo.who!==me||me.gold<undo.gain)return;for(const [w,k,n] of undo.back)me[w][k]=(me[w][k]||0)+n;me.meat+=undo.meat;me.gold-=undo.gain;undo=null;log('↩️ 방금 판 것을 되돌렸어요');keep()}
 function buy(k){
   if(me.gold<SHOP[k].price||me.bag[k])return;
   if(!confirm(`${ITEMS[k].name}을(를) ${SHOP[k].price.toLocaleString()}원에 살까요?`))return;
@@ -1461,25 +1465,25 @@ function shop(){
       [[`${SUPPLY[k]}원`,()=>{if(me.gold>=SUPPLY[k]){me.gold-=SUPPLY[k];me.use[k]=(me.use[k]||0)+1;keep()}},me.gold<SUPPLY[k]]]);
   }else{
     $('shopNote').textContent='';
+    if(undo&&undo.who===me){const b=el('button','wide',`↩️ 방금 판 것 되돌리기 (-${undo.gain.toLocaleString()}원)`);b.disabled=me.gold<undo.gain;b.onclick=unsell;list.append(b)}
     const spares=bulk().filter(k=>!better(k)),total=spares.reduce((sum,k)=>sum+spare(k)*priceOf(k),0);
     if(spares.length){const b=el('button','wide',`안 쓰는 장비만 팔기 (+${total.toLocaleString()}원)`);
-      b.onclick=()=>{if(!confirm('착용하지 않은 장비를 모두 팔까요?\n(지금보다 좋은 장비, 보스 전리품, 상점 장비, 전설 이상 장비는 남겨요)'))return;for(const k of spares){const n=spare(k);me.bag[k]-=n;if(me.bag[k]<1)delete me.bag[k]}sold(total);hud();shop()};list.append(b)}
+      b.onclick=()=>{before();for(const k of spares){const n=spare(k);me.bag[k]-=n;if(me.bag[k]<1)delete me.bag[k]}sold(total);hud();shop()};list.append(b)}
     // 착용 장비를 뺀 모든 것을 한 번에
     const uses=Object.keys(USES).filter(k=>me.use[k]&&k!=='breaker'),every=Object.keys(ITEMS).filter(k=>!special(k)&&!better(k)&&spare(k)>0),usePrice=k=>priceOfUse(k);
     const sum=me.meat*4+uses.reduce((a,k)=>a+me.use[k]*usePrice(k),0)+every.reduce((a,k)=>a+spare(k)*priceOf(k),0);
     if(sum){const b=el('button','wide',`💰 전부 팔기 (+${sum.toLocaleString()}원)`);
-      b.onclick=()=>{if(!confirm('고기, 소모품, 착용하지 않은 장비를 모두 팔까요?\n(보스 전리품도 팔려요. 착용 장비, 지금보다 좋은 장비, 상점 장비, 전설 유물은 남겨요)'))return;
+      b.onclick=()=>{before();
         me.meat=0;for(const k of uses)me.use[k]=0;for(const k of every)delete me.bag[k];sold(sum);hud();shop()};list.append(b)}
     // 지금 입은 것보다 약한 심연 장비 정리
     const weak=Object.keys(ITEMS).filter(k=>ITEMS[k].set!==undefined&&spare(k)>0&&worth(k)<worth(me[ITEMS[k].type])),weakSum=weak.reduce((a,k)=>a+spare(k)*priceOf(k),0);
     if(weak.length){const b=el('button','wide',`🔮 약한 심연 장비 ${weak.length}개 팔기 (+${weakSum.toLocaleString()}원)`);
-      b.onclick=()=>{if(!confirm('지금 입은 것보다 약한 심연 장비를 모두 팔까요?'))return;for(const k of weak)delete me.bag[k];sold(weakSum);hud();shop()};list.append(b)}
-    if(me.meat)shopRow('🍖','고기',`${me.meat}개 · 개당 4원`,'#4a2c12',[['1개',()=>{me.meat--;sold(4)}],['전부',()=>{const n=me.meat;me.meat=0;sold(n*4)}]]);
+      b.onclick=()=>{before();for(const k of weak)delete me.bag[k];sold(weakSum);hud();shop()};list.append(b)}
+    if(me.meat)shopRow('🍖','고기',`${me.meat}개 · 개당 4원`,'#4a2c12',[['1개',()=>{before();me.meat--;sold(4)}],['전부',()=>{before();const n=me.meat;me.meat=0;sold(n*4)}]]);
     for(const k in USES)if(me.use[k]){const p=priceOfUse(k);
-      shopRow(USES[k].icon,USES[k].name,`${me.use[k]}개 · 개당 ${p}원`,'#4a2c12',[['1개',()=>{me.use[k]--;sold(p)}],['전부',()=>{const n=me.use[k];me.use[k]=0;sold(n*p)}]])}
-    const sure=(k,n)=>!special(k)||confirm(`${ITEMS[k].name} ${n}개를 ${(n*priceOf(k)).toLocaleString()}원에 팔까요?`);
+      shopRow(USES[k].icon,USES[k].name,`${me.use[k]}개 · 개당 ${p}원`,'#4a2c12',[['1개',()=>{before();me.use[k]--;sold(p)}],['전부',()=>{before();const n=me.use[k];me.use[k]=0;sold(n*p)}]])}
     for(const k in ITEMS)if(spare(k)>0)shopRow(pic(k),ITEMS[k].name,`${spare(k)}개 · 개당 ${priceOf(k)}원`,rarity(k),
-      [['1개',()=>{if(!sure(k,1))return;me.bag[k]--;if(me.bag[k]<1)delete me.bag[k];sold(priceOf(k))}],['전부',()=>{const n=spare(k);if(!sure(k,n))return;delete me.bag[k];sold(n*priceOf(k))}]]);
+      [['1개',()=>{before();me.bag[k]--;if(me.bag[k]<1)delete me.bag[k];sold(priceOf(k))}],['전부',()=>{const n=spare(k);before();delete me.bag[k];sold(n*priceOf(k))}]]);
     if(!list.children.length)list.textContent='팔 수 있는 물건이 없어요. 사냥을 다녀오세요!';
   }
   list.scrollTop=top;
