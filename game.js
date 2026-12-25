@@ -19,6 +19,8 @@ const REGIONS={
 for(const r of Object.values(REGIONS)){r.x=HOME.x;r.y=HOME.y-1050;r.gate={x:HOME.x+Math.cos(r.ang)*520,y:HOME.y+Math.sin(r.ang)*520}}
 let map='town'; // 지금 있는 맵
 let hiddenWait=0; // 히든 몬스터가 다음에 나올 때까지
+const CAVE_GATE={x:HOME.x,y:HOME.y+266}; // 마을 남쪽의 동굴 입구
+let caveAsked=false;
 const regionOf=()=>REGIONS[map]?map:null;
 const statOf=b=>b.stat||BEASTS[b.type];
 const BEASTS={
@@ -233,8 +235,9 @@ function save(){ // 진짜 저장. 순서대로 하나씩 보내요
 }
 // 랭킹에는 아이디, 레벨, 경험치, 사냥 수만 올려요 (비밀번호 열쇠는 올리지 않아요)
 let lastRank='';
+const lookOf=p=>Object.fromEntries(Object.keys(SLOTS).map(k=>[k,p[k]||''])); // 왕좌에 앉은 모습에 써요
 async function publishRank(p){
-  const body=JSON.stringify({id:p.id,lv:p.lv,xp:Math.floor(p.xp),kills:p.kills,conq:p.conq.length,took:p.took,cave:p.cave});
+  const body=JSON.stringify({id:p.id,lv:p.lv,xp:Math.floor(p.xp),kills:p.kills,conq:p.conq.length,took:p.took,cave:p.cave,look:lookOf(p)});
   if(body===lastRank)return;
   try{await request('ranks/'+encodeURIComponent(p.id),{method:'PUT',body,keepalive:true});lastRank=body}catch(e){}
 }
@@ -271,7 +274,7 @@ function spawn(type,b={}){
   const s=BEASTS[type];let at=s.boss?REGIONS[s.zone]:null;
   while(!at){
     const a=rnd(0,Math.PI*2),r=rnd(...s.ring),p={x:HOME.x+Math.cos(a)*r,y:HOME.y+Math.sin(a)*r};
-    if(!s.zone||dist(p,REGIONS[s.zone])>330)at=p;
+    if(s.zone?dist(p,REGIONS[s.zone])>330:dist(p,CAVE_GATE)>130)at=p;
   }
   return Object.assign(b,{type,x:at.x,y:at.y,wx:at.x,wy:at.y,hp:s.hp,cd:0,angry:false,chase:false,back:false,ox:at.x,oy:at.y,dead:0,wt:0,face:1,slam:null,slamWait:4,hard:undefined,max:0});
 }
@@ -280,7 +283,7 @@ function makeWorld(key){
   const list=[];
   for(const type in BEASTS)if((BEASTS[type].zone||'town')===key)for(let i=0;i<BEASTS[type].count;i++)list.push(spawn(type));
   const trees=Array.from({length:420},()=>({x:rnd(0,W),y:rnd(0,W),k:Math.random()<.45?'grass':Math.random()<.6?'tree':'rock',s:rnd(.7,1.3)}))
-    .filter(d=>dist(d,HOME)>HOME_R+40&&(key==='town'?Object.values(REGIONS).every(r=>dist(d,r.gate)>90):dist(d,REGIONS[key])>170)).sort((a,b)=>a.y-b.y);
+    .filter(d=>dist(d,HOME)>HOME_R+40&&(key==='town'?dist(d,CAVE_GATE)>115:dist(d,REGIONS[key])>170)).sort((a,b)=>a.y-b.y);
   return {beasts:list,deco:trees,left:0};
 }
 function setMap(key){
@@ -501,10 +504,18 @@ function update(dt){
     }
   }
   hero.walk=moving?hero.walk+dt*12:0;
-  // 관문을 밟으면 이동해요 (자동사냥 중이거나 사냥감을 쫓는 중에는 지나쳐요)
+  // 동굴 입구에 들어서면 도전할지 물어봐요. 한 번 물으면 벗어날 때까지 다시 묻지 않아요
+  if(map==='town'){
+    const d=dist(hero,CAVE_GATE);
+    if(d>80)caveAsked=false;
+    else if(d<46&&!caveAsked&&!auto&&!target){
+      caveAsked=true;dest=null;press=null;for(const c in keys)delete keys[c];
+      $('menuCave').onclick();if(map==='cave')return;
+    }
+  }
+  // 관문을 밟으면 이동해요 (사냥감을 쫓는 중에는 지나쳐요)
   if(!target){
-    if(map==='town'){const k=!auto&&Object.keys(REGIONS).find(k=>dist(hero,REGIONS[k].gate)<45);if(k)return enter(k)}
-    else if(map!=='cave'&&dist(hero,HOME)<50){press=null;goHome();return log('🏕️ 마을로 돌아왔어요')}
+    if(map!=='town'&&map!=='cave'&&dist(hero,HOME)<50){press=null;goHome();return log('🏕️ 마을로 돌아왔어요')}
   }
   const here=regionOf(hero);
   if(here!==lastRegion){lastRegion=here;if(here){const r=REGIONS[here];log(`${r.icon} ${r.name} (권장 Lv.${r.lv})${me.conq.includes(here)?' · 접수한 땅':''}`)}}
@@ -543,7 +554,7 @@ function update(dt){
       if(b.back){b.wt-=dt;if(!moveTo(b,b.ox,b.oy,s.speed,dt)||b.wt<=0){b.back=false;b.wt=0}}
       else if(s.boss&&!b.hidden)moveTo(b,REGIONS[s.zone].x,REGIONS[s.zone].y,s.speed*.6,dt);
       else if((b.wt-=dt)<=0){b.wt=rnd(1.5,4);b.wx=Math.random()<.5?b.x:b.x+rnd(-90,90);b.wy=b.y+rnd(-90,90)}
-      if((!s.boss||b.hidden)&&dist({x:b.wx,y:b.wy},HOME)>HOME_R+60)moveTo(b,b.wx,b.wy,s.speed*.4,dt);
+      if((!s.boss||b.hidden)&&dist({x:b.wx,y:b.wy},HOME)>HOME_R+60&&(map!=='town'||dist({x:b.wx,y:b.wy},CAVE_GATE)>100))moveTo(b,b.wx,b.wy,s.speed*.4,dt);
     }
   }
   fx(dt);
@@ -628,7 +639,7 @@ function makeGround(){
     spot(x,y,rx+5,rx*.5+4,'#3a4a2a99');spot(x,y,rx,rx*.5,'#06262acc');spot(x-rx*.25,y-rx*.14,rx*.4,rx*.07,'#9ff0dc33')}
   // 관문으로 이어지는 흙길
   c.lineCap=c.lineJoin='round';
-  for(const to of town?Object.values(REGIONS).map(r=>r.gate):map==='cave'?[]:[REGIONS[map]]){
+  for(const to of town||map==='cave'?[]:[REGIONS[map]]){
     const pts=[[HOME.x,HOME.y]];
     for(let i=1;i<=8;i++)pts.push([HOME.x+(to.x-HOME.x)*i/8+(i<8?rnd(-28,28):0),HOME.y+(to.y-HOME.y)*i/8+(i<8?rnd(-28,28):0)]);
     for(const [w,col] of [[74,'#2a1a0c22'],[58,'#6b4a2c44'],[42,'#8f704a66'],[20,'#b0926433']]){
@@ -882,14 +893,14 @@ function limb(pts,w,color=SKIN){
 }
 function line(x1,y1,c,x2,y2,color,w=1){g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo(c[0],c[1],x2,y2);g.strokeStyle=color;g.lineWidth=w;g.stroke()}
 function scaled(x,y,sx,sy,ox,oy,fn){g.save();g.translate(x,y);g.scale(sx,sy);g.translate(-ox,-oy);fn();g.restore()}
-function paintHero(preview,pose=heroPose()){
+function paintHero(preview,pose=heroPose(),sit=false){
   const step=Math.sin(hero.walk)*5+(pose.p>=0?pose.dx*.3:0),swing=pose.p>=0;
   // 뒤로 늘어진 긴 머리와 망토
   poly([[-5,-34],[-11,-27],[-12,-16],[-8,-19],[-7,-12],[-3,-19],[2,-22]],HAIR);
   if(CAPE[me.armor])scaled(0,-14,1,1.3,0,-3,()=>poly([[-7,-3],[-20,19],[-12,16],[-7,20],[-2,6]],CAPE[me.armor]));
   limb([[-7,-16],[-12,-7],[-12+step*.5,2]],4.6,SKIN_D); // 뒤쪽 팔
   // 다리: 허벅지, 무릎, 발
-  for(const [hip,dir,color] of [[-4,-1,SKIN_D],[4,1,SKIN]]){
+  for(const [hip,dir,color] of sit?[]:[[-4,-1,SKIN_D],[4,1,SKIN]]){
     const fx=hip*1.5+step*dir,knee=[hip*1.35+step*dir*.55+1,10];
     limb([[hip,1],knee],6.6,color);limb([knee,[fx,18]],4.8,color);
     if(ITEMS[me.boots])scaled(fx,19,.8,.8,0,19,()=>footArt(0,me.boots));
@@ -904,6 +915,11 @@ function paintHero(preview,pose=heroPose()){
   poly([[-8,-1],[8,-1],[10,9],[6,7],[3,12],[0,7],[-4,11],[-6,6],[-10,9]],'#6f4a28');
   for(const [x,y] of [[-5,3],[1,5],[5,2],[-1,2]])blob(x,y,1.6,1.1,'#2e1c0c99');
   stick(-8,-2,16,3,'#4a2d16');oval(3,-.5,1.8,1.8,'#e6dcc0');
+  if(sit)for(const [dy,color] of [[-2,SKIN_D],[1,SKIN]]){ // 앉은 다리
+    const knee=[14,3+dy],fx=15+dy;
+    limb([[-1,2+dy*.5],knee],7,color);limb([knee,[fx,19]],4.8,color);
+    if(ITEMS[me.boots])scaled(fx,19,.8,.8,0,19,()=>footArt(0,me.boots));else oval(fx+2,20,5,2.4,color);
+  }
   // 목과 머리
   limb([[1,-20],[3,-24]],6.5);
   oval(3,-29,7.2,8,SKIN);
@@ -1062,9 +1078,29 @@ function portal(p,color,text,sub){
   label(text,p.x,p.y-(sub?86:70),'#fff',13);
   if(sub)label(sub,p.x,p.y-70,'#ffe45c',12);
 }
+function drawCaveGate(){
+  const {x,y}=CAVE_GATE;
+  shadow(x,y+30,82);
+  poly([[x-82,y+28],[x-72,y-18],[x-46,y-50],[x-14,y-64],[x+22,y-58],[x+56,y-40],[x+76,y-8],[x+84,y+28]],'#5b5550');
+  poly([[x-72,y-18],[x-46,y-50],[x-14,y-64],[x-26,y-40],[x-54,y-22]],'#77706a');
+  poly([[x+22,y-58],[x+56,y-40],[x+76,y-8],[x+46,y-24]],'#3f3a37');
+  g.beginPath();g.moveTo(x-38,y+28);g.quadraticCurveTo(x-42,y-36,x,y-38);g.quadraticCurveTo(x+42,y-36,x+38,y+28);g.closePath();
+  const dark=g.createRadialGradient(x,y+14,4,x,y+4,46);dark.addColorStop(0,'#000');dark.addColorStop(.7,'#120a10');dark.addColorStop(1,'#35222a');
+  g.fillStyle=dark;g.fill();g.lineWidth=3;g.strokeStyle='#1d1614';g.stroke();
+  for(const [dx,len] of [[-24,13],[-10,20],[6,11],[21,17]])tri(x+dx,y-32+Math.abs(dx)*.28,0,len,4.5,'#857d74'); // 종유석
+  // 어둠 속에서 번뜩이는 눈
+  if(time%5<3.4)for(const dx of [-7,7])blob(x+dx,y-2+Math.sin(time*2)*1.5,2.6,1.8,'#ff3a1f');
+  for(const k of [-1,1]){ // 횃불
+    const tx=x+k*52,f=Math.sin(time*11+k)*3;stick(tx-2.5,y-6,5,32,'#6b4423');
+    const a=g.createRadialGradient(tx,y-14,2,tx,y-14,34);a.addColorStop(0,'rgba(255,150,40,.6)');a.addColorStop(1,'rgba(255,150,40,0)');blob(tx,y-14,34,34,a);
+    for(const [w,h,c] of [[7,19,'#ff6b1a'],[4,12,'#ffd23f']]){g.beginPath();g.moveTo(tx-w,y-7);g.quadraticCurveTo(tx-w,y-7-h*.6,tx+f*w/7,y-7-h-f);g.quadraticCurveTo(tx+w,y-7-h*.6,tx+w,y-7);g.fillStyle=c;g.fill()}
+  }
+  for(const k of [-1,1]){oval(x+k*70,y+28,8,6,'#e6dcc0');blob(x+k*70-3,y+27,1.6,2,'#1d1614');blob(x+k*70+3,y+27,1.6,2,'#1d1614')} // 해골
+  label('🕳️ 동굴 도전',x,y-74,'#ffb46a',14);
+}
 function drawLairs(){
-  if(map==='town'){for(const [k,r] of Object.entries(REGIONS)){const o=me&&ownerOf(k);portal(r.gate,r.color,`${r.icon} ${r.name} (Lv.${r.lv})`,o?`👑 ${o.id}`:'')}}
-  else if(map!=='cave'){portal(HOME,'#ffc53d','🏕️ 마을로 가는 관문');drawStall(LAND_STALL,'🏪 지역 상점','#4a2f8c')}
+  if(map==='town')drawCaveGate();
+  if(map!=='town'&&map!=='cave'){portal(HOME,'#ffc53d','🏕️ 마을로 가는 관문');drawStall(LAND_STALL,'🏪 지역 상점','#4a2f8c')}
   for(const [k,r] of Object.entries(REGIONS)){
     if(k!==map)continue;
     g.save();g.translate(r.x,r.y+25);g.scale(1,.5);
@@ -1101,7 +1137,7 @@ function drawStall({x:sx,y:sy},text,cloth){
   label(text,sx,sy-44,'#ffe45c',13);
 }
 function drawHome(){
-  for(const [dx,dy,c] of [[-100,-50,'#d99a55'],[95,-65,'#c98b4b'],[105,70,'#cf8f62']]){
+  for(const [dx,dy,c] of [[18,118,'#d99a55'],[112,62,'#cf8f62']]){
     const x=HOME.x+dx,y=HOME.y+dy;shadow(x+8,y+29,58);
     poly([[x-50,y+28],[x-4,y-44],[x+4,y-44],[x+50,y+28]],c);
     poly([[x+4,y-44],[x+50,y+28],[x+24,y+28]],tone(c,-.18));
@@ -1119,7 +1155,7 @@ function drawHome(){
   for(const [w,h,c] of [[14,34,'#ff6b1a'],[9,25,'#ffa62b'],[5,15,'#ffe45c']]){g.beginPath();g.moveTo(fx0-w,fy-4);g.quadraticCurveTo(fx0-w,fy-h*.6,fx0+f*w/14,fy-h-f);g.quadraticCurveTo(fx0+w,fy-h*.6,fx0+w,fy-4);g.quadraticCurveTo(fx0,fy+3,fx0-w,fy-4);g.fillStyle=c;g.fill()}
   for(let i=0;i<4;i++){const p=(time*.6+i*.25)%1;blob(fx0+Math.sin((time+i)*3)*8,fy-30-p*45,2,2,`rgba(255,200,80,${1-p})`)}
   drawStall(STALL,'🏪 상점','#c4361f');
-  label('🏕️ 마을 (체력 회복)',HOME.x,HOME.y-HOME_R+22,'#fff',13);
+  label('🏕️ 마을 (체력 회복)',HOME.x,HOME.y+164,'#fff',13);
 }
 let cam={x:0,y:0},vw=0,vh=0,zoom=1,shade=null;
 function size(){
@@ -1156,12 +1192,14 @@ function draw(){
   g.setTransform(d*zoom,0,0,d*zoom,-cam.x*d*zoom,-cam.y*d*zoom);
   g.lineJoin=g.lineCap='round';
   g.drawImage(ground,0,0,W,W);
-  if(map==='town')drawHome();
+  if(map==='town'){drawHome();if(typeof drawDais==='function')drawDais()}
   drawLairs();
   eyes=[];
   const seen=o=>o.x>cam.x-100&&o.x<cam.x+sw+100&&o.y>cam.y-100&&o.y<cam.y+sh+100;
   const list=[...deco.filter(seen).map(o=>[o.y,()=>drawDeco(o)]),...beasts.filter(b=>!b.dead&&seen(b)).map(b=>[b.y,()=>drawBeast(b)])];
   list.push(...falls.filter(seen).map(o=>[o.y,()=>drawFall(o)]));
+  const hall=map==='town'&&me&&typeof thronesList==='function';
+  if(hall)list.push(...thronesList());
   if(me)list.push([hero.y,drawHero]);
   list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   // 푸르스름한 땅거미를 덮고, 불빛과 눈만 다시 밝혀요
@@ -1174,6 +1212,7 @@ function draw(){
   g.globalCompositeOperation='source-over';
   for(const r of rings){const p=1-r.t/.8;g.beginPath();g.ellipse(r.x,r.y,15+p*75,(15+p*75)*.45,0,0,7);g.lineWidth=6*(1-p)+1;g.strokeStyle=r.color;g.globalAlpha=1-p;g.stroke();g.globalAlpha=1}
   for(const p of parts){g.globalAlpha=Math.min(1,p.t*3);blob(p.x,p.y,p.r,p.r,p.color)}g.globalAlpha=1;
+  if(hall)throneLabels();
   drawSlashes();
   if(typeof drawBubbles==='function')drawBubbles();
   for(const t of texts)label(String(t.msg),t.x,t.y-(1-t.t)*34,t.color,15);
