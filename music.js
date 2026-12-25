@@ -76,6 +76,21 @@ const Music=(()=>{
     const src=ac.createBufferSource();src.buffer=noise;
     src.connect(filter('lowpass',freq,env(t,.004,0,len,vol,.4)));src.start(t);src.stop(t+len+.05);
   }
+  function choir(n,t,dur,vol=.085){ // 낮게 웅얼거리는 합창
+    const out=env(t,dur*.4,dur*.2,dur*.55,vol,1.3),mix=ac.createGain();
+    for(const [freq,q,gain] of [[420,4,1],[800,6,.55],[2400,9,.08]]){const a=ac.createGain();a.gain.value=gain;a.connect(out);mix.connect(filter('bandpass',freq,a,q))}
+    for(const d of [-13,0,11]){const o=osc('sawtooth',hz(n),t,dur*1.15,mix,d);vibrato(o,hz(n),t+.4,dur,4.3,.006)}
+  }
+  function organ(n,t,dur,vol=.05){ // 파이프 오르간
+    const v=env(t,.9,Math.max(0,dur-1.4),1.8,vol,.9);
+    for(const [k,a] of [[1,1],[2,.5],[3,.25],[4,.18],[6,.08]]){const x=ac.createGain();x.gain.value=a;x.connect(v);osc('sine',hz(n)*k,t,dur+1.4,x,k*1.5)}
+  }
+  function toll(n,t){ // 깊은 곳에서 울리는 종
+    for(const [k,vol,len] of [[.5,.12,5],[1,.13,4.5],[1.19,.07,3.5],[1.5,.035,3],[2.74,.03,1.6]])osc('sine',hz(n)*k,t,len,env(t,.008,0,len,vol,1.2));
+  }
+  function drip(t,f){ // 동굴 물방울
+    const o=osc('sine',f,t,.14,env(t,.004,0,.11,.06,2));o.frequency.exponentialRampToValueAtTime(f*1.9,t+.08);
+  }
   // 곡: bpm과, 16분음표(i)마다 무엇을 연주할지 (bar는 8마디 반복)
   const VOICE=[[],[[0,69,3],[3,70,1]],[[0,74,2.5],[2.5,70,.5],[3,69,1]],[[0,66,1],[1,67,.5],[1.5,66,.5],[2,62,2]],
     [],[[0,74,1.5],[1.5,75,.5],[2,74,2]],[[0,79,2],[2,75,1],[3,74,1]],[[0,70,.5],[.5,69,.5],[1,66,1],[2,62,2]]];
@@ -115,6 +130,22 @@ const Music=(()=>{
       if(i===8)hit(t,.6);
       if([4,12,13].includes(i))tom(t,90,.55);
       rustle(t,2500,.04,i%4===2?.09:.035);
+    }},
+    cave:{bpm:46,play(bar,i,t,beat){ // 음침하고 장엄한 동굴
+      const root=[38,38,34,33,38,39,34,33][bar],
+        chord=[[50,57,62,65],[50,57,62,65],[46,53,58,62],[45,52,57,61],[50,57,62,65],[51,58,63,67],[46,53,58,62],[45,52,55,61]][bar];
+      if(i===0){
+        drone(root-12,t,beat*4,.15);for(const n of chord)choir(n,t,beat*4);
+        organ(root,t,beat*4);organ(root+7,t,beat*4,.03);hit(t,.85);
+        if(bar%4===0){toll(50,t);wind(t,beat*8)}
+        if(bar>=4)brass(root+12,t,beat*4,.14);
+      }
+      if(bar>=4){const tune={4:[[0,74,2],[2,77,2]],5:[[0,79,3],[3,75,1]],6:[[0,77,2],[2,74,2]],7:[[0,73,4]]}[bar];
+        for(const [at,n,len] of tune)if(i===at*4){organ(n,t,len*beat,.045);voice(n-12,t,len*beat)}
+        if(i===8||i===11)hit(t,.3);
+      }
+      if(bar%4===3&&i>=8)tom(t,72,.12+(i-8)*.055); // 점점 커지는 북
+      if((bar*16+i)%23===5)drip(t,900+(bar*131+i*57)%700);
     }},
     boss:{bpm:132,play(bar,i,t,beat){
       const root=[38,38,39,38,38,41,42,39][bar];

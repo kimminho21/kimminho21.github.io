@@ -101,7 +101,7 @@ const ICON={club:'🏏',axe:'🪓',spear:'🔱',blade:'🔪',fang:'⚔️',flowe
   thunder:'⚡',dragon:'🐲',crystal:'💎',foot:'🐾',kingfang:'🐺',shell:'🐚',wolftooth:'🦷',amber:'🔶',egg:'🥚',heart:'❤️'};
 const iconOf=k=>{const it=ITEMS[k];
   return it.type==='weapon'||it.type==='hat'?ICON[it.look]:it.type==='acc'?ICON[k]:it.type==='boots'?'👢':'👕'};
-const rarity=k=>{const w=worth(k);return w>=80?'#e8590c':w>=40?'#9c36b5':w>=18?'#1c7ed6':w>=8?'#2b8a3e':'#868e96'};
+const rarity=k=>{const w=worth(k);return k.startsWith('relic_')?'#c98a00':w>=80?'#e8590c':w>=40?'#9c36b5':w>=18?'#1c7ed6':w>=8?'#2b8a3e':'#868e96'};
 // 소모품
 const U=(name,icon,text,effect)=>({name,icon,text,effect});
 const USES={
@@ -148,9 +148,10 @@ let me=null,cloud=false,dirty=false,restored=false,isNew=false,queue=Promise.res
 const need=lv=>Math.round(30*Math.pow(lv,1.7));
 const gear=k=>Object.keys(SLOTS).reduce((sum,slot)=>sum+(ITEMS[me[slot]]?ITEMS[me[slot]][k]:0),0);
 const buffs={str:0,def:0};
+const guard=()=>me.armor==='relic_armor'?.75:1; // 받는 피해 배율
 const speed=()=>190*(1+(me&&SPEED[me.boots]||0)/100);
 const bonus=()=>1+me.conq.length*.05; // 접수한 지역마다 힘과 체력 +5%
-const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*bonus());
+const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(me.hat==='relic_helm'?1.15:1)*bonus());
 const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
 const maxHp=()=>Math.round((100+(me.lv-1)*22+gear('hp'))*bonus());
 const worth=key=>ITEMS[key]?ITEMS[key].str*2+ITEMS[key].def*2+ITEMS[key].hp/8+(SPEED[key]||0)/2:0;
@@ -331,7 +332,9 @@ function clearFloor(b){
   while(me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;log(`🎉 레벨 ${me.lv}!`)}
   if(floor%5===0)gain('bigmeat');
   me.cave=Math.max(me.cave,floor);me.hp=Math.min(maxHp(),me.hp+maxHp()*.3);
-  b.dead=99;beasts=[];target=null;floor++;caveWait=1.5;save();
+  // 유물: 동굴 히든 몬스터는 잘 주고, 일반 층은 5층 단위만 조금
+  rollRelic(b.hidden?(HIDDEN[b.type].boss?.35:.12):floor%5===0?.02:.003);
+  b.dead=99;beasts=[];target=null;floor++;caveWait=b.hidden?2.5:1.5;save();
 }
 
 function gain(item){
@@ -435,7 +438,9 @@ function moveTo(o,x,y,speed,dt){
 const keys={};
 function attack(b){
   const bolt=me.weapon==='thunder'&&Math.random()<.25;
-  const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:1));
+  const crit=me.weapon==='relic_hammer'&&Math.random()<.25;
+  const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:crit?2.5:1));
+  if(crit){ring(b.x,b.y+10,'#ffd23f');burst(b.x,b.y-10,'#ffd23f',22,240)}
   if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
   if(!b.chase&&statOf(b).lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
   b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=.18;hero.face=b.x>=hero.x?1:-1;
@@ -489,6 +494,7 @@ function update(dt){
   const safe=map==='town'&&dist(hero,HOME)<HOME_R;
   bolts=bolts.filter(q=>(q.t-=dt)>0);
   if(me.acc==='crystal'&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*.02*dt);
+  if(me.acc==='relic_heart'&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*.03*dt);
   if(safe&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*.25*dt);
   if(map==='cave'){ // 동굴 벽 밖으로는 못 나가요
     const d=dist(hero,HOME);if(d>CAVE_R){hero.x=HOME.x+(hero.x-HOME.x)*CAVE_R/d;hero.y=HOME.y+(hero.y-HOME.y)*CAVE_R/d}
@@ -503,7 +509,7 @@ function update(dt){
     if(b.slam){ // 힘을 모으는 동안은 움직이지 않아요
       if((b.slam.t-=dt)<=0){
         const {x,y,r}=b.slam;b.slam=null;ring(x,y,'#ff5a2a');burst(x,y,'#caa27a',30,260);
-        if(Math.hypot(hero.x-x,hero.y-y)<r){const dmg=Math.max(1,Math.round(s.atk*(b.hard?2.15:1.8)-def()));me.hp-=dmg;float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;if(me.hp<=0){faint();break}}
+        if(Math.hypot(hero.x-x,hero.y-y)<r){const dmg=Math.max(1,Math.round((s.atk*(b.hard?2.15:1.8)-def())*guard()));me.hp-=dmg;float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;if(me.hp<=0){faint();break}}
       }
       continue;
     }
@@ -511,7 +517,7 @@ function update(dt){
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){
-        const dmg=Math.max(1,Math.round(s.atk*(b.hard?1.2:1)*rnd(.8,1.2)-def()));
+        const dmg=Math.max(1,Math.round((s.atk*(b.hard?1.2:1)*rnd(.8,1.2)-def())*guard()));
         me.hp-=dmg;b.cd=1.2;burst(hero.x,hero.y-10,'#ff6b5a',6);float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;
         if(me.hp<=0){faint();break}
       }
@@ -743,7 +749,7 @@ const iconArt={};
 function weaponIcon(k){
   if(!iconArt[k]){
     const q=sheet(96,96),main=g;g=q.getContext('2d');g.lineJoin=g.lineCap='round';
-    const long=['spear','tusk','horn','ivory','beastspear','beastspear_x'].includes(k),sc=k==='stone'?2.4:long?1.12:1.3;
+    const long=['relic_hammer','spear','tusk','horn','ivory','beastspear','beastspear_x'].includes(k),sc=k==='stone'?2.4:long?1.12:1.3;
     g.translate(48,48);g.rotate(.7);g.scale(sc,sc);g.translate(0,k==='stone'?6:long?30:24);ink=1.2;WEAPON_ART[k]();g=main;ink=2;
     iconArt[k]=q.toDataURL();
   }
@@ -808,7 +814,7 @@ function drawHero(preview){
   finish(q,px,null,'#ffe2b0');
   g.save();g.translate(hero.x,hero.y-bob);g.scale(hero.face*1.22,1.22);
   // 전설급 무기를 들면 은은한 빛이 나요
-  if(me.weapon==='meteor'||me.weapon==='fang'){
+  if(me.weapon==='meteor'||me.weapon==='fang'||me.weapon.startsWith('relic')){
     const glow=g.createRadialGradient(0,-6,4,0,-6,40),c=me.weapon==='meteor'?'127,216,255':'255,120,60';
     glow.addColorStop(0,`rgba(${c},${.45+Math.sin(time*4)*.12})`);glow.addColorStop(1,`rgba(${c},0)`);
     g.fillStyle=glow;g.beginPath();g.arc(0,-6,40,0,7);g.fill();
@@ -1038,7 +1044,7 @@ let lastDraw=0,song='village',nextSong='village',songWait=0;
 function atmosphere(dt){
   const here=me?regionOf(hero):null;
   for(const k in mood)mood[k]+=((here===k?1:0)-mood[k])*Math.min(1,dt*1.5);
-  const fight=me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),want=fight||map==='cave'?'boss':here||'village';
+  const fight=me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),want=map==='cave'?'cave':fight?'boss':here||'village';
   if(want!==nextSong){nextSong=want;songWait=fight?0:1.2}
   else if(nextSong!==song&&(songWait-=dt)<=0){song=nextSong;Music.theme(song)}
 }
@@ -1156,7 +1162,7 @@ const countOf=(k,use)=>use?(k==='meat'?me.meat:me.use[k]||0):me.bag[k]||0;
 function drop(k,use,n){
   const name=use?(k==='meat'?'고기':USES[k].name):ITEMS[k].name,left=countOf(k,use)-n;
   const worn=!use&&left<1&&me[ITEMS[k].type]===k;
-  if(!confirm(`${name} ${n}개를 버릴까요?${worn?'\n착용 중인 장비예요. 버리면 해제돼요.':''}`))return;
+  if(!confirm(`${!use&&RELICS[k]?'🌟 아주 귀한 전설 유물이에요! 정말 ':''}${name} ${n}개를 버릴까요?${worn?'\n착용 중인 장비예요. 버리면 해제돼요.':''}`))return;
   if(k==='meat')me.meat=left;
   else{const bag=use?me.use:me.bag;if(left>0)bag[k]=left;else delete bag[k]}
   if(worn)me[ITEMS[k].type]='';
@@ -1183,6 +1189,7 @@ function detail(){
     const it=ITEMS[k],on=me[it.type]===k,title=el('b','',it.name);title.style.color=rarity(k);title.prepend(pic(k),' ');
     text.append(title,el('br'),el('small','',`${SLOTS[it.type][0]} · ${statText(k)}`));
     if(!on&&me[it.type])text.append(el('br'),el('small','',`착용 중: ${ITEMS[me[it.type]].name} (${statText(me[it.type])})`));
+    const power=(RELICS[k]||SHOP[k]||{}).power;if(power)text.append(el('br'),el('small','',`✨ ${power}`));
     act(on?'해제':'장착',()=>{me[it.type]=on?'':k;dirty=true});
     dropButtons(k,false,act);
   }
@@ -1193,7 +1200,7 @@ const STALL={x:HOME.x-112,y:HOME.y+40},LAND_STALL={x:HOME.x-150,y:HOME.y+35};
 const stallAt=()=>map==='town'?STALL:LAND_STALL;
 const shopNear=()=>map==='town'?dist(hero,HOME)<HOME_R:dist(hero,LAND_STALL)<170;
 let shopTab='buy';
-const spare=k=>me[ITEMS[k].type]===k?0:me.bag[k]||0; // 착용 중인 장비는 팔 수 없어요
+const spare=k=>RELICS[k]||me[ITEMS[k].type]===k?0:me.bag[k]||0; // 착용 중인 장비는 팔 수 없어요
 function shopRow(icon,name,info,color,buttons){
   const row=el('div','row'),text=el('div','txt'),title=el('b','',typeof icon==='string'?`${icon} ${name}`:name);title.style.color=color;if(typeof icon!=='string')title.prepend(icon);
   text.append(title,el('small','',info));row.append(text);
@@ -1227,7 +1234,7 @@ function shop(){
     const uses=Object.keys(USES).filter(k=>me.use[k]),every=Object.keys(ITEMS).filter(k=>!SHOP[k]&&spare(k)>0),usePrice=k=>Math.round((SUPPLY[k]||20)/4);
     const sum=me.meat*4+uses.reduce((a,k)=>a+me.use[k]*usePrice(k),0)+every.reduce((a,k)=>a+spare(k)*priceOf(k),0);
     if(sum){const b=el('button','wide',`💰 전부 팔기 (+${sum.toLocaleString()}원)`);
-      b.onclick=()=>{if(!confirm('고기, 소모품, 착용하지 않은 장비를 모두 팔까요?\n(보스 전리품도 팔려요. 착용 장비와 상점 장비는 남겨요)'))return;
+      b.onclick=()=>{if(!confirm('고기, 소모품, 착용하지 않은 장비를 모두 팔까요?\n(보스 전리품도 팔려요. 착용 장비, 상점 장비, 전설 유물은 남겨요)'))return;
         me.meat=0;for(const k of uses)me.use[k]=0;for(const k of every)delete me.bag[k];sold(sum);hud();shop()};list.append(b)}
     if(me.meat)shopRow('🍖','고기',`${me.meat}개 · 개당 4원`,'#4a2c12',[['1개',()=>{me.meat--;sold(4)}],['전부',()=>{const n=me.meat;me.meat=0;sold(n*4)}]]);
     for(const k in USES)if(me.use[k]){const p=Math.round((SUPPLY[k]||20)/4);

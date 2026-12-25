@@ -69,6 +69,7 @@ function beatHidden(b){
   while(me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;me.hp=maxHp();log(`🎉 레벨 ${me.lv}!`)}
   for(let i=0;i<h.reward;i++)gain('bigmeat');
   announce(`🏆 ${h.name} 격파!`,`“${h.lose}”`,'#ffd23f');save();
+  rollRelic(h.boss?.3:.08);
 }
 
 /* ---------- 모습 ---------- */
