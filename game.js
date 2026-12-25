@@ -165,6 +165,9 @@ const speed=()=>190*(1+(me&&SPEED[me.boots]||0)/100);
 const bonus=()=>1+me.conq.length*.05; // 접수한 지역마다 힘과 체력 +5%
 const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(1+perk('might'))*bonus());
 const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
+// 방어력이 아무리 높아도 피해가 0이 되지는 않아요
+const harm=(atk,mul=1)=>Math.max(1,Math.round(atk*atk/(atk+def()+1)*mul*guard()));
+const healRate=()=>map==='cave'?1/(1+floor/20):1; // 동굴은 깊을수록 회복이 잘 안 돼요
 const maxHp=()=>Math.round((100+(me.lv-1)*22+gear('hp'))*bonus());
 const worth=key=>ITEMS[key]?ITEMS[key].str*2+ITEMS[key].def*2+ITEMS[key].hp/8+(SPEED[key]||0)/2:0;
 const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],took:{},cave:0,gold:0,kills:0,face:null,t:0});
@@ -172,7 +175,7 @@ function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
   const p=newPlayer(id),num=(v,min,dflt)=>Number.isFinite(v)&&v>=min?v:dflt;
   if(!d||typeof d!=='object')return p;
   p.lv=Math.min(LV_MAX,Math.floor(num(d.lv,1,1)));p.xp=num(d.xp,0,0);p.hp=num(d.hp,1,100);
-  p.meat=Math.floor(num(d.meat,0,0));p.kills=Math.floor(num(d.kills,0,0));p.gold=Math.floor(num(d.gold,0,0));p.cave=Math.floor(num(d.cave,0,0));p.t=num(d.t,0,0);
+  p.meat=Math.floor(num(d.meat,0,0));p.kills=Math.floor(num(d.kills,0,0));p.gold=Math.floor(num(d.gold,0,0));p.cave=Math.min(TOP_FLOOR,Math.floor(num(d.cave,0,0)));p.t=num(d.t,0,0);
   p.conq=Object.keys(REGIONS).filter(k=>Array.isArray(d.conq)&&d.conq.includes(k));
   for(const k of p.conq){const t=d.took&&d.took[k];p.took[k]=num(t,1,1)}
   for(const k in d.bag||{})if(ITEMS[k])p.bag[k]=Math.floor(num(d.bag[k],1,1));
@@ -325,14 +328,18 @@ function float(x,y,msg,color){texts.push({x,y,msg,color,t:1})}
 /* ---------- 동굴 도전: 끝없이 강해지는 공룡 ---------- */
 const CAVE_R=420,CAVE_LINE=['raptor','saber','trike','wolfking','mammoth','raptor','trike','brachio','saber','trex'];
 let floor=0,caveWait=0;
+const TOP_FLOOR=500;
+// 층별 세기: 레벨 100에 좋은 상점 장비면 70층은 할 만하고 100층은 아슬아슬, 500층은 초월 장비가 있어야 해요
+const floorHp=f=>Math.round((300+200*(f-1)+6*(f-1)**2)*(f%5?1:1.5));
+const floorAtk=f=>Math.round(24+7.4*(f-1)+1.6*Math.min(100,Math.max(0,f-40)));
 function spawnFloor(){
   const type=CAVE_LINE[(floor-1)%CAVE_LINE.length],base=BEASTS[type],a=rnd(Math.PI*1.2,Math.PI*1.8);
-  const n=floor-1,hp=300+180*n+5*n*n,x=HOME.x+Math.cos(a)*300,y=HOME.y+Math.sin(a)*300;
-  const stat={name:base.name,lv:floor,hp,atk:24+8*n,xp:Math.round(60*Math.pow(floor,1.5)),
+  const hp=floorHp(floor),x=HOME.x+Math.cos(a)*300,y=HOME.y+Math.sin(a)*300;
+  const stat={name:base.name,lv:floor,hp,atk:floorAtk(floor),xp:Math.round(60*Math.pow(floor,1.5)),
     speed:Math.min(170,90+floor*3),size:base.size,boss:floor%5===0};
   beasts=[{type,stat,x,y,wx:x,wy:y,ox:x,oy:y,hp,max:hp,hard:false,cd:1,angry:true,chase:true,back:false,dead:0,wt:0,face:1,slam:null,slamWait:3}];
   if(auto)target=beasts[0];
-  announce(`🕳️ ${floor}층`,`${stat.boss?'👑 ':''}${base.name} · 공격력 ${stat.atk}`,stat.boss?'#ff6b5a':'#ffd9a0');banner.t=1.8;
+  announce(`🕳️ ${floor}층 / ${TOP_FLOOR}`,`${stat.boss?'👑 ':''}${base.name} · 공격력 ${stat.atk}`,stat.boss?'#ff6b5a':'#ffd9a0');banner.t=1.8;
   caveHidden();
 }
 function enterCave(){
@@ -349,7 +356,9 @@ function clearFloor(b){
   // 유물: 동굴 히든 몬스터는 잘 주고, 일반 층은 5층 단위만 조금
   rollRelic(b.hidden?(HIDDEN[b.type].boss?.35:.12):floor%5===0?.02:.003);
   rollMyth(floor,floor%5===0,b.hidden);if(b.hidden)rollSupreme(b.type);
-  b.dead=99;beasts=[];target=null;floor++;caveWait=b.hidden?2.5:1.5;save();
+  b.dead=99;beasts=[];target=null;
+  if(floor>=TOP_FLOOR){me.hp=maxHp();goHome();announce('👑 동굴 완전 정복!!',`${TOP_FLOOR}층을 모두 돌파했어요`,'#ffd23f');banner.t=8;return save()}
+  floor++;caveWait=b.hidden?2.5:1.5;save();
 }
 
 function gain(item){
@@ -473,7 +482,7 @@ function attack(b){
   if(crit){ring(b.x,b.y+10,'#ffd23f');burst(b.x,b.y-10,'#ffd23f',22,240)}
   if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
   if(!b.chase&&statOf(b).lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
-  const steal=perk('steal');if(steal&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*steal);
+  const steal=perk('steal');if(steal&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*steal*healRate());
   b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=SWING;hero.combo++;hero.face=b.x>=hero.x?1:-1;
   strikeFx(b,bolt||crit||b.hp<=0);
   float(b.x,b.y-statOf(b).size,dmg,'#fff');
@@ -534,7 +543,7 @@ function update(dt){
   const safe=map==='town'&&dist(hero,HOME)<HOME_R;
   bolts=bolts.filter(q=>(q.t-=dt)>0);
   if(me.acc==='crystal'&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*.02*dt);
-  const regen=perk('regen');if(regen&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*regen*dt);
+  const regen=perk('regen');if(regen&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*regen*healRate()*dt);
   if(safe&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*.25*dt);
   if(map==='cave'){ // 동굴 벽 밖으로는 못 나가요
     const d=dist(hero,HOME);if(d>CAVE_R){hero.x=HOME.x+(hero.x-HOME.x)*CAVE_R/d;hero.y=HOME.y+(hero.y-HOME.y)*CAVE_R/d}
@@ -549,7 +558,7 @@ function update(dt){
     if(b.slam){ // 힘을 모으는 동안은 움직이지 않아요
       if((b.slam.t-=dt)<=0){
         const {x,y,r}=b.slam;b.slam=null;ring(x,y,'#ff5a2a');burst(x,y,'#caa27a',30,260);
-        if(Math.hypot(hero.x-x,hero.y-y)<r){const dmg=Math.max(1,Math.round((s.atk*(b.hard?2.15:1.8)-def())*guard()));me.hp-=dmg;float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;hurtHero(b,dmg);if(me.hp<=0){faint();break}}
+        if(Math.hypot(hero.x-x,hero.y-y)<r){const dmg=harm(s.atk*(b.hard?2.15:1.8));me.hp-=dmg;float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;hurtHero(b,dmg);if(me.hp<=0){faint();break}}
         shake=Math.max(shake,9);b.strike=STRIKE;
       }
       continue;
@@ -558,7 +567,7 @@ function update(dt){
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){
-        const dmg=Math.max(1,Math.round((s.atk*(b.hard?1.2:1)*rnd(.8,1.2)-def())*guard()));
+        const dmg=harm(s.atk*(b.hard?1.2:1),rnd(.85,1.15));
         me.hp-=dmg;b.cd=1.2;b.strike=STRIKE;b.face=hero.x>=b.x?1:-1;hurtHero(b,dmg);float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;
         if(me.hp<=0){faint();break}
       }
@@ -1488,7 +1497,7 @@ function showMap(){
     row.append(text,b);list.append(row);
   }
   const row=el('div','row'),text=el('div','txt'),b=el('button','',map==='cave'?'도전 중':'도전');
-  text.append(el('b','','🕳️ 동굴 도전 (최종장)'),el('small','',`끝없이 강해지는 몬스터 · 내 최고 ${me.cave}층`));
+  text.append(el('b','','🕳️ 동굴 도전 (최종장)'),el('small','',`500층까지 강해지는 몬스터 · 내 최고 ${me.cave}층`));
   b.disabled=run||map==='cave';b.onclick=()=>{$('mapModal').classList.add('hide');enterCave()};
   row.append(text,b);list.append(row);
   $('mapModal').classList.remove('hide');
