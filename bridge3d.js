@@ -44,9 +44,9 @@ function draw3d(){
   }
   for(const b of beasts){if(b.dead||Math.hypot(b.x-hero.x,b.y-hero.y)>720)continue;const st=statOf(b),h=K.height(b),p=s(b.x,b.y,h+.25);if(!p.ok)continue;
     const mine=me?me.lv:1,c=b.hidden?'#ffd23f':st.elite?'#7fe8ff':st.lv>mine+3?'#ff7a6a':st.lv>mine?'#ffd24a':'#f4ead4',big=st.boss||b.hidden,near=Math.hypot(b.x-hero.x,b.y-hero.y)<330;
-    if(near||big||b===target||b.angry)label(b.hidden?`⭐ ${map==='cave'?st.lv+'층':'Lv.'+st.lv} ${st.name}`:`${st.boss?'👑 ':st.elite?'💠 ':''}${map==='cave'?st.lv+'층':'Lv.'+st.lv} ${st.name}${b.hard?' ⚔️':''}`,p.x,p.y-9,c,big?15:12);
+    if(near||big||b===target||b.angry)label(b.hidden?`⭐ ${map==='cave'?st.lv+'층':'Lv.'+st.lv} ${st.name}`:`${st.dread?'☠️ 재앙 ':st.boss?'👑 ':st.elite?'💠 ':''}${map==='cave'?st.lv+'층':'Lv.'+st.lv} ${st.name}${b.hard?' ⚔️':''}`,p.x,p.y-9,c,big?15:12);
     if(b.hp<b.max||b===target){const w=big?96:58;g.fillStyle='#0a0504dd';g.fillRect(p.x-w/2-1,p.y-4,w+2,7);const gr=g.createLinearGradient(0,p.y-3,0,p.y+2);gr.addColorStop(0,'#ff5a3a');gr.addColorStop(1,'#8a1208');g.fillStyle=gr;g.fillRect(p.x-w/2,p.y-3,w*Math.max(0,b.hp)/(b.max||st.hp),5)}
-    if(b.hidden&&b.say){g.font='bold 13px system-ui';const w=g.measureText(b.say.text).width+18,y=p.y-54;g.beginPath();g.roundRect(p.x-w/2,y,w,25,11);g.moveTo(p.x-6,y+25);g.lineTo(p.x,y+34);g.lineTo(p.x+6,y+25);g.fillStyle='#fffdf5';g.fill();g.fillStyle='#2a1707';g.textAlign='center';g.fillText(b.say.text,p.x,y+17)}}
+    if((b.hidden||b.dread||st.king)&&b.say){g.font='bold 13px system-ui';const w=g.measureText(b.say.text).width+18,y=p.y-54;g.beginPath();g.roundRect(p.x-w/2,y,w,25,11);g.moveTo(p.x-6,y+25);g.lineTo(p.x,y+34);g.lineTo(p.x+6,y+25);g.fillStyle='#fffdf5';g.fill();g.fillStyle='#2a1707';g.textAlign='center';g.fillText(b.say.text,p.x,y+17)}}
   if(me){
     Net.tick(window.frameDt||.016);
     for(const q of Net.near()){const p=s(q.x,q.y,2.45);if(!p.ok)continue;label(`Lv.${q.lv} ${q.id}`,p.x,p.y,'#9fe8ff',12);if(q.say)bubble(q.say.text,p,p.y-14)}
@@ -62,7 +62,7 @@ function draw3d(){
   compass();
   if(map==='cave')label(kingAt(floor)?`👑 ${floor}층의 왕 · 이기면 기록!`:`🕳️ ${floor}층 · 👑 왕까지 ${nextKing(floor)-floor}층 · 내 기록 ${me.cave}층`,vw/2,vh-182,'#ffd9a0',15);
   const boss=beasts.find(b=>!b.dead&&b.angry&&(statOf(b).boss||b.hidden));
-  if(boss){const st=statOf(boss),w=Math.min(460,vw*.62),x=(vw-w)/2,y=vw<700?vh-150:46;g.fillStyle='#000c';g.fillRect(x-3,y-3,w+6,16);g.strokeStyle='#a07a3c';g.lineWidth=1.5;g.strokeRect(x-3,y-3,w+6,16);const gr=g.createLinearGradient(0,y,0,y+10);gr.addColorStop(0,'#ff5a3a');gr.addColorStop(1,'#7a0c06');g.fillStyle=gr;g.fillRect(x,y,w*Math.max(0,boss.hp)/(boss.max||st.hp),10);label(`👑 ${st.name}`,vw/2,y-10,'#ffc0a0',16)}
+  if(boss){const st=statOf(boss),w=Math.min(460,vw*.62),x=(vw-w)/2,y=vw<700?vh-150:46;g.fillStyle='#000c';g.fillRect(x-3,y-3,w+6,16);g.strokeStyle='#a07a3c';g.lineWidth=1.5;g.strokeRect(x-3,y-3,w+6,16);const gr=g.createLinearGradient(0,y,0,y+10);gr.addColorStop(0,'#ff5a3a');gr.addColorStop(1,'#7a0c06');g.fillStyle=gr;g.fillRect(x,y,w*Math.max(0,boss.hp)/(boss.max||st.hp),10);label(`${st.dread?'☠️':'👑'} ${st.name}`,vw/2,y-10,'#ffc0a0',16)}
   if(banner){g.globalAlpha=Math.min(1,banner.t);const y=vh*.3,gr=g.createLinearGradient(0,0,vw,0);gr.addColorStop(0,'rgba(6,4,2,0)');gr.addColorStop(.5,'rgba(6,4,2,.82)');gr.addColorStop(1,'rgba(6,4,2,0)');g.fillStyle=gr;g.fillRect(0,y-52,vw,100);
     const ln=g.createLinearGradient(0,0,vw,0);ln.addColorStop(.1,'rgba(220,170,80,0)');ln.addColorStop(.5,'rgba(255,214,130,.95)');ln.addColorStop(.9,'rgba(220,170,80,0)');g.fillStyle=ln;g.fillRect(0,y-52,vw,1.5);g.fillRect(0,y+47,vw,1.5);
     label(banner.title,vw/2,y,banner.color,Math.min(36,vw/12));label(banner.sub,vw/2,y+30,'#fff',14);g.globalAlpha=1}
@@ -84,5 +84,5 @@ $('menu').addEventListener('click',qualText);
   addEventListener('error',e=>{if(/skin\.js/.test(e.filename||'')&&!(window.Skin&&window.Skin.ready))dispatchEvent(new Event('skin3dfail'))});
   addEventListener('skin3dready',()=>{if(failed)return;note.textContent='⚔️ 3D 준비 완료!';draw=draw3d;go.disabled=false;go.textContent='모험 시작';qualText()});
   addEventListener('skin3dfail',()=>{failed=true;note.textContent='3D 화면을 켜지 못했어요. 인터넷 연결을 확인하고 다시 시도하거나, 크롬·사파리 최신 버전으로 열어주세요.';go.disabled=false;go.textContent='다시 시도';go.onclick=()=>location.reload()});
-  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=60';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
+  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=61';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
 }

@@ -319,7 +319,7 @@ function setMap(key){
   for(const b of w.beasts){if(b.dead)b.dead=Math.max(.1,b.dead-away);b.x=b.wx=b.ox;b.y=b.wy=b.oy;b.back=false}
   for(const b of w.beasts)if(!b.dead){harden(b);b.hp=b.max}
   decoCache.clear();sprites.clear();
-  for(let i=w.beasts.length-1;i>=0;i--)if(w.beasts[i].hidden)w.beasts.splice(i,1);
+  for(let i=w.beasts.length-1;i>=0;i--)if(w.beasts[i].hidden||w.beasts[i].dread)w.beasts.splice(i,1);
   hiddenWait=3;
   map=key;beasts=w.beasts;deco=w.deco;groundReady=false;
   target=dest=null;texts=[];parts=[];rings=[];bolts=[];slashes=[];falls=[];shake=0;
@@ -447,6 +447,7 @@ function kill(b){
   const kh=trait('killheal');if(kh)healBy(kh*(map==='cave'?1/(1+floor/300):1));
   if(map==='cave'){burst(b.x,b.y,'#f4e3c1',24,180);return clearFloor(b)}
   if(b.hidden)return beatHidden(b);
+  if(b.dread)return beatDread(b);
   const s=BEASTS[b.type];
   b.dead=s.boss?120:b.type==='trike'?20:7;b.slam=null;target=null;
   burst(b.x,b.y,'#f4e3c1',18,150);
@@ -544,6 +545,7 @@ function update(dt){
   if(press&&press.drag){kx=press.dx/40;ky=press.dy/40}
   let moving=false;
   if(kx||ky){
+    hero.manual=time;
     const len=Math.max(1,Math.hypot(kx,ky));
     target=dest=null;moving=moveTo(hero,hero.x+kx/len*50,hero.y+ky/len*50,speed(),dt);
     // 직접 움직일 때도 가까이 있는 덤비는 동물은 때려요
@@ -553,7 +555,7 @@ function update(dt){
     if(auto&&!target&&!dest){
       if(me.hp<maxHp()*.4&&me.meat)eat();
       // 내 레벨에서 상대할 만한 가장 가까운 사냥감
-      target=beasts.filter(b=>!b.dead&&(map==='cave'||!b.hidden&&!BEASTS[b.type].boss&&!tooHigh(b))).sort((a,b)=>dist(a,hero)-dist(b,hero))[0]||null;
+      target=beasts.filter(b=>!b.dead&&(map==='cave'||!b.hidden&&!b.dread&&!BEASTS[b.type].boss&&!tooHigh(b))).sort((a,b)=>dist(a,hero)-dist(b,hero))[0]||null;
     }
     if(auto&&me.hp<maxHp()*.35){if(me.meat)eat();else if(map!=='cave'){target=null;dest={...HOME}}}
     if(target){
@@ -599,12 +601,14 @@ function update(dt){
     const s=statOf(b);
     if(b.dead){b.dead=Math.max(0,b.dead-dt);if(!b.dead){spawn(b.type,b);harden(b)}continue}
     b.cd-=dt;b.hit=Math.max(0,(b.hit||0)-dt);b.strike=Math.max(0,(b.strike||0)-dt);
-    if(b.angry&&(safe||(!b.chase&&dist(b,hero)>(s.boss?460:380))))calm(b);
+    if(!b.dread&&b.angry&&(safe||(!b.chase&&dist(b,hero)>(s.boss?460:380))))calm(b);
     if(!b.angry)b.slam=null;
     if(b.stun>0){b.stun-=dt;continue} // 얼거나 기절해서 움직이지 못해요
     if(b.slam){ // 힘을 모으는 동안은 움직이지 않아요
+      if(b.dread&&auto&&b.slam.t>.3&&time-(hero.manual??-9)>1.2){b.slam.x=hero.x;b.slam.y=hero.y} // 손을 놓고 있으면 원이 따라와요
       if((b.slam.t-=dt)<=0){
         const {x,y,r,doom}=b.slam;b.slam=null;
+        if(b.dread){if(dreadSlam(b,x,y,r)){dreadWin(b);break}continue}
         if(doom){
           ring(x,y,'#c040ff');burst(x,y,'#c040ff',46,340);shake=Math.max(shake,16);b.strike=STRIKE;
           if(Math.hypot(hero.x-x,hero.y-y)<r&&Math.random()<perk('ward'))float(hero.x,hero.y-46,'🛡️ 세트의 힘으로 막았어요!','#ffe27a');
@@ -619,13 +623,14 @@ function update(dt){
       continue;
     }
     if(map==='cave'&&floor>=DOOM_FLOOR&&(b.doomWait=(b.doomWait??4)-dt)<=0){b.doomWait=floor>=1500?6.5:floor>=1000?7.5:9;b.slam={x:hero.x,y:hero.y,r:75,t:2,d:2,doom:true};float(b.x,b.y-90,'💀 초살 공격!','#e08aff');continue}
-    if(b.angry&&(s.boss||s.elite)&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:60,t:1.6,d:1.6};continue}
+    if(b.dread&&dist(b,hero)<420&&(b.dw-=dt)<=0){b.dw=3.6;b.slam={x:hero.x,y:hero.y,r:75,t:1.9,d:1.9};float(b.x,b.y-90,'🔨','#ff4050');continue}
+    if(!b.dread&&b.angry&&(s.boss||s.elite)&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:60,t:1.6,d:1.6};continue}
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){
         const dmg=takeHit(b,harm(s.atk*(b.hard?1.2:1),rnd(.85,1.15)));
         me.hp-=dmg;b.cd=1.2;b.strike=STRIKE;b.face=hero.x>=b.x?1:-1;hurtHero(b,dmg);float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;
-        if(me.hp<=0){faint();break}
+        if(me.hp<=0){if(b.dread)dreadWin(b);else faint();break}
       }
     }else{
       if(b.back){b.wt-=dt;if(!moveTo(b,b.ox,b.oy,s.speed,dt)||b.wt<=0){b.back=false;b.wt=0}}
@@ -635,7 +640,7 @@ function update(dt){
     }
   }
   fx(dt);
-  hiddenTick(dt);procTick(dt);traitTick(dt);
+  hiddenTick(dt);dreadTick(dt);procTick(dt);traitTick(dt);
   texts=texts.filter(t=>(t.t-=dt)>0);
   const n=logs.length;logs=logs.filter(l=>(l.t-=dt)>0);if(n!==logs.length)showLog();
 }
@@ -1245,7 +1250,7 @@ function atmosphere(dt){
   const here=me?regionOf(hero):null;
   for(const k in mood)mood[k]+=((here===k?1:0)-mood[k])*Math.min(1,dt*1.5);
   const hiddenFight=me&&beasts.some(b=>b.hidden&&!b.dead&&(b.angry||target===b)); // 히든 몬스터와 싸울 때는 긴박한 곡
-  const fight=hiddenFight||me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),king=beasts.some(b=>!b.dead&&b.stat&&b.stat.king),want=hiddenFight||king?'hidden':fight?'boss':map==='cave'?'cave':here?REGIONS[here]&&REGIONS[here].song||here:'village';
+  const fight=hiddenFight||me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),king=beasts.some(b=>!b.dead&&(b.dread||b.stat&&b.stat.king)),want=hiddenFight||king?'hidden':fight?'boss':map==='cave'?'cave':here?REGIONS[here]&&REGIONS[here].song||here:'village';
   if(want!==nextSong){nextSong=want;songWait=hiddenFight||king?0:fight?(map==='cave'?1.2:0):map==='cave'?3:1.2} // 동굴에서는 금방 끝나는 싸움마다 곡이 바뀌지 않게 조금 기다려요
   else if(nextSong!==song&&(songWait-=dt)<=0){song=nextSong;Music.theme(song)}
 }
