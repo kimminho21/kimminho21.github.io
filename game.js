@@ -148,7 +148,7 @@ for(const [zone,key,name,type,a,d,hp,look,price,art,spd] of [
 
 /* ---------- 캐릭터 ---------- */
 let me=null,cloud=false,dirty=false,restored=false,isNew=false,queue=Promise.resolve();
-const need=lv=>Math.round(30*Math.pow(lv,1.7));
+const need=lv=>Math.max(8,Math.round((Math.round(30*Math.pow(lv,1.7)))*(lv<50?.33:1))); // 50레벨까지는 세 배 빨리 올라요
 const gear=k=>Object.keys(SLOTS).reduce((sum,slot)=>sum+(ITEMS[me[slot]]?ITEMS[me[slot]][k]:0),0);
 const buffs={str:0,def:0};
 const PERK={}; // 장비의 특수 능력: crit, steal, guard, regen, xp, gold, might
