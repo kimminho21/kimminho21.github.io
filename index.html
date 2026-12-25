@@ -82,6 +82,16 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
 #floorList{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
 #floorList button{padding:10px 2px;font-size:16px;line-height:1.25}#floorList small{display:block;font-size:10px;opacity:.85}
 @media(max-width:600px){#hud,#topBar{zoom:.8}}
+#chatBtn{position:fixed;right:60px;top:calc(8px + env(safe-area-inset-top));width:46px;height:46px;padding:0;font-size:18px;line-height:1.05}
+#chatBtn small{display:block;font-size:10px}#chatBtn small.new{color:#ffd23f}
+#chatFeed{position:fixed;left:10px;top:calc(180px + env(safe-area-inset-top));width:min(300px,56vw);pointer-events:none;font-size:13px;line-height:1.35;color:#fff}
+#chatFeed p{margin:0 0 4px;padding:4px 9px;border-radius:9px;background:rgba(8,6,10,.6);width:fit-content;max-width:100%;overflow-wrap:anywhere}
+#chatFeed b,#chatList b{color:#9fe8ff}#chatFeed .me b,#chatList .me b{color:#ffe08a}
+#chatBox{position:fixed;z-index:6;left:8px;top:calc(8px + env(safe-area-inset-top));width:min(360px,calc(100vw - 16px));height:min(330px,46dvh);display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:rgba(14,10,8,.93);border:1.5px solid #8a6a36;color:#f4ead4}
+#chatBox.hide{display:none}#chatTop{display:flex;justify-content:space-between;align-items:center}#chatTop button{padding:4px 11px}
+#chatWho{font-size:11.5px;line-height:1.7;max-height:62px;overflow:auto;color:#d8c49a}#chatWho button{font-size:11.5px;padding:2px 8px;margin:0 4px 3px 0}
+#chatList{flex:1;overflow:auto;font-size:14px;line-height:1.45}#chatList p{margin:0 0 3px;overflow-wrap:anywhere}
+#chatForm{display:flex;gap:6px}#chatForm input{flex:1;min-width:0;margin:0;padding:9px 10px;font-size:16px;text-align:left}#chatForm button{padding:8px 12px;white-space:nowrap}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 /* 3D 화면일 때의 어두운 판타지 느낌 */
 .g3{background:#07090d}
@@ -107,6 +117,11 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <div id="sync" style="font-size:10px;font-weight:500"></div>
 </div>
 <button id="sound" class="hide" aria-label="배경음악 켜고 끄기">🔊</button>
+<button id="chatBtn" class="hide" aria-label="채팅">💬<small>채팅</small></button>
+<div id="chatFeed"></div>
+<div id="chatBox" class="hide"><div id="chatTop"><b>💬 다 같이 대화</b><button id="chatClose" aria-label="닫기">✕</button></div>
+  <div id="chatWho"></div><div id="chatList"></div>
+  <form id="chatForm"><input id="chatText" maxlength="80" placeholder="메시지를 입력하세요" autocomplete="off" enterkeyhint="send"><button>보내기</button></form></div>
 <button id="shopBtn" class="hide">🏪 상점</button>
 <div id="topBar" class="hide"><button id="topCave">🕳️ 동굴 도전</button><button id="topMap">🗺️ 맵 이동</button></div>
 <div id="log"></div>
@@ -185,16 +200,17 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <div id="faceList"></div>
   <button id="faceClose" style="width:100%">저장하고 닫기</button>
 </div></div>
-<script src="music.js?v=40"></script>
-<script src="monsters.js?v=40"></script>
-<script src="game.js?v=40"></script>
-<script src="heroes.js?v=40"></script>
-<script src="relics.js?v=40"></script>
-<script src="thrones.js?v=40"></script>
-<script src="face.js?v=40"></script>
-<script src="countries.js?v=40"></script>
-<script src="slaegi.js?v=40"></script>
-<script src="realrock.js?v=40"></script>
-<script src="bridge3d.js?v=40"></script>
+<script src="music.js?v=41"></script>
+<script src="monsters.js?v=41"></script>
+<script src="game.js?v=41"></script>
+<script src="heroes.js?v=41"></script>
+<script src="relics.js?v=41"></script>
+<script src="thrones.js?v=41"></script>
+<script src="face.js?v=41"></script>
+<script src="countries.js?v=41"></script>
+<script src="slaegi.js?v=41"></script>
+<script src="realrock.js?v=41"></script>
+<script src="net.js?v=41"></script>
+<script src="bridge3d.js?v=41"></script>
 </body>
 </html>

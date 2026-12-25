@@ -1,7 +1,12 @@
 'use strict';
 // 3D 화면: 게임 규칙과 저장은 그대로 쓰고 그리기만 3D로 해요. 2D 화면은 없어요
 window.B3={HOME,THRONES,CAVE_GATE,LAND_STALL,REGIONS,BEASTS,ITEMS,CAVE_R,Music,lookOf,faceOf,champions,slashColor,statOf,
-  get map(){return map},get hero(){return hero},get me(){return me},get beasts(){return beasts},get deco(){return deco},get rings(){return rings},get bolts(){return bolts},get target(){return target},get shake(){return shake}};
+  get map(){return map},get hero(){return hero},get me(){return me},get beasts(){return beasts},get deco(){return deco},get rings(){return rings},get bolts(){return bolts},get target(){return target},get shake(){return shake},peers:()=>typeof Net==='undefined'?[]:Net.near()};
+function bubble(text,p,y){ // 머리 위 말풍선
+  if(!p.ok)return;g.font='bold 13px system-ui';const L=[];let l='';for(const c of text){if(g.measureText(l+c).width>170&&L.length<3){L.push(l);l=''}l+=c}L.push(l);
+  const w=Math.max(...L.map(t=>g.measureText(t).width))+20,h=L.length*17+10,x=Math.max(6,Math.min(vw-w-6,p.x-w/2)),top=y-h-8;
+  g.beginPath();g.roundRect(x,top,w,h,11);g.fillStyle='#fffdf5f2';g.fill();g.strokeStyle='#5a3a1c';g.lineWidth=1.5;g.stroke();g.beginPath();g.moveTo(p.x-6,top+h-1);g.lineTo(p.x,y);g.lineTo(p.x+6,top+h-1);g.fill();
+  g.fillStyle='#2a1710';g.textAlign='center';L.forEach((t,i)=>g.fillText(t,x+w/2,top+19+i*17))}
 function label3(text,p,color,size=13){if(!p.ok)return;label(text,p.x,p.y,color,size)}
 function compass(){ // 내 위치가 보이는 둥근 지도
   const R=Math.min(62,vw*.12),x=vw-R-12,y=R+70,r0=map==='cave'?CAVE_R:560,k=R/r0;
@@ -11,6 +16,7 @@ function compass(){ // 내 위치가 보이는 둥근 지도
   if(wall){g.fillStyle=({town:'#3a4a2c',forest:'#1c3822',jungle:'#14403a',snow:'#8093a8',volcano:'#4a1d14'}[map]||AT[map].ground[0])+'cc';g.fillRect(...wall);g.strokeStyle='#e8c06a';g.lineWidth=2;g.strokeRect(...wall)}
   if(map==='town'){g.beginPath();g.arc((HOME.x-hero.x)*k+x,(HOME.y-hero.y)*k+y,HOME_R*k,0,7);g.fillStyle='#8f7f68';g.fill()}
   for(const b of beasts)if(!b.dead){const [bx,by,o]=at(b.x,b.y);if(o&&!b.hidden&&!statOf(b).boss)continue;const big=b.hidden||statOf(b).boss;blob(bx,by,big?4:2.3,big?4:2.3,b.hidden?'#ffe04a':big?'#ff4a2a':b.angry?'#ff7a4a':'#d8503a')}
+  for(const q of Net.near()){const [a,b]=at(q.x,q.y);blob(a,b,3.4,3.4,'#4fd8ff')}
   g.restore();g.font='13px system-ui';g.textAlign='center';g.textBaseline='middle';
   const pin=(e,p)=>{const [a,b]=at(p.x,p.y);g.fillText(e,a,b)};
   if(map==='town'){pin('🏪',STALL);pin('🕳️',CAVE_GATE);pin('👑',{x:HOME.x,y:HOME.y-100})}
@@ -41,7 +47,11 @@ function draw3d(){
     if(near||big||b===target||b.angry)label(b.hidden?`⭐ ${map==='cave'?st.lv+'층':'Lv.'+st.lv} ${st.name}`:`${st.boss?'👑 ':''}${b.stat?st.lv+'층':'Lv.'+st.lv} ${st.name}${b.hard?' ⚔️':''}`,p.x,p.y-9,c,big?15:12);
     if(b.hp<b.max||b===target){const w=big?96:58;g.fillStyle='#0a0504dd';g.fillRect(p.x-w/2-1,p.y-4,w+2,7);const gr=g.createLinearGradient(0,p.y-3,0,p.y+2);gr.addColorStop(0,'#ff5a3a');gr.addColorStop(1,'#8a1208');g.fillStyle=gr;g.fillRect(p.x-w/2,p.y-3,w*Math.max(0,b.hp)/(b.max||st.hp),5)}
     if(b.hidden&&b.say){g.font='bold 13px system-ui';const w=g.measureText(b.say.text).width+18,y=p.y-54;g.beginPath();g.roundRect(p.x-w/2,y,w,25,11);g.moveTo(p.x-6,y+25);g.lineTo(p.x,y+34);g.lineTo(p.x+6,y+25);g.fillStyle='#fffdf5';g.fill();g.fillStyle='#2a1707';g.textAlign='center';g.fillText(b.say.text,p.x,y+17)}}
-  if(me)label3(`Lv.${me.lv} ${me.id}`,s(hero.x,hero.y,2.45),'#ffe9a8',12);
+  if(me){
+    Net.tick(window.frameDt||.016);
+    for(const q of Net.near()){const p=s(q.x,q.y,2.45);if(!p.ok)continue;label(`Lv.${q.lv} ${q.id}`,p.x,p.y,'#9fe8ff',12);if(q.say)bubble(q.say.text,p,p.y-14)}
+    const p=s(hero.x,hero.y,2.45);label3(`Lv.${me.lv} ${me.id}`,p,'#ffe9a8',12);if(hero.say)bubble(hero.say.text,p,p.y-14);
+  }
   for(const t of texts){const p=s(t.x,t.y+38,1.6);if(!p.ok)continue;const n=/^-?[\d,]+$/.test(String(t.msg)),hot=String(t.msg).length>=5;g.globalAlpha=Math.min(1,t.t*2.4);const pop=t.t>.88?1+(t.t-.88)*5:1;
     g.font=`900 ${(n?(hot?25:21):15)*pop}px Georgia,"Apple SD Gothic Neo",serif`;g.textAlign='center';g.lineWidth=4;g.strokeStyle='#120804dd';const y=p.y-(1-t.t)*52;g.strokeText(t.msg,p.x,y);g.fillStyle=t.color;g.fillText(t.msg,p.x,y);g.globalAlpha=1}
   if(!me)return;
@@ -70,5 +80,5 @@ $('menu').addEventListener('click',qualText);
   addEventListener('error',e=>{if(/skin\.js/.test(e.filename||'')&&!(window.Skin&&window.Skin.ready))dispatchEvent(new Event('skin3dfail'))});
   addEventListener('skin3dready',()=>{if(failed)return;note.textContent='⚔️ 3D 준비 완료!';draw=draw3d;go.disabled=false;go.textContent='모험 시작';qualText()});
   addEventListener('skin3dfail',()=>{failed=true;note.textContent='3D 화면을 켜지 못했어요. 인터넷 연결을 확인하고 다시 시도하거나, 크롬·사파리 최신 버전으로 열어주세요.';go.disabled=false;go.textContent='다시 시도';go.onclick=()=>location.reload()});
-  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=40';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
+  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=41';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
 }
