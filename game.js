@@ -393,9 +393,9 @@ function clearFloor(b){
 function gain(item){
   if(item==='meat'){me.meat++;return}
   if(USES[item]){me.use[item]=(me.use[item]||0)+1;log(`${USES[item].icon} ${USES[item].name} 획득`);return}
-  me.bag[item]=(me.bag[item]||0)+1;
+  const had=me.bag[item];me.bag[item]=(had||0)+1;
   const it=ITEMS[item];log(`✨ ${it.name} 획득!`);
-  if(worth(item)>worth(me[it.type])){me[it.type]=item;log(`🔧 ${it.name} 장착`)}
+  if(!had&&me[it.type]!==item)offer(item); // 갈아입을지는 직접 골라요
 }
 // 어그로를 푼 짐승은 원래 살던 곳으로 돌아가요
 let others=[]; // 다른 유저들의 기록
@@ -1355,7 +1355,7 @@ function bag(){
   const owned=Object.keys(ITEMS).filter(k=>me.bag[k]).sort((a,b)=>Object.keys(SLOTS).indexOf(ITEMS[a].type)-Object.keys(SLOTS).indexOf(ITEMS[b].type)||worth(b)-worth(a));
   for(const k of owned){
     const c=cell(pic(k),ITEMS[k].name,me.bag[k],rarity(k),()=>{picked={kind:'item',key:k};bag()});
-    if(me[ITEMS[k].type]===k)c.classList.add('worn');
+    if(me[ITEMS[k].type]===k)c.classList.add('worn');else if(fresh.has(k))c.append(el('span','new','NEW'));
     list.append(c);
   }
   $('dex').textContent=`장비 수집 ${owned.length} / ${Object.keys(ITEMS).length}`;
@@ -1393,11 +1393,11 @@ function detail(){
   }else{
     const it=ITEMS[k],on=me[it.type]===k,title=el('b','',it.name);title.style.color=rarity(k);title.prepend(pic(k),' ');
     text.append(title,el('br'),el('small','',`${SLOTS[it.type][0]} · ${statText(k)}`));
-    if(!on&&me[it.type])text.append(el('br'),el('small','',`착용 중: ${ITEMS[me[it.type]].name} (${statText(me[it.type])})`));
+    fresh.delete(k);if(!on)text.append(el('br'),el('small','',me[it.type]?`지금 착용: ${ITEMS[me[it.type]].name} · 바꾸면 이렇게 달라져요`:'지금 이 자리는 비어 있어요'),deltaRow(k));
     const power=(RELICS[k]||SHOP[k]||{}).power;if(power)text.append(el('br'),el('small','',`✨ ${power}`));
     const pt=effectText(k);if(pt)text.append(el('br'),el('small','proc',pt));
     const set=setText(k);if(set){const s=el('small','',set);s.style.whiteSpace='pre-line';text.append(el('br'),s)}
-    act(on?'해제':'장착',()=>{me[it.type]=on?'':k;dirty=true});
+    act(on?'해제':'장착',()=>{if(on){me[it.type]='';dirty=true}else equip(k);showOffer()});
     dropButtons(k,false,act);
   }
 }
@@ -1407,6 +1407,7 @@ const STALL={x:HOME.x-112,y:HOME.y+40},LAND_STALL={x:HOME.x-150,y:HOME.y+35};
 const stallAt=()=>map==='town'?STALL:LAND_STALL;
 const shopNear=()=>map==='town'?dist(hero,HOME)<HOME_R:dist(hero,LAND_STALL)<170;
 let shopTab='buy';
+const better=k=>worth(k)>worth(me[ITEMS[k].type]); // 지금 입은 것보다 좋은 장비는 한꺼번에 팔지 않아요
 const spare=k=>me[ITEMS[k].type]===k?0:me.bag[k]||0; // 착용 중인 장비는 팔 수 없어요
 function shopRow(icon,name,info,color,buttons){
   const row=el('div','row'),text=el('div','txt'),title=el('b','',typeof icon==='string'?`${icon} ${name}`:name);title.style.color=color;if(typeof icon!=='string')title.prepend(icon);
@@ -1418,7 +1419,9 @@ function sold(gain){me.gold+=gain;keep()}
 function buy(k){
   if(me.gold<SHOP[k].price||me.bag[k])return;
   if(!confirm(`${ITEMS[k].name}을(를) ${SHOP[k].price.toLocaleString()}원에 살까요?`))return;
-  me.gold-=SHOP[k].price;me.bag[k]=1;me[ITEMS[k].type]=k;keep();
+  me.gold-=SHOP[k].price;me.bag[k]=1;fresh.add(k);keep();
+  const now=me[ITEMS[k].type],tell=now?compareGear(k).map(x=>`${x.n} ${x.d>0?'▲':'▼'}${short(Math.abs(x.d))}${x.u}`).join('\n'):'';
+  if(!now||confirm(`${ITEMS[k].name}을(를) 샀어요! 지금 바로 장착할까요?\n\n지금 장비: ${ITEMS[now].name}\n${tell}`))equip(k);else log('🎒 가방에 넣어뒀어요');
 }
 const bulk=()=>Object.keys(ITEMS).filter(k=>!special(k)&&!Object.values(REGIONS).some(r=>r.trophy===k)&&spare(k)>0);
 function shop(){
@@ -1436,14 +1439,14 @@ function shop(){
       [[`${SUPPLY[k]}원`,()=>{if(me.gold>=SUPPLY[k]){me.gold-=SUPPLY[k];me.use[k]=(me.use[k]||0)+1;keep()}},me.gold<SUPPLY[k]]]);
   }else{
     $('shopNote').textContent='';
-    const spares=bulk(),total=spares.reduce((sum,k)=>sum+spare(k)*priceOf(k),0);
+    const spares=bulk().filter(k=>!better(k)),total=spares.reduce((sum,k)=>sum+spare(k)*priceOf(k),0);
     if(spares.length){const b=el('button','wide',`안 쓰는 장비만 팔기 (+${total.toLocaleString()}원)`);
-      b.onclick=()=>{if(!confirm('착용하지 않은 장비를 모두 팔까요?\n(보스 전리품, 상점 장비, 전설 이상 장비는 남겨요)'))return;for(const k of spares){const n=spare(k);me.bag[k]-=n;if(me.bag[k]<1)delete me.bag[k]}sold(total);hud();shop()};list.append(b)}
+      b.onclick=()=>{if(!confirm('착용하지 않은 장비를 모두 팔까요?\n(지금보다 좋은 장비, 보스 전리품, 상점 장비, 전설 이상 장비는 남겨요)'))return;for(const k of spares){const n=spare(k);me.bag[k]-=n;if(me.bag[k]<1)delete me.bag[k]}sold(total);hud();shop()};list.append(b)}
     // 착용 장비를 뺀 모든 것을 한 번에
-    const uses=Object.keys(USES).filter(k=>me.use[k]&&k!=='breaker'),every=Object.keys(ITEMS).filter(k=>!special(k)&&spare(k)>0),usePrice=k=>priceOfUse(k);
+    const uses=Object.keys(USES).filter(k=>me.use[k]&&k!=='breaker'),every=Object.keys(ITEMS).filter(k=>!special(k)&&!better(k)&&spare(k)>0),usePrice=k=>priceOfUse(k);
     const sum=me.meat*4+uses.reduce((a,k)=>a+me.use[k]*usePrice(k),0)+every.reduce((a,k)=>a+spare(k)*priceOf(k),0);
     if(sum){const b=el('button','wide',`💰 전부 팔기 (+${sum.toLocaleString()}원)`);
-      b.onclick=()=>{if(!confirm('고기, 소모품, 착용하지 않은 장비를 모두 팔까요?\n(보스 전리품도 팔려요. 착용 장비, 상점 장비, 전설 유물은 남겨요)'))return;
+      b.onclick=()=>{if(!confirm('고기, 소모품, 착용하지 않은 장비를 모두 팔까요?\n(보스 전리품도 팔려요. 착용 장비, 지금보다 좋은 장비, 상점 장비, 전설 유물은 남겨요)'))return;
         me.meat=0;for(const k of uses)me.use[k]=0;for(const k of every)delete me.bag[k];sold(sum);hud();shop()};list.append(b)}
     // 지금 입은 것보다 약한 심연 장비 정리
     const weak=Object.keys(ITEMS).filter(k=>ITEMS[k].set!==undefined&&spare(k)>0&&worth(k)<worth(me[ITEMS[k].type])),weakSum=weak.reduce((a,k)=>a+spare(k)*priceOf(k),0);
