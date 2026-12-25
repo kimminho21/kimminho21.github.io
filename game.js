@@ -330,7 +330,7 @@ function float(x,y,msg,color){texts.push({x,y,msg,color,t:1})}
 /* ---------- 동굴 도전: 끝없이 강해지는 공룡 ---------- */
 const CAVE_R=420,CAVE_LINE=['raptor','saber','trike','wolfking','mammoth','raptor','trike','brachio','saber','trex'];
 let floor=0,caveWait=0;
-const TOP_FLOOR=500;
+const TOP_FLOOR=500,DOOM_FLOOR=300; // DOOM_FLOOR층부터는 맞으면 체력이 1 남는 초살 공격을 써요
 // 층별 세기: 레벨 100에 좋은 상점 장비면 70층은 할 만하고 100층은 아슬아슬, 500층은 초월 장비가 있어야 해요
 const floorHp=f=>Math.round((300+200*(f-1)+6*(f-1)**2)*(f%5?1:1.5));
 const floorAtk=f=>Math.round(24+7.4*(f-1)+1.6*Math.min(100,Math.max(0,f-40)));
@@ -343,6 +343,7 @@ function spawnFloor(){
   if(auto)target=beasts[0];
   announce(`🕳️ ${floor}층 / ${TOP_FLOOR}`,`${stat.boss?'👑 ':''}${base.name} · 공격력 ${stat.atk}`,stat.boss?'#ff6b5a':'#ffd9a0');banner.t=1.8;
   caveHidden();
+  if(floor===DOOM_FLOOR||floor===startFloor&&floor>DOOM_FLOOR)log('💀 보라색 원이 보이면 바로 피하세요. 맞으면 체력이 딱 1 남아요!');
 }
 let startFloor=1; // 도전을 시작한 층
 function enterCave(from=1){
@@ -578,12 +579,20 @@ function update(dt){
     if(!b.angry)b.slam=null;
     if(b.slam){ // 힘을 모으는 동안은 움직이지 않아요
       if((b.slam.t-=dt)<=0){
-        const {x,y,r}=b.slam;b.slam=null;ring(x,y,'#ff5a2a');burst(x,y,'#caa27a',30,260);
+        const {x,y,r,doom}=b.slam;b.slam=null;
+        if(doom){
+          ring(x,y,'#c040ff');burst(x,y,'#c040ff',46,340);shake=Math.max(shake,16);b.strike=STRIKE;
+          if(Math.hypot(hero.x-x,hero.y-y)<r){const lost=Math.max(0,Math.ceil(me.hp-1));me.hp=Math.min(me.hp,1);float(hero.x,hero.y-46,'💀 초살 -'+lost.toLocaleString(),'#e08aff');dirty=true;hurtHero(b,lost);log('💀 초살 공격! 체력이 딱 1 남았어요. 고기를 먹어요!')}
+          else{float(hero.x,hero.y-46,'회피!','#8affc0')}
+          continue;
+        }
+        ring(x,y,'#ff5a2a');burst(x,y,'#caa27a',30,260);
         if(Math.hypot(hero.x-x,hero.y-y)<r){const dmg=harm(s.atk*(b.hard?2.15:1.8));me.hp-=dmg;float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;hurtHero(b,dmg);if(me.hp<=0){faint();break}}
         shake=Math.max(shake,9);b.strike=STRIKE;
       }
       continue;
     }
+    if(map==='cave'&&floor>=DOOM_FLOOR&&(b.doomWait=(b.doomWait??4)-dt)<=0){b.doomWait=9;b.slam={x:hero.x,y:hero.y,r:75,t:2,d:2,doom:true};float(b.x,b.y-90,'💀 초살 공격!','#e08aff');continue}
     if(b.angry&&s.boss&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:60,t:1.3};continue}
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
@@ -1525,9 +1534,9 @@ $('topMap').onclick=()=>$('home').onclick();
 function pickFloor(){
   const list=$('floorList');list.textContent='';
   for(const f of [1,...Array.from({length:8},(_,i)=>100+i*50)]){
-    const b=el('button','',`${f}층`),n=floorAtk(f);b.append(el('small','',f<=me.cave?'✅ 돌파함':`공격력 ${n}`));
+    const b=el('button','',`${f}층`),n=floorAtk(f);b.append(el('small','',f<=me.cave?'✅ 돌파함':`${f>=DOOM_FLOOR?'💀 ':''}공격력 ${n}`));
     b.onclick=()=>{$('caveModal').classList.add('hide');enterCave(f)};list.append(b)}
-  $('floorNote').textContent=`내 최고 기록 ${me.cave}층 · 끝은 ${TOP_FLOOR}층`;
+  $('floorNote').textContent=`내 최고 기록 ${me.cave}층 · 끝은 ${TOP_FLOOR}층 · 💀 ${DOOM_FLOOR}층부터 초살 공격`;
   $('caveModal').classList.remove('hide');
 }
 $('caveNo').onclick=()=>$('caveModal').classList.add('hide');
