@@ -18,6 +18,7 @@ const REGIONS={
 // 지역 맵마다 가운데는 귀환 관문, 위쪽 끝은 보스 자리
 for(const r of Object.values(REGIONS)){r.x=HOME.x;r.y=HOME.y-1050;r.gate={x:HOME.x+Math.cos(r.ang)*520,y:HOME.y+Math.sin(r.ang)*520}}
 let map='town'; // 지금 있는 맵
+let hiddenWait=0; // 히든 몬스터가 다음에 나올 때까지
 const regionOf=()=>REGIONS[map]?map:null;
 const statOf=b=>b.stat||BEASTS[b.type];
 const BEASTS={
@@ -288,6 +289,8 @@ function setMap(key){
   for(const b of w.beasts){if(b.dead)b.dead=Math.max(.1,b.dead-away);b.x=b.wx=b.ox;b.y=b.wy=b.oy;b.back=false}
   for(const b of w.beasts)if(!b.dead){harden(b);b.hp=b.max}
   decoCache.clear();sprites.clear();
+  for(let i=w.beasts.length-1;i>=0;i--)if(w.beasts[i].hidden)w.beasts.splice(i,1);
+  hiddenWait=3;
   map=key;beasts=w.beasts;deco=w.deco;groundReady=false;
   target=dest=null;texts=[];parts=[];rings=[];bolts=[];
 }
@@ -315,6 +318,7 @@ function spawnFloor(){
   beasts=[{type,stat,x,y,wx:x,wy:y,ox:x,oy:y,hp,max:hp,hard:false,cd:1,angry:true,chase:true,back:false,dead:0,wt:0,face:1,slam:null,slamWait:3}];
   if(auto)target=beasts[0];
   announce(`🕳️ ${floor}층`,`${stat.boss?'👑 ':''}${base.name} · 공격력 ${stat.atk}`,stat.boss?'#ff6b5a':'#ffd9a0');banner.t=1.8;
+  caveHidden();
 }
 function enterCave(){
   delete worlds.cave;setMap('cave');auto=false;$('auto').classList.remove('on');press=null;
@@ -322,7 +326,8 @@ function enterCave(){
 }
 function clearFloor(b){
   const reward=floor*30,xp=b.stat.xp;
-  me.kills++;me.gold+=reward;me.xp+=xp;float(b.x,b.y-30,`+${reward}원`,'#ffe45c');
+  if(b.hidden)log(`🏆 ${b.stat.name} 격파! “${HIDDEN[b.type].lose}”`);
+  me.kills++;me.gold+=reward*(b.hidden?5:1);me.xp+=xp;float(b.x,b.y-30,`+${reward*(b.hidden?5:1)}원`,'#ffe45c');
   while(me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;log(`🎉 레벨 ${me.lv}!`)}
   if(floor%5===0)gain('bigmeat');
   me.cave=Math.max(me.cave,floor);me.hp=Math.min(maxHp(),me.hp+maxHp()*.3);
@@ -374,6 +379,7 @@ function useItem(k){
 }
 function kill(b){
   if(map==='cave'){burst(b.x,b.y,'#f4e3c1',24,180);return clearFloor(b)}
+  if(b.hidden)return beatHidden(b);
   const s=BEASTS[b.type];
   b.dead=s.boss?120:b.type==='trike'?20:7;b.slam=null;target=null;
   burst(b.x,b.y,'#f4e3c1',18,150);
@@ -455,7 +461,7 @@ function update(dt){
     if(auto&&!target&&!dest){
       if(me.hp<maxHp()*.4&&me.meat)eat();
       // 내 레벨에서 상대할 만한 가장 가까운 사냥감
-      target=beasts.filter(b=>!b.dead&&(map==='cave'||!BEASTS[b.type].boss&&BEASTS[b.type].lv<=me.lv)).sort((a,b)=>dist(a,hero)-dist(b,hero))[0]||null;
+      target=beasts.filter(b=>!b.dead&&(map==='cave'||!b.hidden&&!BEASTS[b.type].boss&&BEASTS[b.type].lv<=me.lv)).sort((a,b)=>dist(a,hero)-dist(b,hero))[0]||null;
     }
     if(auto&&me.hp<maxHp()*.35){if(me.meat)eat();else if(map!=='cave'){target=null;dest={...HOME}}}
     if(target){
@@ -511,12 +517,13 @@ function update(dt){
       }
     }else{
       if(b.back){b.wt-=dt;if(!moveTo(b,b.ox,b.oy,s.speed,dt)||b.wt<=0){b.back=false;b.wt=0}}
-      else if(s.boss)moveTo(b,REGIONS[s.zone].x,REGIONS[s.zone].y,s.speed*.6,dt);
+      else if(s.boss&&!b.hidden)moveTo(b,REGIONS[s.zone].x,REGIONS[s.zone].y,s.speed*.6,dt);
       else if((b.wt-=dt)<=0){b.wt=rnd(1.5,4);b.wx=Math.random()<.5?b.x:b.x+rnd(-90,90);b.wy=b.y+rnd(-90,90)}
-      if(!s.boss&&dist({x:b.wx,y:b.wy},HOME)>HOME_R+60)moveTo(b,b.wx,b.wy,s.speed*.4,dt);
+      if((!s.boss||b.hidden)&&dist({x:b.wx,y:b.wy},HOME)>HOME_R+60)moveTo(b,b.wx,b.wy,s.speed*.4,dt);
     }
   }
   fx(dt);
+  hiddenTick(dt);
   texts=texts.filter(t=>(t.t-=dt)>0);
   const n=logs.length;logs=logs.filter(l=>(l.t-=dt)>0);if(n!==logs.length)showLog();
 }
@@ -888,8 +895,8 @@ function drawBeast(b){
   g.drawImage(sp.img,-72*k,-80*k,144*k,108*k);
   g.restore();
   for(const [x,y,r] of sp.glow)eyes.push([b.x+b.face*(lunge+x*k*puff),b.y-hop+y*k*puff*breath,r*k]);
-  const mine=me?me.lv:1,hard=s.lv>mine+3?'#ff7a6a':s.lv>mine?'#ffd24a':'#fff',top=b.y-z*({brachio:3.15,trex:2.75,mammoth:2.15,rabbit:2.1,trike:2.15,raptor:1.8,saber:1.75,boar:1.45}[b.type]||1.75);
-  label(`${s.boss?'👑 ':''}${b.stat?s.lv+'층':'Lv.'+s.lv} ${s.name}${b.hard?' ⚔️':''}`,b.x,top-8,hard,s.boss?15:12);
+  const mine=me?me.lv:1,hard=s.lv>mine+3?'#ff7a6a':s.lv>mine?'#ffd24a':'#fff',top=b.y-z*(b.hidden?2.55:{brachio:3.15,trex:2.75,mammoth:2.15,rabbit:2.1,trike:2.15,raptor:1.8,saber:1.75,boar:1.45}[b.type]||1.75);
+  label(b.hidden?`⭐ ${s.name}`:`${s.boss?'👑 ':''}${b.stat?s.lv+'층':'Lv.'+s.lv} ${s.name}${b.hard?' ⚔️':''}`,b.x,top-8,b.hidden?'#ffd23f':hard,s.boss||b.hidden?15:12);
   if(b.hp<b.max){g.fillStyle='#000a';g.fillRect(b.x-22,top-4,44,6);g.fillStyle='#ff3b2f';g.fillRect(b.x-21,top-3,42*Math.max(0,b.hp)/b.max,4)}
   if(b.chase&&b.angry)label('💢',b.x+z*.9,top-4+Math.sin(time*10)*3,'#fff',18);
   if(b===target){g.beginPath();g.ellipse(b.x,b.y+z*.7,z*1.3,z*.5,0,0,7);g.lineWidth=3;g.strokeStyle='#ff3b30';g.stroke()}
@@ -1071,6 +1078,7 @@ function draw(){
   g.globalCompositeOperation='source-over';
   for(const r of rings){const p=1-r.t/.8;g.beginPath();g.ellipse(r.x,r.y,15+p*75,(15+p*75)*.45,0,0,7);g.lineWidth=6*(1-p)+1;g.strokeStyle=r.color;g.globalAlpha=1-p;g.stroke();g.globalAlpha=1}
   for(const p of parts){g.globalAlpha=Math.min(1,p.t*3);blob(p.x,p.y,p.r,p.r,p.color)}g.globalAlpha=1;
+  if(typeof drawBubbles==='function')drawBubbles();
   for(const t of texts)label(String(t.msg),t.x,t.y-(1-t.t)*34,t.color,15);
   // 흘러가는 안개, 날리는 불씨, 화면 가장자리의 어둠
   for(const q of bolts){g.beginPath();let x=q.x+25,y=q.y-230;g.moveTo(x,y);for(let i=1;i<=6;i++){x=q.x+(i<6?rnd(-18,18):0);y=q.y-230+i*38;g.lineTo(x,y)}
