@@ -41,6 +41,10 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
 #mapList .txt{flex:1;min-width:0;font-size:14px}
 #mapList small{display:block;font-size:11px}
 #mapList button{padding:8px 12px;font-size:12px;white-space:nowrap}
+#topBar{position:fixed;left:8px;width:220px;top:calc(120px + env(safe-area-inset-top));display:flex;gap:6px}
+#topBar button{flex:1;padding:8px 0;font-size:13px;white-space:nowrap}
+.cell .ic img{width:36px;height:36px;display:block}
+#detail b img,#shopList b img{width:28px;height:28px;vertical-align:middle;margin-right:4px}
 button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
 #rankList{text-align:left;font-size:14px;margin:10px 0}
 #bagModal{padding:8px}
@@ -76,6 +80,7 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
 </div>
 <button id="sound" class="hide" aria-label="배경음악 켜고 끄기">🔊</button>
 <button id="shopBtn" class="hide">🏪 상점</button>
+<div id="topBar" class="hide"><button id="topCave">🕳️ 동굴 도전</button><button id="topMap">🗺️ 맵 이동</button></div>
 <div id="log"></div>
 <div id="actions" class="hide">
   <button id="auto">⚔️<small>자동사냥</small></button>
@@ -137,7 +142,7 @@ button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
   <button id="menuMusic">🔊 음악 끄기</button>
   <p id="menuMsg"></p>
 </div></div>
-<script src="music.js?v=16"></script>
-<script src="game.js?v=16"></script>
+<script src="music.js?v=17"></script>
+<script src="game.js?v=17"></script>
 </body>
 </html>
