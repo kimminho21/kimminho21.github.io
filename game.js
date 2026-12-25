@@ -73,10 +73,26 @@ const ITEMS={
   boneboot:E('뼈 장화','boots',0,11,60,'#e9dfc4'),
   raptorboot:E('랩터 질주화','boots',6,14,70,'#f08c2e'),
   scaleboot:E('공룡 비늘장화','boots',5,20,130,'#3f8c7a')
+  ,
+  // 상점에서만 파는 전설 장비 (특수 능력이 있어요)
+  thunder:E('천둥신의 도끼','weapon',170,0,0,'thunder'),
+  phoenix:E('불사조 갑옷','armor',20,85,600,'#e8461f'),
+  dragoncrown:E('용왕의 관','hat',45,35,350,'dragon'),
+  windboot:E('바람신의 장화','boots',15,30,200,'#7fe8ff'),
+  crystal:E('태초의 수정','acc',50,30,400,'')
 };
-const SPEED={straw:4,furboot:6,hideboot:8,wolfboot:14,boneboot:12,raptorboot:22,scaleboot:20}; // 이동속도 +%
+const SHOP={ // 가격과 특수 능력
+  thunder:{price:4000,power:'공격할 때 25% 확률로 벼락 (피해 3배)'},
+  phoenix:{price:3500,power:'쓰러지면 되살아나요 (3분에 한 번)'},
+  dragoncrown:{price:2500,power:'경험치 +30%'},
+  windboot:{price:2000,power:'바람처럼 빨라져요'},
+  crystal:{price:3000,power:'체력이 매초 2% 회복'}
+};
+const SUPPLY={herb:40,bigmeat:120,power:90,shroom:90,horn2:50};
+const priceOf=k=>Math.round(worth(k)*3)+3; // 사냥 아이템을 팔 때 받는 값
+const SPEED={windboot:45,straw:4,furboot:6,hideboot:8,wolfboot:14,boneboot:12,raptorboot:22,scaleboot:20}; // 이동속도 +%
 const ICON={club:'🏏',axe:'🪓',spear:'🔱',blade:'🔪',fang:'⚔️',flower:'🌸',feather:'🪶',wolf:'🐺',skull:'💀',crown:'👑',
-  foot:'🐾',kingfang:'🐺',shell:'🐚',wolftooth:'🦷',amber:'🔶',egg:'🥚',heart:'❤️'};
+  thunder:'⚡',dragon:'🐲',crystal:'💎',foot:'🐾',kingfang:'🐺',shell:'🐚',wolftooth:'🦷',amber:'🔶',egg:'🥚',heart:'❤️'};
 const iconOf=k=>{const it=ITEMS[k];
   return it.type==='weapon'||it.type==='hat'?ICON[it.look]:it.type==='acc'?ICON[k]:it.type==='boots'?'👢':'👕'};
 const rarity=k=>{const w=worth(k);return w>=80?'#e8590c':w>=40?'#9c36b5':w>=18?'#1c7ed6':w>=8?'#2b8a3e':'#868e96'};
@@ -114,12 +130,12 @@ const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*bonus()
 const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
 const maxHp=()=>Math.round((100+(me.lv-1)*22+gear('hp'))*bonus());
 const worth=key=>ITEMS[key]?ITEMS[key].str*2+ITEMS[key].def*2+ITEMS[key].hp/8+(SPEED[key]||0)/2:0;
-const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],kills:0,t:0});
+const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],gold:0,kills:0,t:0});
 function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
   const p=newPlayer(id),num=(v,min,dflt)=>Number.isFinite(v)&&v>=min?v:dflt;
   if(!d||typeof d!=='object')return p;
   p.lv=Math.floor(num(d.lv,1,1));p.xp=num(d.xp,0,0);p.hp=num(d.hp,1,100);
-  p.meat=Math.floor(num(d.meat,0,0));p.kills=Math.floor(num(d.kills,0,0));p.t=num(d.t,0,0);
+  p.meat=Math.floor(num(d.meat,0,0));p.kills=Math.floor(num(d.kills,0,0));p.gold=Math.floor(num(d.gold,0,0));p.t=num(d.t,0,0);
   p.conq=Object.keys(REGIONS).filter(k=>Array.isArray(d.conq)&&d.conq.includes(k));
   for(const k in d.bag||{})if(ITEMS[k])p.bag[k]=Math.floor(num(d.bag[k],1,1));
   for(const k in d.use||{})if(USES[k])p.use[k]=Math.floor(num(d.use[k],0,0));
@@ -260,7 +276,8 @@ function kill(b){
   const s=BEASTS[b.type];
   b.dead=s.boss?120:b.type==='trike'?20:7;b.slam=null;target=null;
   burst(b.x,b.y,'#f4e3c1',18,150);
-  me.kills++;me.xp+=s.xp;float(b.x,b.y-30,'+'+s.xp+' EXP','#8fe3ff');
+  const xp=Math.round(s.xp*(me.hat==='dragoncrown'?1.3:1));
+  me.kills++;me.xp+=xp;float(b.x,b.y-30,'+'+xp+' EXP','#8fe3ff');
   for(const [item,p] of DROPS[b.type])if(Math.random()<p)gain(item);
   let up=false;
   while(me.xp>=need(me.lv)){me.xp-=need(me.lv);me.lv++;up=true}
@@ -280,7 +297,12 @@ function conquer(key){
   for(let i=0;i<3;i++)burst(hero.x+rnd(-60,60),hero.y-rnd(20,80),['#ffd23f','#ff6b5a','#7fd8ff'][i],25,240);
   save();
 }
+let reviveAt=0,bolts=[];
 function faint(){
+  if(me.armor==='phoenix'&&time>=reviveAt){
+    reviveAt=time+180;me.hp=maxHp();dirty=true;ring(hero.x,hero.y+14,'#ff7a2a');burst(hero.x,hero.y-20,'#ffb02a',40,240);
+    return log('🔥 불사조의 힘으로 되살아났어요!');
+  }
   me.xp=Math.floor(me.xp*.9);me.hp=maxHp();goHome();
   log('💫 기절해서 마을로 돌아왔어요 (경험치 -10%)');keep();
 }
@@ -299,7 +321,9 @@ function moveTo(o,x,y,speed,dt){
 }
 const keys={};
 function attack(b){
-  const dmg=Math.round(str()*rnd(.85,1.2));
+  const bolt=me.weapon==='thunder'&&Math.random()<.25;
+  const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:1));
+  if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
   b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=.18;hero.face=b.x>=hero.x?1:-1;
   float(b.x,b.y-BEASTS[b.type].size,dmg,'#fff');
   b.hit=.14;burst(b.x,b.y-6,'#fff3a0',7);
@@ -344,6 +368,8 @@ function update(dt){
   const here=regionOf(hero);
   if(here!==lastRegion){lastRegion=here;if(here){const r=REGIONS[here];log(`${r.icon} ${r.name} (권장 Lv.${r.lv})${me.conq.includes(here)?' · 접수한 땅':''}`)}}
   const safe=dist(hero,HOME)<HOME_R;
+  bolts=bolts.filter(q=>(q.t-=dt)>0);
+  if(me.acc==='crystal'&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*.02*dt);
   if(safe&&me.hp<maxHp())me.hp=Math.min(maxHp(),me.hp+maxHp()*.25*dt);
   for(const b of beasts){
     const s=BEASTS[b.type];
@@ -488,6 +514,8 @@ const WEAPON_ART={
     for(const y of [-24,-36,-46]){g.beginPath();g.arc(0,y,2,0,7);g.fillStyle='#fff';g.fill()}}
 };
 WEAPON_ART.ivory=WEAPON_ART.tusk;
+WEAPON_ART.thunder=()=>{stick(-3,-30,6,34,'#3b2a5c');poly([[1,-33],[22,-42],[24,-14],[1,-20]],'#ffd23f');poly([[-1,-33],[-18,-40],[-20,-16],[-1,-20]],'#ffd23f');
+  poly([[6,-36],[1,-25],[7,-26],[3,-14],[14,-30],[8,-29],[13,-37]],'#fff');if(Math.sin(time*14)>.4)blob(rnd(-18,20),rnd(-44,-12),2.5,2.5,'#fff9a0')};
 function armorArt(k){
   const body=[[-12,-2],[12,-2],[15,14],[6,10],[0,15],[-7,10],[-15,14]];
   poly(body,ITEMS[k]?ITEMS[k].look:'#c98b4b');
@@ -499,6 +527,7 @@ function armorArt(k){
   else if(k==='raptorarmor'){for(const x of [-8,0,8])tri(x,1,0,8,4,'#c4361f');for(const x of [-13,13])tri(x,0,x<0?-7:7,-8,4,'#c4361f')}
   else if(k==='scale'){for(const y of [2,7,12])for(const x of [-8,0,8]){g.beginPath();g.arc(x+(y===7?4:0),y,4,0,Math.PI);g.lineWidth=1.5;g.stroke()}
     for(const x of [-13,13])oval(x,0,7,5,'#2f6f61')}
+  else if(k==='phoenix'){for(const x of [-1,1]){poly([[x*11,0],[x*29,-14],[x*22,0],[x*30,3],[x*17,9]],'#ff8a1f');poly([[x*12,1],[x*22,-6],[x*16,6]],'#ffe45c')}oval(0,4,4,5,'#ffe45c')}
   else if(k==='king'){stick(-12,7,24,4,'#ffd23f');oval(0,3,4,4,'#7fd8ff');
     for(const x of [-14,14]){oval(x,0,8,7,'#ffd23f');tri(x,-5,x<0?-4:4,-10,3,'#fff4d6')}}
 }
@@ -509,12 +538,15 @@ function hatArt(k){
   else if(k==='wolfhead'){poly([[-19,-16],[-19,-30],[-15,-47],[-5,-34],[5,-34],[15,-47],[20,-28],[10,-24],[-9,-24]],'#9aa5b3');dot(-6,-30,2);dot(7,-30,2)}
   else if(k==='skull'){poly([[-18,-20],[-18,-36],[-2,-43],[16,-37],[28,-26],[14,-24],[10,-28],[-10,-26]],'#f3ead2');oval(-1,-33,4,4,'#4a2c12');
     for(const x of [13,18,23])tri(x,-25,0,5,2,'#fff')}
+  else if(k==='dragon'){for(const x of [-1,1])poly([[x*9,-30],[x*24,-50],[x*17,-52],[x*5,-36]],'#eafaff');
+    poly([[-15,-27],[-13,-43],[-6,-35],[0,-53],[6,-35],[13,-43],[15,-27]],'#2fb7a0');oval(0,-34,4,4,'#ff3b6b')}
   else if(k==='crown'){poly([[-13,-28],[-15,-46],[-6,-37],[0,-50],[6,-37],[15,-46],[13,-28]],'#ffd23f');oval(0,-33,3,3,'#e8453c');for(const x of [-8,8])oval(x,-32,2,2,'#59c3ff')}
 }
 function accArt(k){
   if(!ITEMS[k])return;
   g.beginPath();g.arc(1,-5,8,.3,2.84);g.lineWidth=1.5;g.strokeStyle=LINE;g.stroke();
-  if(k==='foot'){oval(1,5,3.5,5,'#fff')}
+  if(k==='crystal'){const a=.35+Math.sin(time*4)*.15;blob(1,5,11,11,`rgba(120,230,255,${a})`);poly([[1,-1],[7,5],[1,14],[-5,5]],'#a5f3ff')}
+  else if(k==='foot'){oval(1,5,3.5,5,'#fff')}
   else if(k==='kingfang'){poly([[-3,1],[6,1],[2,14]],'#fff7e0');oval(1.5,1,5,2.5,'#c4361f')}
   else if(k==='shell'){poly([[1,1],[-5,9],[1,7],[7,9]],'#ffc9de')}
   else if(k==='wolftooth'){for(const x of [-4,1,6])tri(x,2,0,8,2,'#fff')}
@@ -528,6 +560,7 @@ function footArt(x,k){
   if(k==='straw'){oval(x,15,5,6,'#f2b98a');oval(x+1,19,7,3,c);return}
   stick(x-4.5,9,9,9,c);oval(x+2,18,7,4.5,c);
   if(k==='furboot'||k==='wolfboot')oval(x,9,6.5,3,'#fff');
+  if(k==='windboot')for(const y of [9,13])poly([[x-4,y],[x-17,y-6],[x-4,y+4]],'#ffffff');
   if(k==='boneboot')stick(x-4.5,12,9,2.5,'#fff');
   if(k==='raptorboot')tri(x-5,13,-9,-7,3,'#ffd23f');
   if(k==='scaleboot'){tri(x+8,19,7,-4,2.5,'#fff4d6');stick(x-4.5,12,9,2.5,'#bff0e0')}
@@ -751,6 +784,11 @@ function drawHome(){
   const f=Math.sin(time*12)*4;
   for(const [w,h,c] of [[14,34,'#ff6b1a'],[9,25,'#ffa62b'],[5,15,'#ffe45c']]){g.beginPath();g.moveTo(fx0-w,fy-4);g.quadraticCurveTo(fx0-w,fy-h*.6,fx0+f*w/14,fy-h-f);g.quadraticCurveTo(fx0+w,fy-h*.6,fx0+w,fy-4);g.quadraticCurveTo(fx0,fy+3,fx0-w,fy-4);g.fillStyle=c;g.fill()}
   for(let i=0;i<4;i++){const p=(time*.6+i*.25)%1;blob(fx0+Math.sin((time+i)*3)*8,fy-30-p*45,2,2,`rgba(255,200,80,${1-p})`)}
+  const {x:sx,y:sy}=STALL;shadow(sx,sy+28,44);
+  stick(sx-32,sy-20,5,46,'#6b3a1f');stick(sx+27,sy-20,5,46,'#6b3a1f');
+  stick(sx-36,sy+4,72,22,'#8b5a2b');oval(sx-16,sy+1,7,6,'#ffd23f');oval(sx,sy+1,6,7,'#7fd8ff');oval(sx+16,sy+1,7,6,'#e8453c');
+  for(let i=0;i<6;i++)poly([[sx-42+i*14,sy-38],[sx-28+i*14,sy-38],[sx-28+i*14,sy-18],[sx-35+i*14,sy-12],[sx-42+i*14,sy-18]],i%2?'#f3ead2':'#c4361f');
+  label('🏪 상점',sx,sy-44,'#ffe45c',13);
   label('🏕️ 마을 (체력 회복)',HOME.x,HOME.y-HOME_R+22,'#fff',13);
 }
 let cam={x:0,y:0},vw=0,vh=0,zoom=1,shade=null;
@@ -759,7 +797,29 @@ function size(){
   shade=g.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.25,vw/2,vh/2,Math.hypot(vw,vh)*.62);
   shade.addColorStop(0,'rgba(8,6,20,0)');shade.addColorStop(1,'rgba(8,6,20,.55)');
 }
+// 지역마다 다른 하늘: 색과 날씨가 서서히 바뀌어요
+const mood={forest:0,jungle:0,snow:0,volcano:0};
+let lastDraw=0,song='village',nextSong='village',songWait=0;
+function atmosphere(dt){
+  const here=me?regionOf(hero):null;
+  for(const k in mood)mood[k]+=((here===k?1:0)-mood[k])*Math.min(1,dt*1.5);
+  const fight=me&&beasts.some(b=>!b.dead&&b.angry&&BEASTS[b.type].boss),want=fight?'boss':here||'village';
+  if(want!==nextSong){nextSong=want;songWait=fight?0:1.2}
+  else if(nextSong!==song&&(songWait-=dt)<=0){song=nextSong;Music.theme(song)}
+}
+function weather(){
+  const tint=(c,a)=>{if(a>.01){g.fillStyle=`rgba(${c},${a})`;g.fillRect(0,0,vw,vh)}};
+  const {forest:f,jungle:j,snow:sn,volcano:v}=mood,wrap=(n,m)=>((n%m)+m)%m;
+  tint('2,16,6',.3*f);tint('0,45,45',.2*j);tint('170,200,255',.1*sn);tint('150,25,0',(.16+Math.sin(time*2)*.05)*v);
+  if(f>.05)for(let i=0;i<26;i++){const x=wrap(i*157+Math.sin(time*.7+i)*60,vw),y=wrap(i*113+Math.cos(time*.9+i*2)*50,vh),a=f*Math.max(0,Math.sin(time*2+i*1.7));
+    blob(x,y,6,6,`rgba(190,255,90,${a*.2})`);blob(x,y,2,2,`rgba(220,255,140,${a})`)}
+  if(j>.05){g.strokeStyle=`rgba(170,220,230,${.45*j})`;g.lineWidth=1.3;g.beginPath();
+    for(let i=0;i<90;i++){const y=wrap(i*97+time*(620+i%5*40),vh+40)-20,x=wrap(i*67-time*120,vw+40)-20;g.moveTo(x,y);g.lineTo(x-4,y+17)}g.stroke()}
+  if(sn>.05)for(let i=0;i<110;i++){const x=wrap(i*83+time*(25+i%7*9)+Math.sin(time+i)*20,vw),y=wrap(i*131+time*(45+i%5*18),vh),r=1+i%3*.9;blob(x,y,r,r,`rgba(255,255,255,${.85*sn})`)}
+  if(v>.05)for(let i=0;i<55;i++){const x=wrap(i*101+Math.sin(time*1.5+i)*35,vw),y=vh-wrap(i*71+time*(40+i%6*16),vh+20),r=1+i%3;blob(x,y,r,r,`rgba(255,${90+i%5*30},30,${v*(.55+Math.sin(time*6+i)*.3)})`)}
+}
 function draw(){
+  atmosphere(Math.min(.05,Math.max(0,time-lastDraw)));lastDraw=time;
   if(!groundReady){makeGround();groundReady=true}
   const d=cv.width/vw,sw=vw/zoom,sh=vh/zoom;
   cam.x=Math.max(0,Math.min(W-sw,hero.x-sw/2));cam.y=Math.max(0,Math.min(W-sh,hero.y-sh/2));
@@ -785,7 +845,10 @@ function draw(){
   for(const p of parts){g.globalAlpha=Math.min(1,p.t*3);blob(p.x,p.y,p.r,p.r,p.color)}g.globalAlpha=1;
   for(const t of texts)label(String(t.msg),t.x,t.y-(1-t.t)*34,t.color,15);
   // 흘러가는 안개, 날리는 불씨, 화면 가장자리의 어둠
+  for(const q of bolts){g.beginPath();let x=q.x+25,y=q.y-230;g.moveTo(x,y);for(let i=1;i<=6;i++){x=q.x+(i<6?rnd(-18,18):0);y=q.y-230+i*38;g.lineTo(x,y)}
+    g.lineWidth=7;g.strokeStyle='#ffe45c99';g.stroke();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
   g.setTransform(d,0,0,d,0,0);
+  weather();
   for(let i=0;i<5;i++){const x=((i*311+time*(9+i*2))%(vw+400))-200,y=(i*197+40)%(vh+60);
     g.save();g.translate(x,y);g.scale(1,.3);const f=g.createRadialGradient(0,0,0,0,0,170);f.addColorStop(0,'rgba(170,180,210,.11)');f.addColorStop(1,'rgba(170,180,210,0)');blob(0,0,170,170,f);g.restore()}
   for(let i=0;i<12;i++){const x=(i*131+Math.sin(time+i)*30+time*6)%vw,y=vh-((i*89+time*(16+i*2))%(vh+20));
@@ -802,10 +865,11 @@ function draw(){
   if(press&&press.drag)for(const [x,y,r,c] of [[press.x,press.y,44,'#fff4'],[press.x+press.dx,press.y+press.dy,20,'#fffb']]){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=c;g.fill()}
 }
 function hud(){
-  $('who').textContent=`Lv.${me.lv} ${me.id}`;
+  $('who').textContent=`Lv.${me.lv} ${me.id} · 💰 ${me.gold.toLocaleString()}`;
   $('hpBar').style.width=Math.max(0,me.hp/maxHp()*100)+'%';$('hpText').textContent=`체력 ${Math.ceil(me.hp)} / ${maxHp()}`;
   $('xpBar').style.width=me.xp/need(me.lv)*100+'%';$('xpText').textContent=`경험치 ${Math.floor(me.xp)} / ${need(me.lv)}`;
   $('stat').textContent=`💪 ${str()}  🛡️ ${def()}  🦴 ${me.kills}  🚩 ${me.conq.length}/4`;
+  $('shopBtn').classList.toggle('hide',dist(hero,HOME)>=HOME_R);
   $('meat').textContent=me.meat;
   if(buffs.str>0)$('stat').textContent+=`  🔴${Math.ceil(buffs.str)}초`;
   if(buffs.def>0)$('stat').textContent+=`  🍄${Math.ceil(buffs.def)}초`;
@@ -887,6 +951,52 @@ function detail(){
   }
 }
 
+/* ---------- 상점 ---------- */
+const STALL={x:HOME.x-112,y:HOME.y+40};
+let shopTab='buy';
+const spare=k=>(me.bag[k]||0)-(me[ITEMS[k].type]===k?1:0); // 착용 중인 1개는 팔지 않아요
+function shopRow(icon,name,info,color,buttons){
+  const row=el('div','row'),text=el('div','txt'),title=el('b','',`${icon} ${name}`);title.style.color=color;
+  text.append(title,el('small','',info));row.append(text);
+  for(const [label,fn,off] of buttons){const b=el('button','',label);b.disabled=!!off;b.onclick=()=>{fn();me.hp=Math.min(me.hp,maxHp());hud();shop()};row.append(b)}
+  $('shopList').append(row);
+}
+function sold(gain){me.gold+=gain;keep()}
+function buy(k){
+  if(me.gold<SHOP[k].price||me.bag[k])return;
+  if(!confirm(`${ITEMS[k].name}을(를) ${SHOP[k].price}원에 살까요?`))return;
+  me.gold-=SHOP[k].price;me.bag[k]=1;me[ITEMS[k].type]=k;keep();
+}
+const bulk=()=>Object.keys(ITEMS).filter(k=>!SHOP[k]&&!Object.values(REGIONS).some(r=>r.trophy===k)&&spare(k)>0);
+function shop(){
+  const list=$('shopList'),top=list.scrollTop;list.textContent='';
+  $('gold').textContent=`💰 ${me.gold.toLocaleString()}원`;
+  $('tabBuy').classList.toggle('on',shopTab==='buy');$('tabSell').classList.toggle('on',shopTab==='sell');
+  if(shopTab==='buy'){
+    for(const k in SHOP){const own=!!me.bag[k],p=SHOP[k].price;
+      shopRow(iconOf(k),ITEMS[k].name,`${statText(k)} · ✨${SHOP[k].power}`,'#e8590c',[[own?'보유 중':`${p.toLocaleString()}원`,()=>buy(k),own||me.gold<p]])}
+    for(const k in SUPPLY)shopRow(USES[k].icon,USES[k].name,`${USES[k].text} · 보유 ${me.use[k]||0}`,'#4a2c12',
+      [[`${SUPPLY[k]}원`,()=>{if(me.gold>=SUPPLY[k]){me.gold-=SUPPLY[k];me.use[k]=(me.use[k]||0)+1;keep()}},me.gold<SUPPLY[k]]]);
+  }else{
+    const spares=bulk(),total=spares.reduce((sum,k)=>sum+spare(k)*priceOf(k),0);
+    if(spares.length){const b=el('button','wide',`안 쓰는 장비 모두 팔기 (+${total.toLocaleString()}원)`);
+      b.onclick=()=>{if(!confirm('착용하지 않은 장비를 모두 팔까요?\n(보스 전리품과 상점 장비는 남겨요)'))return;for(const k of spares){const n=spare(k);me.bag[k]-=n;if(me.bag[k]<1)delete me.bag[k]}sold(total);hud();shop()};list.append(b)}
+    if(me.meat)shopRow('🍖','고기',`${me.meat}개 · 개당 4원`,'#4a2c12',[['1개',()=>{me.meat--;sold(4)}],['전부',()=>{const n=me.meat;me.meat=0;sold(n*4)}]]);
+    for(const k in USES)if(me.use[k]){const p=Math.round((SUPPLY[k]||20)/4);
+      shopRow(USES[k].icon,USES[k].name,`${me.use[k]}개 · 개당 ${p}원`,'#4a2c12',[['1개',()=>{me.use[k]--;sold(p)}]])}
+    for(const k in ITEMS)if(!SHOP[k]&&spare(k)>0)shopRow(iconOf(k),ITEMS[k].name,`${spare(k)}개 · 개당 ${priceOf(k)}원`,rarity(k),
+      [['1개 팔기',()=>{me.bag[k]--;if(me.bag[k]<1)delete me.bag[k];sold(priceOf(k))}]]);
+    if(!list.children.length)list.textContent='팔 수 있는 물건이 없어요. 사냥을 다녀오세요!';
+  }
+  list.scrollTop=top;
+  $('shopModal').classList.remove('hide');
+}
+function openShop(){if(!me)return;shopTab='buy';target=dest=null;auto=false;$('auto').classList.remove('on');$('shopList').scrollTop=0;shop()}
+$('shopBtn').onclick=openShop;
+$('tabBuy').onclick=()=>{shopTab='buy';$('shopList').scrollTop=0;shop()};
+$('tabSell').onclick=()=>{shopTab='sell';$('shopList').scrollTop=0;shop()};
+$('shopClose').onclick=()=>$('shopModal').classList.add('hide');
+
 /* ---------- 입력과 시작 ---------- */
 // 터치: 살짝 누르면 그곳으로 이동/공격, 누른 채 끌면 그 방향으로 계속 이동
 let press=null;
@@ -906,6 +1016,7 @@ function release(e){
   if(!press||e.pointerId!==press.id)return;
   if(!press.drag&&e.type==='pointerup'){
     const p={x:cam.x+e.clientX/zoom,y:cam.y+e.clientY/zoom};
+    if(dist(hero,HOME)<HOME_R&&Math.hypot(p.x-STALL.x,p.y-STALL.y)<48){press=null;return openShop()}
     const hit=beasts.filter(b=>!b.dead&&Math.hypot(b.x-p.x,b.y-p.y)<BEASTS[b.type].size+22).sort((a,b)=>dist(a,p)-dist(b,p))[0];
     stopAuto();target=hit||null;dest=hit?null:p;
   }

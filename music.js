@@ -1,13 +1,7 @@
 'use strict';
-// 직접 작곡한 장엄한 곡: 깊은 지속음 + 거대한 북 + 신비로운 목소리 + 낮은 금관 (사막 서사시 분위기)
+// 직접 작곡한 지역별 음악 (파일 없이 브라우저가 연주해요)
 const Music=(()=>{
-  const BEAT=60/66;
-  const ROOT=[38,38,39,38, 38,43,39,38]; // 레 중심, 반음 위를 섞어 긴장감
-  const VOICE=[ // [박, 음, 길이(박)]
-    [],[[0,69,3],[3,70,1]],[[0,74,2.5],[2.5,70,.5],[3,69,1]],[[0,66,1],[1,67,.5],[1.5,66,.5],[2,62,2]],
-    [],[[0,74,1.5],[1.5,75,.5],[2,74,2]],[[0,79,2],[2,75,1],[3,74,1]],[[0,70,.5],[.5,69,.5],[1,66,1],[2,62,2]]
-  ];
-  let ac=null,master=null,wet=null,noise=null,timer=null,next=0,step=0,on=true,analyser=null;
+  let ac=null,master=null,wet=null,noise=null,bus=null,timer=null,next=0,step=0,on=true,analyser=null,name='village';
   try{on=localStorage.getItem('stoneage-music')!=='off'}catch(e){}
   const hz=n=>440*Math.pow(2,(n-69)/12);
   function env(t,attack,hold,release,vol,echo=.5){ // 음량 곡선 + 울림
@@ -16,7 +10,7 @@ const Music=(()=>{
     v.gain.exponentialRampToValueAtTime(vol,t+attack);
     v.gain.setValueAtTime(vol,t+attack+hold);
     v.gain.exponentialRampToValueAtTime(0.0001,t+attack+hold+release);
-    v.connect(master);send.gain.value=echo;v.connect(send).connect(wet);
+    v.connect(bus.dry);send.gain.value=echo;v.connect(send).connect(bus.echo);
     return v;
   }
   function osc(type,freq,t,dur,to,detune=0){
@@ -24,46 +18,117 @@ const Music=(()=>{
     o.connect(to);o.start(t);o.stop(t+dur+.1);return o;
   }
   function filter(type,freq,to,q=1){const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;f.connect(to);return f}
-  function drone(n,t,dur){
-    const f=filter('lowpass',180,env(t,1.2,dur-1.6,1.4,.16,.3));
+  function vibrato(o,freq,t,dur,rate,amount){
+    const lfo=ac.createOscillator(),depth=ac.createGain();lfo.frequency.value=rate;depth.gain.value=freq*amount;
+    lfo.connect(depth).connect(o.frequency);lfo.start(t);lfo.stop(t+dur);
+  }
+  function drone(n,t,dur,vol=.16){
+    const f=filter('lowpass',180,env(t,1.2,Math.max(0,dur-1.6),1.4,vol,.3));
     f.frequency.linearRampToValueAtTime(520,t+dur*.6);f.frequency.linearRampToValueAtTime(200,t+dur);
     for(const d of [-9,7])osc('sawtooth',hz(n),t,dur+1,f,d);
-    osc('sine',hz(n-12),t,dur+1,env(t,.8,dur-1.2,1.2,.2,.1));
+    osc('sine',hz(n-12),t,dur+1,env(t,.8,Math.max(0,dur-1.2),1.2,vol*1.2,.1));
   }
   function voice(n,t,dur){ // 모음 소리를 흉내 낸 목소리
     const out=env(t,.18,Math.max(0,dur-.3),.6,.16,1),mix=ac.createGain();
     for(const [freq,q,gain] of [[750,6,1],[1150,8,.6],[2700,10,.2]]){const a=ac.createGain();a.gain.value=gain;a.connect(out);mix.connect(filter('bandpass',freq,a,q))}
     const o=osc('sawtooth',hz(n)*.94,t,dur+.6,mix);
-    o.frequency.exponentialRampToValueAtTime(hz(n),t+.16); // 아래에서 끌어올리기
-    const lfo=ac.createOscillator(),depth=ac.createGain();lfo.frequency.value=5.2;depth.gain.value=hz(n)*.012;
-    lfo.connect(depth).connect(o.frequency);lfo.start(t+.25);lfo.stop(t+dur+.7);
+    o.frequency.exponentialRampToValueAtTime(hz(n),t+.16);
+    vibrato(o,hz(n),t+.25,dur+.45,5.2,.012);
   }
-  function brass(n,t,dur){
-    const f=filter('lowpass',150,env(t,dur*.7,0,dur*.35,.17,.6),3);
+  function flute(n,t,dur){ // 숨소리 섞인 피리
+    const o=osc('sine',hz(n),t,dur+.5,env(t,.12,Math.max(0,dur-.2),.45,.17,1));vibrato(o,hz(n),t+.2,dur+.3,4.5,.009);
+    osc('triangle',hz(n+12),t,dur+.4,env(t,.2,Math.max(0,dur-.3),.3,.02,1));
+  }
+  function howl(t){ // 멀리서 들리는 늑대 울음
+    const o=osc('triangle',330,t,2.8,filter('lowpass',1200,env(t,.5,1,1.2,.09,1.4)));
+    o.frequency.exponentialRampToValueAtTime(620,t+.8);o.frequency.setValueAtTime(620,t+1.6);o.frequency.exponentialRampToValueAtTime(390,t+2.7);vibrato(o,520,t+.8,1.8,6,.015);
+  }
+  function mallet(n,t){ // 나무 실로폰
+    osc('sine',hz(n),t,.45,env(t,.004,0,.4,.2,.35));osc('sine',hz(n)*3.9,t,.12,env(t,.003,0,.09,.05,.2));
+  }
+  function bird(t){
+    for(let i=0;i<3;i++){const at=t+i*.14,o=osc('sine',2100+i*120,at,.12,env(at,.01,0,.1,.035,.8));o.frequency.exponentialRampToValueAtTime(3100+i*90,at+.09)}
+  }
+  function bell(n,t){ // 얼음 종
+    for(const [k,vol,len] of [[1,.11,2.4],[2.76,.04,1.2],[5.4,.015,.6]])osc('sine',hz(n)*k,t,len,env(t,.006,0,len,vol,1.1));
+  }
+  function wind(t,dur){
+    const src=ac.createBufferSource();src.buffer=noise;src.loop=true;
+    const f=filter('bandpass',350,env(t,dur*.45,0,dur*.55,.11,.5),2);
+    f.frequency.linearRampToValueAtTime(950,t+dur*.5);f.frequency.linearRampToValueAtTime(400,t+dur);
+    src.connect(f);src.start(t);src.stop(t+dur+.1);
+  }
+  function brass(n,t,dur,vol=.17){
+    const f=filter('lowpass',150,env(t,dur*.7,0,dur*.35,vol,.6),3);
     f.frequency.exponentialRampToValueAtTime(1500,t+dur*.75);
     for(const [k,d] of [[0,-12],[0,11],[7,0]])osc('sawtooth',hz(n+k),t,dur+.2,f,d);
+  }
+  function stab(n,t,len,vol=.14){ // 짧게 몰아치는 저음
+    const f=filter('lowpass',900,env(t,.008,len*.4,len*.6,vol,.25),4);f.frequency.exponentialRampToValueAtTime(220,t+len);
+    osc('sawtooth',hz(n),t,len+.05,f,-8);osc('square',hz(n-12),t,len+.05,f,6);
   }
   function hit(t,vol){ // 거대한 북
     const o=osc('sine',110,t,1.3,env(t,.005,0,1.3,vol,.8));o.frequency.exponentialRampToValueAtTime(34,t+.4);
     rustle(t,260,.25,vol*.7);
   }
+  function tom(t,freq,vol){const o=osc('sine',freq,t,.3,env(t,.004,0,.26,vol,.35));o.frequency.exponentialRampToValueAtTime(freq*.6,t+.2)}
   function rustle(t,freq,len,vol){
     const src=ac.createBufferSource();src.buffer=noise;
     src.connect(filter('lowpass',freq,env(t,.004,0,len,vol,.4)));src.start(t);src.stop(t+len+.05);
   }
-  function play(s,t){ // 1칸 = 16분음표, 16칸 = 1마디
-    const bar=Math.floor(s/16)%8,i=s%16,unit=BEAT/4;
-    if(i===0){
-      drone(ROOT[bar]-0,t,BEAT*4);
-      for(const [at,n,len] of VOICE[bar])voice(n,t+at*BEAT,len*BEAT);
-    }
-    if((bar===3||bar===7)&&i===0)brass(ROOT[bar]+12,t,BEAT*4);
-    if(i===0)hit(t,.75);
-    if(i===7||i===10)hit(t,.3);
-    if(bar>=4&&(i===12||i===14))hit(t,.35);
-    if([0,3,6,8,11,14].includes(i))rustle(t,900,.12,.14); // 손북
-    else if(bar>=2)rustle(t,3500,.05,.035);
-    if(bar===7&&i>=12)hit(t+unit/2,.2);
+  // 곡: bpm과, 16분음표(i)마다 무엇을 연주할지 (bar는 8마디 반복)
+  const VOICE=[[],[[0,69,3],[3,70,1]],[[0,74,2.5],[2.5,70,.5],[3,69,1]],[[0,66,1],[1,67,.5],[1.5,66,.5],[2,62,2]],
+    [],[[0,74,1.5],[1.5,75,.5],[2,74,2]],[[0,79,2],[2,75,1],[3,74,1]],[[0,70,.5],[.5,69,.5],[1,66,1],[2,62,2]]];
+  const FLUTE=[[[0,69,3]],[],[[0,72,1],[1,71,1],[2,64,2]],[],[[0,76,2],[2,74,2]],[[0,72,3]],[[0,71,1],[1,69,3]],[]];
+  const MALLET=[62,0,0,65,0,0,69,0,67,0,65,0,62,0,60,0];
+  const BELL=[[0,81],[6,88],[10,84]];
+  const SONGS={
+    village:{bpm:66,play(bar,i,t,beat){
+      const root=[38,38,39,38,38,43,39,38][bar];
+      if(i===0){drone(root,t,beat*4);for(const [at,n,len] of VOICE[bar])voice(n,t+at*beat,len*beat);if(bar===3||bar===7)brass(root+12,t,beat*4);hit(t,.75)}
+      if(i===7||i===10)hit(t,.3);
+      if(bar>=4&&(i===12||i===14))hit(t,.35);
+      if([0,3,6,8,11,14].includes(i))rustle(t,900,.12,.14);else if(bar>=2)rustle(t,3500,.05,.035);
+    }},
+    forest:{bpm:54,play(bar,i,t,beat){
+      if(i===0){drone([33,33,32,33][bar%4],t,beat*4,.12);for(const [at,n,len] of FLUTE[bar])flute(n,t+at*beat,len*beat);if(bar%4===1)howl(t+beat)}
+      if(i===0||i===3)hit(t,i?.2:.34); // 심장 박동
+      if(i===10&&bar%2)rustle(t,5000,.3,.04);
+    }},
+    jungle:{bpm:96,play(bar,i,t,beat){
+      if(i===0){drone(38,t,beat*4,.07);if(bar%2===0)hit(t,.5);if(bar%3===1)bird(t+beat*2.5)}
+      const n=MALLET[(i+(bar%4>=2?4:0))%16];if(n&&bar!==0)mallet(n+(bar===7?5:0),t);
+      if([0,3,4,7,10,12,14].includes(i))tom(t,i%4===0?130:i%2?260:190,.3);
+      if(i%2===0)rustle(t,6000,.04,.05);
+    }},
+    snow:{bpm:50,play(bar,i,t,beat){
+      if(i===0){
+        drone([45,41,43,40][bar%4],t,beat*4,.07);wind(t,beat*4);
+        const chord=[[64,69,72],[60,65,69],[62,67,71],[59,64,67]][bar%4];for(const n of chord)flute(n,t+.02,beat*3.4);
+      }
+      for(const [at,n] of BELL)if(i===at&&(bar+at)%3!==1)bell(n+[0,-4,-2,-5][bar%4],t);
+    }},
+    volcano:{bpm:104,play(bar,i,t,beat){
+      const root=[36,36,37,36,36,39,37,35][bar];
+      if(i===0){drone(root,t,beat*4,.11);hit(t,.8);if(bar%2)brass(root+12,t,beat*4,.19)}
+      if([0,3,6,8,11,14].includes(i))stab(root+(i===14?1:0),t,beat*.45);
+      if(i===8)hit(t,.6);
+      if([4,12,13].includes(i))tom(t,90,.55);
+      rustle(t,2500,.04,i%4===2?.09:.035);
+    }},
+    boss:{bpm:132,play(bar,i,t,beat){
+      const root=[38,38,39,38,38,41,42,39][bar];
+      if(i===0){drone(root,t,beat*4,.09);brass(root+(bar>=4?24:12),t,beat*4,.15);if(bar%4===3)voice(74,t,beat*3.5);if(bar%4===1)voice(75,t,beat*3.5)}
+      if(i%2===0)stab(root+[0,0,12,0,0,13,0,7][i/2],t,beat*.4,.15);
+      if(i%4===0)hit(t,.65);
+      if(i===6||i===14||(bar===7&&i>8))tom(t,110,.55);
+      rustle(t,4000,.035,i%2?.03:.07);
+    }}
+  };
+  function makeBus(){
+    const dry=ac.createGain(),echo=ac.createGain();dry.connect(master);echo.connect(wet);
+    for(const x of [dry,echo]){x.gain.setValueAtTime(0,ac.currentTime);x.gain.linearRampToValueAtTime(1,ac.currentTime+1)}
+    return {dry,echo};
   }
   function setup(AC){
     ac=new AC();
@@ -75,10 +140,21 @@ const Music=(()=>{
     const hall=ac.createConvolver(),len=ac.sampleRate*3,ir=ac.createBuffer(2,len,ac.sampleRate);
     for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let k=0;k<len;k++)a[k]=(Math.random()*2-1)*Math.pow(1-k/len,3)}
     hall.buffer=ir;wet=ac.createGain();const back=ac.createGain();back.gain.value=.3;wet.connect(hall).connect(back).connect(press);
+    bus=makeBus();
   }
   function schedule(){
     if(next<ac.currentTime)next=ac.currentTime+.05;
-    while(next<ac.currentTime+.4){play(step++,next);next+=BEAT/4}
+    const song=SONGS[name],beat=60/song.bpm;
+    while(next<ac.currentTime+.4){song.play(Math.floor(step/16)%8,step%16,next,beat);step++;next+=beat/4}
+  }
+  function theme(to){ // 지역이 바뀌면 서서히 다음 곡으로
+    if(to===name||!SONGS[to])return;
+    name=to;step=0;
+    if(!ac)return;
+    const old=bus,now=ac.currentTime;
+    for(const x of [old.dry,old.echo]){x.gain.cancelScheduledValues(now);x.gain.setValueAtTime(x.gain.value,now);x.gain.linearRampToValueAtTime(0,now+1.2)}
+    setTimeout(()=>{old.dry.disconnect();old.echo.disconnect()},8000);
+    bus=makeBus();next=now+.1;
   }
   function start(){
     if(!on||timer||document.hidden)return;
@@ -95,6 +171,6 @@ const Music=(()=>{
     return on;
   }
   function wake(){if(!on)return;if(!timer)start();else if(ac.state!=='running')ac.resume()}
-  return {start,stop,wake,toggle,get on(){return on},
+  return {start,stop,wake,toggle,theme,get on(){return on},get song(){return name},
     level(){if(!analyser)return 0;const a=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(a);return Math.max(...a.map(Math.abs))}};
 })();

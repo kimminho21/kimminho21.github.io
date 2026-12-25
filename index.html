@@ -26,6 +26,17 @@ button:active{transform:translateY(2px);box-shadow:none}
 .modal>div{width:100%;max-width:360px;max-height:90vh;overflow:auto;padding:20px;text-align:center;line-height:1.7}
 input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;margin:10px 0;border-radius:12px;border:3px solid #7a4a1f;user-select:text;-webkit-user-select:text}
 .hide{display:none!important}
+#shopBtn{position:fixed;right:8px;top:calc(172px + env(safe-area-inset-top));padding:8px 12px;font-size:14px}
+#shopModal>div{display:flex;flex-direction:column;max-height:92dvh;line-height:1.4;padding:14px}
+.tabs{display:flex;gap:6px;margin:8px 0}
+.tabs button{flex:1;padding:8px}
+#shopList{overflow:auto;min-height:0;height:52dvh;margin-bottom:10px;text-align:left}
+#shopList .row{display:flex;align-items:center;gap:6px;border-bottom:1px dashed #b99a66;padding:7px 2px}
+#shopList .txt{flex:1;min-width:0;font-size:13px}
+#shopList small{display:block;font-size:11px}
+#shopList button{padding:6px 9px;font-size:12px;white-space:nowrap}
+#shopList button.wide{width:100%;margin-bottom:6px}
+button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
 #rankList{text-align:left;font-size:14px;margin:10px 0}
 #bagModal{padding:8px}
 #bagModal>div{padding:12px;max-height:94dvh;line-height:1.4}
@@ -59,6 +70,7 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
   <div id="sync" style="font-size:10px;font-weight:500"></div>
 </div>
 <button id="sound" class="hide" aria-label="배경음악 켜고 끄기">🔊</button>
+<button id="shopBtn" class="hide">🏪 상점</button>
 <div id="log"></div>
 <div id="actions" class="hide">
   <button id="auto">⚔️<small>자동사냥</small></button>
@@ -90,6 +102,13 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
   <div id="bagList"></div>
   <button id="close" style="width:100%">닫기</button>
 </div></div>
+<div id="shopModal" class="modal hide"><div class="panel">
+  <h2>🏪 원시 상점</h2>
+  <b id="gold"></b>
+  <div class="tabs"><button id="tabBuy">사기</button><button id="tabSell">팔기</button></div>
+  <div id="shopList"></div>
+  <button id="shopClose" style="width:100%">닫기</button>
+</div></div>
 <div id="rankModal" class="modal hide"><div class="panel">
   <h2>🏆 레벨 랭킹</h2>
   <div id="rankList"></div>
@@ -104,7 +123,7 @@ input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;marg
   <button id="menuMusic">🔊 음악 끄기</button>
   <p id="menuMsg"></p>
 </div></div>
-<script src="music.js?v=11"></script>
-<script src="game.js?v=11"></script>
+<script src="music.js?v=12"></script>
+<script src="game.js?v=12"></script>
 </body>
 </html>
