@@ -97,7 +97,8 @@ const SHOP={ // 가격과 특수 능력
 const SUPPLY={herb:40,bigmeat:120,power:90,shroom:90,horn2:50};
 // 지역 상점의 고유 장비. 다른 유저가 그 땅을 차지하면 ★강화판이 들어와요
 const ART={}; // 새 장비가 빌려 쓰는 그림
-const priceOf=k=>Math.round(worth(k)*3)+3; // 사냥 아이템을 팔 때 받는 값
+const special=k=>!!(RELICS[k]||SHOP[k]); // 한꺼번에 팔 때는 남겨 두는 귀한 장비
+const priceOf=k=>k.startsWith('sp_')?200000:k.startsWith('myth_')?100000:k.startsWith('relic_')?20000:SHOP[k]?Math.round(SHOP[k].price/2):Math.round(worth(k)*3)+3; // 사냥 아이템을 팔 때 받는 값
 const SPEED={windboot:45,straw:4,furboot:6,hideboot:8,wolfboot:14,boneboot:12,raptorboot:22,scaleboot:20}; // 이동속도 +%
 const ICON={club:'🏏',axe:'🪓',spear:'🔱',blade:'🔪',fang:'⚔️',flower:'🌸',feather:'🪶',wolf:'🐺',skull:'💀',crown:'👑',
   thunder:'⚡',dragon:'🐲',crystal:'💎',foot:'🐾',kingfang:'🐺',shell:'🐚',wolftooth:'🦷',amber:'🔶',egg:'🥚',heart:'❤️'};
@@ -1340,7 +1341,7 @@ const STALL={x:HOME.x-112,y:HOME.y+40},LAND_STALL={x:HOME.x-150,y:HOME.y+35};
 const stallAt=()=>map==='town'?STALL:LAND_STALL;
 const shopNear=()=>map==='town'?dist(hero,HOME)<HOME_R:dist(hero,LAND_STALL)<170;
 let shopTab='buy';
-const spare=k=>RELICS[k]||me[ITEMS[k].type]===k?0:me.bag[k]||0; // 착용 중인 장비는 팔 수 없어요
+const spare=k=>me[ITEMS[k].type]===k?0:me.bag[k]||0; // 착용 중인 장비는 팔 수 없어요
 function shopRow(icon,name,info,color,buttons){
   const row=el('div','row'),text=el('div','txt'),title=el('b','',typeof icon==='string'?`${icon} ${name}`:name);title.style.color=color;if(typeof icon!=='string')title.prepend(icon);
   text.append(title,el('small','',info));row.append(text);
@@ -1353,7 +1354,7 @@ function buy(k){
   if(!confirm(`${ITEMS[k].name}을(를) ${SHOP[k].price}원에 살까요?`))return;
   me.gold-=SHOP[k].price;me.bag[k]=1;me[ITEMS[k].type]=k;keep();
 }
-const bulk=()=>Object.keys(ITEMS).filter(k=>!SHOP[k]&&!Object.values(REGIONS).some(r=>r.trophy===k)&&spare(k)>0);
+const bulk=()=>Object.keys(ITEMS).filter(k=>!special(k)&&!Object.values(REGIONS).some(r=>r.trophy===k)&&spare(k)>0);
 function shop(){
   const list=$('shopList'),top=list.scrollTop;list.textContent='';
   $('gold').textContent=`💰 ${me.gold.toLocaleString()}원`;
@@ -1369,9 +1370,9 @@ function shop(){
     $('shopNote').textContent='';
     const spares=bulk(),total=spares.reduce((sum,k)=>sum+spare(k)*priceOf(k),0);
     if(spares.length){const b=el('button','wide',`안 쓰는 장비만 팔기 (+${total.toLocaleString()}원)`);
-      b.onclick=()=>{if(!confirm('착용하지 않은 장비를 모두 팔까요?\n(보스 전리품과 상점 장비는 남겨요)'))return;for(const k of spares){const n=spare(k);me.bag[k]-=n;if(me.bag[k]<1)delete me.bag[k]}sold(total);hud();shop()};list.append(b)}
+      b.onclick=()=>{if(!confirm('착용하지 않은 장비를 모두 팔까요?\n(보스 전리품, 상점 장비, 전설 이상 장비는 남겨요)'))return;for(const k of spares){const n=spare(k);me.bag[k]-=n;if(me.bag[k]<1)delete me.bag[k]}sold(total);hud();shop()};list.append(b)}
     // 착용 장비를 뺀 모든 것을 한 번에
-    const uses=Object.keys(USES).filter(k=>me.use[k]),every=Object.keys(ITEMS).filter(k=>!SHOP[k]&&spare(k)>0),usePrice=k=>Math.round((SUPPLY[k]||20)/4);
+    const uses=Object.keys(USES).filter(k=>me.use[k]),every=Object.keys(ITEMS).filter(k=>!special(k)&&spare(k)>0),usePrice=k=>Math.round((SUPPLY[k]||20)/4);
     const sum=me.meat*4+uses.reduce((a,k)=>a+me.use[k]*usePrice(k),0)+every.reduce((a,k)=>a+spare(k)*priceOf(k),0);
     if(sum){const b=el('button','wide',`💰 전부 팔기 (+${sum.toLocaleString()}원)`);
       b.onclick=()=>{if(!confirm('고기, 소모품, 착용하지 않은 장비를 모두 팔까요?\n(보스 전리품도 팔려요. 착용 장비, 상점 장비, 전설 유물은 남겨요)'))return;
@@ -1379,8 +1380,9 @@ function shop(){
     if(me.meat)shopRow('🍖','고기',`${me.meat}개 · 개당 4원`,'#4a2c12',[['1개',()=>{me.meat--;sold(4)}],['전부',()=>{const n=me.meat;me.meat=0;sold(n*4)}]]);
     for(const k in USES)if(me.use[k]){const p=Math.round((SUPPLY[k]||20)/4);
       shopRow(USES[k].icon,USES[k].name,`${me.use[k]}개 · 개당 ${p}원`,'#4a2c12',[['1개',()=>{me.use[k]--;sold(p)}],['전부',()=>{const n=me.use[k];me.use[k]=0;sold(n*p)}]])}
-    for(const k in ITEMS)if(!SHOP[k]&&spare(k)>0)shopRow(pic(k),ITEMS[k].name,`${spare(k)}개 · 개당 ${priceOf(k)}원`,rarity(k),
-      [['1개',()=>{me.bag[k]--;if(me.bag[k]<1)delete me.bag[k];sold(priceOf(k))}],['전부',()=>{const n=spare(k);delete me.bag[k];sold(n*priceOf(k))}]]);
+    const sure=(k,n)=>!special(k)||confirm(`${ITEMS[k].name} ${n}개를 ${(n*priceOf(k)).toLocaleString()}원에 팔까요?`);
+    for(const k in ITEMS)if(spare(k)>0)shopRow(pic(k),ITEMS[k].name,`${spare(k)}개 · 개당 ${priceOf(k)}원`,rarity(k),
+      [['1개',()=>{if(!sure(k,1))return;me.bag[k]--;if(me.bag[k]<1)delete me.bag[k];sold(priceOf(k))}],['전부',()=>{const n=spare(k);if(!sure(k,n))return;delete me.bag[k];sold(n*priceOf(k))}]]);
     if(!list.children.length)list.textContent='팔 수 있는 물건이 없어요. 사냥을 다녀오세요!';
   }
   list.scrollTop=top;
