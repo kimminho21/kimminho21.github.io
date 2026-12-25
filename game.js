@@ -237,7 +237,6 @@ async function publishRank(p){
   try{await request('ranks/'+encodeURIComponent(p.id),{method:'PUT',body,keepalive:true});lastRank=body}catch(e){}
 }
 let rankSeq=0;
-let rankTab='lv';
 async function showRank(){
   const seq=++rankSeq,list=$('rankList');
   $('rankModal').classList.remove('hide');list.textContent='불러오는 중...';
@@ -248,16 +247,14 @@ async function showRank(){
   if(seq!==rankSeq)return;
   rows=rows.filter(r=>r&&typeof r.id==='string'&&Number.isFinite(r.lv))
     .sort((a,b)=>b.lv-a.lv||(b.xp||0)-(a.xp||0));
-  const deep=rankTab==='cave';
-  if(deep)rows=rows.filter(r=>Number(r.cave)>0).sort((a,b)=>b.cave-a.cave||b.lv-a.lv);
-  $('rankLv').classList.toggle('on',!deep);$('rankCave').classList.toggle('on',deep);
-  list.textContent=rows.length?'':'아직 기록이 없어요';
+  rows=rows.filter(r=>Number(r.cave)>0).sort((a,b)=>b.cave-a.cave||b.lv-a.lv);
+  list.textContent=rows.length?'':'아직 동굴에 도전한 사람이 없어요. 첫 기록을 남겨보세요!';
   const mine=rows.findIndex(r=>r.id===me.id);
   rows.forEach((r,i)=>{
     if(i>=20&&i!==mine)return;
     const row=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');
     a.textContent=`${['🥇','🥈','🥉'][i]||i+1+'위'} ${r.id}`;
-    b.textContent=deep?`🕳️ ${Number(r.cave)}층 · Lv.${r.lv}`:`Lv.${r.lv} · 🚩${Number(r.conq)||0} · 🦴${Number(r.kills)||0}`;
+    b.textContent=`🕳️ ${Number(r.cave)}층 · Lv.${r.lv}`;
     if(i===mine)row.className='me';
     row.append(a,b);list.append(row);
   });
@@ -312,8 +309,8 @@ const CAVE_R=420,CAVE_LINE=['raptor','saber','trike','wolfking','mammoth','rapto
 let floor=0,caveWait=0;
 function spawnFloor(){
   const type=CAVE_LINE[(floor-1)%CAVE_LINE.length],base=BEASTS[type],a=rnd(Math.PI*1.2,Math.PI*1.8);
-  const hp=Math.round(500*Math.pow(1.2,floor-1)),x=HOME.x+Math.cos(a)*300,y=HOME.y+Math.sin(a)*300;
-  const stat={name:base.name,lv:floor,hp,atk:Math.round(28*Math.pow(1.15,floor-1)),xp:Math.round(60*Math.pow(floor,1.5)),
+  const n=floor-1,hp=300+180*n+5*n*n,x=HOME.x+Math.cos(a)*300,y=HOME.y+Math.sin(a)*300;
+  const stat={name:base.name,lv:floor,hp,atk:24+8*n,xp:Math.round(60*Math.pow(floor,1.5)),
     speed:Math.min(170,90+floor*3),size:base.size,boss:floor%5===0};
   beasts=[{type,stat,x,y,wx:x,wy:y,ox:x,oy:y,hp,max:hp,hard:false,cd:1,angry:true,chase:true,back:false,dead:0,wt:0,face:1,slam:null,slamWait:3}];
   if(auto)target=beasts[0];
@@ -1300,8 +1297,6 @@ $('auto').onclick=()=>{auto=!auto;target=dest=null;$('auto').classList.toggle('o
 $('eat').onclick=()=>{eat();hud()};
 $('bag').onclick=()=>{picked=null;bag()};
 $('rank').onclick=showRank;
-$('rankLv').onclick=()=>{rankTab='lv';showRank()};
-$('rankCave').onclick=()=>{rankTab='cave';showRank()};
 const soundIcon=()=>{$('sound').textContent=Music.on?'🔊':'🔇'};
 $('sound').onclick=()=>{Music.toggle();soundIcon();$('sound').blur()};
 soundIcon();
