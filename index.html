@@ -3,260 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>차트 타기 🏄 가짜 주식 서핑 게임</title>
+<title>원시시대 🦕 사냥 RPG</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#0d1020;color:#eef;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
-#app{display:flex;flex-direction:column;height:100dvh;max-width:720px;margin:auto;padding:12px;gap:8px}
-#top{display:flex;justify-content:space-between;align-items:flex-end}
-#money{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
-#info{text-align:right;font-size:14px;color:#9aa}
-#time{font-size:24px;font-weight:700;color:#fff}
-#news{min-height:40px;border-radius:10px;background:#191e36;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;padding:6px 10px;text-align:center}
-#wrap{flex:1;position:relative;min-height:0;border-radius:14px;overflow:hidden;background:#12162a}
-canvas{position:absolute;inset:0;width:100%;height:100%}
-#status{display:flex;justify-content:space-between;font-size:15px;font-weight:700;min-height:22px}
-#btns{display:flex;gap:10px}
-button{font:inherit;border:0;color:#fff;border-radius:16px;font-weight:800;cursor:pointer;touch-action:none}
-.hold{flex:1;height:96px;font-size:22px}
-.hold small{display:block;font-size:12px;font-weight:500;opacity:.8}
-#long{background:#e5383b}#short{background:#2f6fed}
-.hold.on{transform:scale(.96);filter:brightness(1.3)}
-#screen{position:absolute;inset:0;background:rgba(10,12,28,.94);display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:20px;gap:12px;overflow:auto;z-index:2}
-#screen h1{font-size:34px}
-#screen p{line-height:1.7;color:#ccd;font-size:15px}
-#start{background:#f5b301;color:#201600;font-size:20px;padding:14px 40px}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#7ec850;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#4a2c12}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.panel{background:#fff3d6;border:3px solid #7a4a1f;border-radius:14px;box-shadow:0 3px 0 #0003}
+#hud{position:fixed;left:8px;top:8px;width:220px;padding:8px 10px;font-size:13px;font-weight:700}
+.bar{height:13px;border-radius:7px;background:#d9c49a;overflow:hidden;margin:3px 0;position:relative}
+.bar i{display:block;height:100%}
+.bar span{position:absolute;inset:0;font-size:10px;line-height:13px;text-align:center}
+#log{position:fixed;left:8px;right:8px;bottom:82px;text-align:center;font-weight:800;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;font-size:14px;line-height:1.5}
+#actions{position:fixed;left:8px;right:8px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
+button{font:inherit;font-weight:800;color:#4a2c12;background:#ffd666;border:3px solid #7a4a1f;border-radius:14px;padding:12px 6px;cursor:pointer}
+#actions button{flex:1;font-size:13px;white-space:nowrap}
+button.on{background:#ff8a4c;color:#fff}
+.modal{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal>div{width:100%;max-width:360px;max-height:90vh;overflow:auto;padding:20px;text-align:center;line-height:1.7}
+input{font:inherit;font-size:18px;text-align:center;width:100%;padding:10px;margin:10px 0;border-radius:12px;border:3px solid #7a4a1f;user-select:text;-webkit-user-select:text}
 .hide{display:none!important}
-#tabs{display:flex;gap:6px}
-#tabs button{flex:1;padding:9px;border-radius:10px;background:#191e36;color:#889;font-size:15px}
-#tabs button.sel{background:#303a66;color:#fff}
-#tabs button:disabled{opacity:.4;cursor:default}
-#board{display:none;flex:1;min-height:0;overflow:auto;text-align:center}
-#app.board>:not(#tabs):not(#board){display:none}
-#app.board #board{display:block}
-#refresh{margin-top:16px;padding:10px 20px;background:#303a66;font-size:14px}
-#upload{min-height:1.5em;font-size:13px!important}
-#name{font:inherit;font-size:18px;text-align:center;width:220px;padding:10px;border-radius:12px;border:2px solid #445;background:#191e36;color:#fff;user-select:text;-webkit-user-select:text}
-#rank{width:100%;max-width:420px;margin:8px auto 0;font-size:16px;border-collapse:collapse}
-#rank caption{padding:10px;font-weight:800;font-size:18px}
-#rank td{padding:11px 8px;border-bottom:1px solid #2a3050;text-align:left}
-#rank td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-#rank tr.me{color:#f5b301;font-weight:800}
+#bagList{text-align:left;font-size:14px;margin:10px 0}
+#bagList div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #b99a66;padding:6px 0}
+#bagList button{padding:4px 10px;font-size:12px}
 </style>
 </head>
 <body>
-<div id="app">
-  <nav id="tabs"><button id="tabGame" class="sel">🎮 게임</button><button id="tabRank">🏆 랭킹</button></nav>
-  <div id="top">
-    <div><div style="font-size:13px;color:#9aa">내 자산 (게임 머니)</div><div id="money">1,000,000원</div></div>
-    <div id="info"><div id="time">60초</div>최고 <span id="best">-</span></div>
-  </div>
-  <div id="news">📅 장 시작 전</div>
-  <div id="wrap">
-    <canvas id="c"></canvas>
-    <div id="screen">
-      <h1>🏄 차트 타기</h1>
-      <p id="msg">2021년 이후 <b>실제 국내 주가</b>로 약 1년(245거래일)을 매매해요.<br>
-      어떤 테마인지는 끝나면 공개돼요.<br><br>
-      <b style="color:#ff6b6b">오를 것 같으면 빨간 버튼</b>을 꾹,<br>
-      <b style="color:#6ea0ff">내릴 것 같으면 파란 버튼</b>을 꾹.<br>
-      손을 떼면 청산돼요. (PC: ← → 방향키)<br><br>
-      🔥 오래 누를수록 배율이 올라가요 (x2→x5, 손실도 커져요)<br>
-      💸 살 때마다 수수료가 있어요</p>
-      <input id="name" maxlength="10" placeholder="별명 (랭킹에 공개돼요)" autocomplete="off">
-      <button id="start">장 시작!</button>
-      <p id="upload"></p>
-      <p style="font-size:12px;color:#778">과거 시세를 바탕으로 한 연습용 게임이에요. 투자 권유가 아니에요.</p>
-    </div>
-  </div>
-  <div id="status"><span id="pos">관망 중</span><span id="combo">배율 x2</span></div>
-  <div id="btns">
-    <button class="hold" id="long">📈 올라간다<small>꾹 누르기 (←)</small></button>
-    <button class="hold" id="short">📉 내려간다<small>꾹 누르기 (→)</small></button>
-  </div>
-  <div id="board">
-    <table id="rank"></table>
-    <button id="refresh">🔄 새로고침</button>
-  </div>
+<canvas id="c"></canvas>
+<div id="hud" class="panel hide">
+  <div id="who"></div>
+  <div class="bar"><i id="hpBar" style="background:#ff6b5a"></i><span id="hpText"></span></div>
+  <div class="bar"><i id="xpBar" style="background:#59c3ff"></i><span id="xpText"></span></div>
+  <div id="stat"></div>
+  <div id="sync" style="font-size:10px;font-weight:500"></div>
 </div>
-<script src="data.js"></script>
-<script>
-const $=id=>document.getElementById(id);
-const cv=$('c'),g=cv.getContext('2d');
-const START=1e6,BARS=245,HIST=90,DUR=60,BAR=DUR/BARS,FEE=0.002,LEV=[2,3,4,5],LEVSEC=2;
-let price,chart,view,from,idx,cash,pos,left,running=false,acc,last,trades,wins,pops;
-let best=0;try{best=+localStorage.getItem('chartsurf-best-hold')||0}catch(e){}
-const won=v=>Math.round(v).toLocaleString('ko-KR')+'원';
-const DB='https://kimminho21-default-rtdb.firebaseio.com/scores.json';
-try{$('name').value=localStorage.getItem('chartsurf-name')||''}catch(e){}
-function rankNote(text){const t=$('rank');t.textContent='';t.createCaption().textContent=text}
-let rankSeq=0;
-async function showRanks(me){
-  const seq=++rankSeq;rankNote('🏆 랭킹 불러오는 중...');
-  try{
-    const res=await fetch(DB+'?orderBy=%22score%22&limitToLast=100',{cache:'no-store'});
-    if(!res.ok)throw new Error(res.status);
-    const seen=new Set(),top=Object.values(await res.json()||{})
-      .sort((a,b)=>b.score-a.score)
-      .filter(r=>!seen.has(r.name)&&seen.add(r.name)).slice(0,10);
-    if(seq!==rankSeq)return;
-    rankNote(top.length?'🏆 전체 랭킹 TOP 10':'🏆 첫 번째 기록의 주인공이 되어보세요!');
-    top.forEach((r,i)=>{
-      const tr=$('rank').insertRow();if(me&&r.name===me)tr.className='me';
-      for(const v of [['🥇','🥈','🥉'][i]||i+1,r.name,won(r.score)])tr.insertCell().textContent=v;
-    });
-  }catch(e){if(seq===rankSeq)rankNote('랭킹을 불러오지 못했어요 😢')}
-}
-async function addRank(score){
-  const name=player,note=t=>{if(!running)$('upload').textContent=t};
-  note('랭킹에 기록 올리는 중...');
-  let ok=false;
-  try{ok=(await fetch(DB,{method:'POST',body:JSON.stringify({name,score:Math.round(score)})})).ok}catch(e){}
-  note(ok?'✅ 랭킹에 올렸어요! 위의 🏆 랭킹에서 확인해보세요':'이번 기록은 올리지 못했어요 😢');
-  if($('app').classList.contains('board'))showRanks(name);
-}
-function tab(rank){
-  if(running)return;
-  $('app').classList.toggle('board',rank);
-  $('tabRank').classList.toggle('sel',rank);$('tabGame').classList.toggle('sel',!rank);
-  if(rank)showRanks(player||$('name').value.trim());else size();
-}
-function lockTabs(on){$('tabGame').disabled=$('tabRank').disabled=on}
-$('tabGame').onclick=()=>tab(false);
-$('tabRank').onclick=()=>tab(true);
-$('refresh').onclick=()=>showRanks(player||$('name').value.trim());
-let player='';
-const showBest=()=>$('best').textContent=best?won(best):'-';
-const pnl=()=>pos?pos.gain-pos.amt*FEE:0;
-const equity=()=>cash+pnl();
-const rnd=(a,b)=>a+Math.random()*(b-a);
-
-const day=d=>`${String(d).slice(0,4)}.${String(d).slice(4,6)}.${String(d).slice(6)}`;
-const dayNote=()=>{$('news').textContent=`📅 ${idx-HIST+1} / ${BARS}일째 · 테마는 끝나고 공개`};
-function reset(){
-  chart=CHARTS[Math.random()*CHARTS.length|0];
-  // 마지막 날은 장중 값일 수 있어 제외
-  const first=HIST+Math.floor(Math.random()*(chart.k.length-HIST-BARS));
-  from=first;
-  const base=chart.k[first-1][3];
-  view=chart.k.slice(first-HIST,first+BARS).map(b=>b.map(v=>v/base*10000));
-  idx=HIST-1;price=view[idx][3];
-  cash=START;pos=null;left=DUR;acc=0;trades=0;wins=0;pops=[];
-}
-function tick(){
-  if(idx>=view.length-1)return;
-  const prev=price;price=view[++idx][3];dayNote();
-  // 그 순간의 배율로만 손익을 쌓아요 (배율이 올라도 지난 구간엔 적용 안 됨)
-  if(pos)pos.gain+=pos.amt*pos.dir*pos.lev*(price-prev)/pos.entry;
-}
-function open(dir){
-  if(!running||pos||cash<=0)return;
-  pos={dir,entry:price,lev:LEV[0],amt:cash,gain:0,t:0};trades++;
-}
-function close(dir){
-  if(!pos||(dir&&pos.dir!==dir))return;
-  const p=pnl();cash=Math.max(0,cash+p);pos=null;
-  if(p>0){wins++;pop('+'+won(p),'#ff6b6b');navigator.vibrate?.(20)}
-  else pop(won(p),'#6ea0ff')
-}
-function pop(text,color){pops.push({text,color,t:0})}
-function end(reason){
-  close();running=false;release();lockTabs(false);
-  const r=(cash/START-1)*100;
-  const title=cash<START*.5?'🐣 주린이':cash<START?'🐜 개미':cash<START*1.5?'🐜💪 똑똑한 개미':cash<START*3?'🦸 슈퍼 개미':'👑 여의도의 전설';
-  const record=cash>best;
-  if(record){best=cash;try{localStorage.setItem('chartsurf-best-hold',Math.round(cash))}catch(e){}}
-  showBest();addRank(cash);
-  $('msg').innerHTML=`${reason}<br><br><span style="font-size:30px;font-weight:800">${title}</span><br><b style="font-size:24px">${won(cash)}</b><br><span style="color:${r>=0?'#ff6b6b':'#6ea0ff'}">수익률 ${r>=0?'+':''}${r.toFixed(1)}%</span><br>매매 ${trades}번 · 승리 ${wins}번${record?'<br>🎉 최고 기록 경신!':''}`;
-  const seen=idx-HIST+1,hold=(price/view[HIST-1][3]-1)*100;
-  $('msg').innerHTML+=`<br><br>🔍 <b style="font-size:20px;color:#f5b301">${chart.name}</b><br>${day(chart.d[from])} ~ ${day(chart.d[from+seen-1])}<br>${chart.stocks.length?`<span style="font-size:12px;color:#9aa">${chart.stocks.join(' · ')} 평균</span><br>`:''}그냥 들고 있었다면 ${hold>=0?'+':''}${hold.toFixed(1)}%`;
-  $('start').textContent='한 판 더!';
-  $('start').disabled=true;setTimeout(()=>$('start').disabled=false,700);
-  $('news').textContent='🔍 이번 차트: '+chart.name;$('screen').classList.remove('hide');$('screen').scrollTop=0;
-}
-function size(){
-  const d=devicePixelRatio||1,r=cv.getBoundingClientRect();
-  cv.width=r.width*d;cv.height=r.height*d;g.setTransform(d,0,0,d,0,0);
-}
-function draw(dt){
-  const w=cv.clientWidth,h=cv.clientHeight;g.clearRect(0,0,w,h);
-  const line=view.slice(idx-HIST+1,idx+1).map(b=>b[3]);
-  let lo=Math.min(...line),hi=Math.max(...line);
-  if(pos){lo=Math.min(lo,pos.entry);hi=Math.max(hi,pos.entry)}
-  const pad=Math.max((hi-lo)*.15,price*.01);lo-=pad;hi+=pad;
-  const X=i=>i/(HIST-1)*(w-40),Y=v=>h-(v-lo)/(hi-lo)*h;
-  g.lineWidth=3;g.lineJoin=g.lineCap='round';
-  for(let i=1;i<line.length;i++){
-    g.strokeStyle=line[i]>=line[i-1]?'#ff5a5f':'#4d8bff';
-    g.beginPath();g.moveTo(X(i-1),Y(line[i-1]));g.lineTo(X(i),Y(line[i]));g.stroke();
-  }
-  if(pos){
-    g.setLineDash([6,6]);g.lineWidth=1.5;g.strokeStyle='#f5b301';
-    g.beginPath();g.moveTo(0,Y(pos.entry));g.lineTo(w,Y(pos.entry));g.stroke();g.setLineDash([]);
-    g.fillStyle='#f5b301';g.font='bold 12px system-ui';g.textAlign='left';g.fillText('진입가',8,Y(pos.entry)-6);
-  }
-  g.textAlign='center';g.font='28px system-ui';g.fillStyle='#fff';
-  g.fillText(pos?(pnl()>0?'🤩':'😱'):'🏄',X(HIST-1),Y(price)-8);
-  pops=pops.filter(p=>(p.t+=dt)<1);
-  g.font='bold 24px system-ui';
-  for(const p of pops){g.globalAlpha=1-p.t;g.fillStyle=p.color;g.fillText(p.text,w/2,h*.4-p.t*50)}
-  g.globalAlpha=1;
-}
-function hud(){
-  const e=equity();
-  $('money').textContent=won(e);
-  $('money').style.color=e>START?'#ff6b6b':e<START?'#6ea0ff':'#eef';
-  $('time').textContent=Math.ceil(Math.max(0,left))+'초';
-  if(pos){const p=pnl()/pos.amt*100;$('pos').textContent=`${pos.dir>0?'📈 롱':'📉 인버스'} x${pos.lev}  ${p>=0?'+':''}${p.toFixed(1)}%`}
-  else $('pos').textContent='👀 관망 중';
-  $('combo').textContent=`${pos&&pos.lev>LEV[0]?'🔥 ':''}배율 x${pos?pos.lev:LEV[0]}`;
-}
-function frame(now){
-  const dt=Math.min(.1,(now-last)/1000||0);last=now;
-  if(running){
-    left-=dt;acc+=dt;
-    if(pos){
-      pos.t+=dt;
-      const next=LEV[Math.min(Math.floor(pos.t/LEVSEC),LEV.length-1)];
-      if(next>pos.lev){pos.lev=next;pop('🔥 배율 x'+next,'#f5b301')}
-    }
-    while(acc>=BAR){
-      acc-=BAR;tick();
-      if(equity()<START*.2){end('💥 증거금 부족! 강제 청산됐어요');break}
-    }
-    if(running&&left<=0){while(idx<view.length-1)tick();end('🔔 장 마감!')}
-  }
-  hud();draw(dt);requestAnimationFrame(frame);
-}
-let held=[];
-function press(dir){
-  if(!running||held.includes(dir))return;
-  held.push(dir);close();open(dir);paint();
-}
-function lift(dir){
-  if(!held.includes(dir))return;
-  held=held.filter(d=>d!==dir);
-  if(pos&&pos.dir===dir){close(dir);if(held.length)open(held[held.length-1])}
-  paint();
-}
-function release(){held=[];paint()}
-function paint(){$('long').classList.toggle('on',held.includes(1));$('short').classList.toggle('on',held.includes(-1))}
-for(const [id,dir] of [['long',1],['short',-1]]){
-  const b=$(id);
-  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);press(dir)});
-  for(const t of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>lift(dir));
-  b.addEventListener('contextmenu',e=>e.preventDefault());
-}
-const KEY={ArrowLeft:1,ArrowRight:-1};
-addEventListener('keydown',e=>{if(running&&KEY[e.key]){e.preventDefault();if(!e.repeat)press(KEY[e.key])}});
-addEventListener('keyup',e=>{if(KEY[e.key])lift(KEY[e.key])});
-addEventListener('blur',()=>{for(const d of [...held])lift(d)});
-$('start').onclick=()=>{
-  player=$('name').value.trim()||'익명';
-  try{localStorage.setItem('chartsurf-name',$('name').value.trim())}catch(e){}
-  $('name').blur();$('upload').textContent='';lockTabs(true);reset();running=true;$('screen').classList.add('hide');dayNote();$('start').blur()};
-addEventListener('resize',size);
-reset();showBest();size();requestAnimationFrame(frame);
-</script>
+<div id="log"></div>
+<div id="actions" class="hide">
+  <button id="auto">⚔️ 자동사냥</button>
+  <button id="eat">🍖 고기 <span id="meat">0</span></button>
+  <button id="bag">🎒 가방</button>
+  <button id="home">🏕️ 마을</button>
+</div>
+<div id="login" class="modal"><div class="panel">
+  <h1>🦴 원시시대</h1>
+  <p>사냥하고, 강해지고, 티라노에 도전하세요!</p>
+  <input id="id" maxlength="10" placeholder="아이디 (2~10자)" autocomplete="off">
+  <button id="start" style="width:100%">모험 시작</button>
+  <p id="loginMsg" style="font-size:12px;color:#c0392b"></p>
+  <p style="font-size:12px">화면을 누르면 이동, 동물을 누르면 공격해요.<br>PC는 방향키로도 움직여요.<br>비밀번호가 없어서 같은 아이디를 쓰면 같은 캐릭터예요.</p>
+</div></div>
+<div id="bagModal" class="modal hide"><div class="panel">
+  <h2>🎒 가방</h2>
+  <div id="bagList"></div>
+  <button id="close" style="width:100%">닫기</button>
+</div></div>
+<script src="game.js"></script>
 </body>
 </html>
