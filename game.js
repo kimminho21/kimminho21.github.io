@@ -486,7 +486,7 @@ function eat(){
   if(me.hp>=maxHp())return log('배가 불러요');
   me.meat--;me.hp=Math.min(maxHp(),me.hp+Math.max(40,maxHp()*.35));dirty=true;
 }
-const PACE=.5; // 모두의 이동 속도 배율. 느리게 하려면 줄이고 빠르게 하려면 늘려요
+const PACE=.33; // 모두의 이동 속도 배율. 느리게 하려면 줄이고 빠르게 하려면 늘려요
 function moveTo(o,x,y,speed,dt){
   const dx=x-o.x,dy=y-o.y,d=Math.hypot(dx,dy);
   if(d<1)return false;
@@ -584,7 +584,7 @@ function update(dt){
       }
       continue;
     }
-    if(b.angry&&s.boss&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:85,t:1.3};continue}
+    if(b.angry&&s.boss&&dist(b,hero)<400&&(b.slamWait-=dt)<=0){b.slamWait=6;b.slam={x:hero.x,y:hero.y,r:60,t:1.3};continue}
     if(b.angry){
       if(dist(b,hero)>s.size+24)moveTo(b,hero.x,hero.y,b.chase?Math.max(150,s.speed):s.speed,dt); // 쫓을 땐 더 빨라요
       else if(b.cd<=0){
