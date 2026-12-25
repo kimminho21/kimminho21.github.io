@@ -174,7 +174,7 @@ const harm=(atk,mul=1)=>Math.max(1,Math.round(atk*atk/(atk+def()+1)*mul*guard())
 const healRate=()=>(map==='cave'?1/(1+floor/20):1)*(beasts.some(b=>b.hidden&&b.angry&&!b.dead)?.2:1); // 동굴은 깊을수록, 히든 몬스터와 싸울 때는 더욱 회복이 안 돼요
 const maxHp=()=>Math.round((100+(me.lv-1)*22+gear('hp'))*bonus());
 const worth=key=>ITEMS[key]?ITEMS[key].str*2+ITEMS[key].def*2+ITEMS[key].hp/8+(SPEED[key]||0)/2:0;
-const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],took:{},cave:0,gold:0,kills:0,face:null,t:0});
+const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],took:{},cave:0,gold:0,kills:0,beat:{},face:null,t:0}); // beat: 히든 몬스터를 쓰러뜨린 횟수
 function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
   const p=newPlayer(id),num=(v,min,dflt)=>Number.isFinite(v)&&v>=min?v:dflt;
   if(!d||typeof d!=='object')return p;
@@ -185,6 +185,7 @@ function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
   for(const k in d.bag||{})if(ITEMS[k])p.bag[k]=Math.floor(num(d.bag[k],1,1));
   for(const k in d.use||{})if(USES[k])p.use[k]=Math.floor(num(d.use[k],0,0));
   for(const slot in SLOTS)if(ITEMS[d[slot]]&&ITEMS[d[slot]].type===slot)p[slot]=d[slot];
+  for(const k in HIDDEN)if(d.beat&&num(d.beat[k],1,0))p.beat[k]=Math.floor(d.beat[k]);
   p.face=faceOf(d.face);
   return p;
 }

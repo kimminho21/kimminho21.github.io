@@ -36,12 +36,18 @@ function makeHidden(k,x,y,stat){
 // 지역에 나오는 히든 몬스터는 모두 레벨 100이 넘어요. 유물급 장비 없이는 이기기 어려워요
 {const L={h1:105,h7:110,h5:115,h4:120,h6:125,h2:130,h3:140,h0:199};
   for(const [k,lv] of Object.entries(L)){const x=(lv-100)/100;Object.assign(HIDDEN[k],{lv,hp:Math.round(240000*(1+x*3.4)),atk:Math.round(1400*(1+x*2.6))})}}
+// 레벨 제한이 없어요. 내 레벨과 동굴 기록을 따라 강해지고, 쓰러뜨릴 때마다 10레벨씩 더 세져서 돌아와요
+function hiddenStat(k){
+  const h=HIDDEN[k],n=me.beat[k]||0,m=h.boss?1.6:1,up=Math.max(0,me.lv-100);
+  const lv=h.lv+up+Math.floor(me.cave/2)+n*10,f=Math.max(1,me.cave),grow=1+up*.006;
+  return {lv,hp:Math.round(Math.max(h.hp,floorHp(f-(f%5?0:1))*1.8*m)*grow*(1+n*.08)),atk:Math.round(Math.max(h.atk,floorAtk(f)*1.25*(h.boss?1.15:1))*grow*(1+n*.04))};
+}
 // 지역: 들어설 때, 그리고 머무는 동안 가끔 나타나요
 function appear(k=pickHidden()){
   const h=HIDDEN[k],a=rnd(0,Math.PI*2),x=Math.max(80,Math.min(W-80,hero.x+Math.cos(a)*260)),y=Math.max(80,Math.min(W-80,hero.y+Math.sin(a)*220));
-  const b=makeHidden(k,x,y,{lv:h.lv,hp:h.hp,atk:h.atk});
+  const st=hiddenStat(k),b=makeHidden(k,x,y,st);
   say(b,oneOf(h.say),4);beasts.push(b);
-  announce('⚠️ 히든 몬스터 출몰!',`Lv.${h.lv} ${h.title} ${h.name}`,h.boss?'#ffd23f':'#ff8ad0');
+  announce('⚠️ 히든 몬스터 출몰!',`Lv.${st.lv} ${h.title} ${h.name}`,h.boss?'#ffd23f':'#ff8ad0');
   burst(x,y,'#ffd23f',30,220);return b;
 }
 function hiddenTick(dt){
@@ -65,8 +71,8 @@ function caveHidden(){
   announce(`⚠️ ${floor}층 히든 몬스터!`,`${h.title} ${h.name}`,h.boss?'#ffd23f':'#ff8ad0');banner.t=2.4;
 }
 function beatHidden(b){
-  const h=HIDDEN[b.type],gold=(400+h.lv*150)*h.reward,xp=Math.round(need(me.lv)*.25*h.reward);
-  beasts.splice(beasts.indexOf(b),1);target=null;hiddenWait=rnd(40,70);
+  const h=HIDDEN[b.type],gold=(400+b.stat.lv*150)*h.reward,xp=Math.round(need(me.lv)*.25*h.reward);
+  beasts.splice(beasts.indexOf(b),1);target=null;me.beat[b.type]=(me.beat[b.type]||0)+1;setTimeout(()=>log(`😈 ${h.name}: 다음엔 더 강해져서 돌아온다! (Lv.${hiddenStat(b.type).lv})`),2500);rollAbyss(me.cave,true,true);hiddenWait=rnd(40,70);
   burst(b.x,b.y,'#ffd23f',45,260);ring(b.x,b.y+10,'#ffd23f');
   me.kills++;me.gold+=gold;me.xp+=xp;float(b.x,b.y-40,`+${gold}원 +${xp} EXP`,'#ffe45c');
   if(levelUp()){me.hp=maxHp();log(`🎉 레벨 ${me.lv}!`)}
