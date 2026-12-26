@@ -1,5 +1,5 @@
 'use strict';
-// 전설 유물: 히든 몬스터와 동굴에서만 아주 드물게 나와요. 상점에 없고 팔 수 없어요
+// 전설 유물: 히든 캐릭터와 동굴에서만 아주 드물게 나와요. 상점에 없고 팔 수 없어요
 const RELICS={
   relic_hammer:{item:E('태초의 거인 망치','weapon',600,0,0,'relic'),icon:'🔨',power:'25% 확률로 치명타 (피해 200%)'},
   relic_helm:{item:E('거신의 황금 투구','hat',150,130,1500,'relicHat'),icon:'👑',power:'힘 +15%'},
@@ -91,19 +91,19 @@ hatArt=k=>{if(k!=='myth_crown')return hatM(k);mythGlow(0,-42,28);poly([[-18,-24]
 accArt=k=>{if(k!=='myth_tear')return accM(k);mythGlow(1,8,16);poly([[1,-2],[7,8],[5,13],[1,15],[-3,13],[-5,8]],'#7ff4ff');blob(-1,8,1.6,2.6,'#fff')};
 footArt=(x,k)=>{if(k!=='myth_boots')return footM(x,k);stick(x-4.5,9,9,9,'#4a2a8a');oval(x+2,18,7,4.5,'#4a2a8a');stick(x-4.5,11,9,2.5,'#7ff4ff');mythGlow(x-4,16,11);for(const y of [9,15])poly([[x-4,y],[x-18,y-5],[x-4,y+3]],'#c8a8ff')};
 
-/* ---------- 초월 장비: 히든 몬스터마다 하나씩, 가장 드물고 가장 강해요 ---------- */
+/* ---------- 초월 장비: 히든 캐릭터마다 하나씩, 가장 드물고 가장 강해요 ---------- */
 const SUPREME={
-  h0:['sp_dumbbell',E('근육신의 황금 아령','weapon',1800,100,2000,'sp0'),'🏋️','치명타 40% · 힘 +30%',{crit:.4,might:.3}],
-  h1:['sp_shoes',E('한정판 천상의 러닝화','boots',300,400,4000,'#ff5a8a'),'👟','이동속도 +120% · 사냥 돈 +200%',{gold:2}],
-  h2:['sp_glasses',E('천재의 혜안 안경','hat',500,420,5000,'sp2'),'🤓','경험치 +100% · 치명타 20%',{xp:1,crit:.2}],
-  h3:['sp_coat',E('장군의 철벽 외투','armor',300,950,11000,'#4a5a24'),'🧥','받는 피해 -50%',{guard:.5}],
-  h4:['sp_tie',E('상한가 황금 넥타이','acc',650,380,6000,''),'📈','사냥 돈 +300% · 힘 +15%',{gold:3,might:.15}],
-  h5:['sp_coupon',E('무한 할인 쿠폰북','acc',480,480,7000,''),'🎟️','공격 시 체력 4% 흡수 · 사냥 돈 +150%',{steal:.04,gold:1.5}],
-  h6:['sp_bandage',E('불사신의 붕대 갑옷','armor',260,700,15000,'#e8e2d4'),'🩹','체력이 매초 8% 회복',{regen:.08}],
-  h7:['sp_ram',E('전설의 황금 메모리','acc',600,450,8000,''),'💾','치명타 30% · 경험치 +60%',{crit:.3,xp:.6}]
+  hv0:['sp_dumbbell',E('투신의 황금 쌍추','weapon',1800,100,2000,'sp0'),'⚒️','치명타 40% · 힘 +30%',{crit:.4,might:.3}],
+  hv1:['sp_shoes',E('번개 발의 천상 신발','boots',300,400,4000,'#ff5a8a'),'👟','이동속도 +120% · 사냥 돈 +200%',{gold:2}],
+  hv2:['sp_glasses',E('시간 술사의 혜안 안경','hat',500,420,5000,'sp2'),'🕶️','경험치 +100% · 치명타 20%',{xp:1,crit:.2}],
+  hv3:['sp_coat',E('철벽 장군의 외투','armor',300,950,11000,'#4a5a24'),'🧥','받는 피해 -50%',{guard:.5}],
+  hv4:['sp_tie',E('도박사의 황금 넥타이','acc',650,380,6000,''),'👔','사냥 돈 +300% · 힘 +15%',{gold:3,might:.15}],
+  hv5:['sp_coupon',E('흡혈 여왕의 피의 계약서','acc',480,480,7000,''),'📜','공격 시 체력 4% 흡수 · 사냥 돈 +150%',{steal:.04,gold:1.5}],
+  hv6:['sp_bandage',E('되살아난 파라오의 붕대','armor',260,700,15000,'#e8e2d4'),'🩹','체력이 매초 8% 회복',{regen:.08}],
+  hv7:['sp_ram',E('기계 심장의 황금 회로','acc',600,450,8000,''),'💾','치명타 30% · 경험치 +60%',{crit:.3,xp:.6}]
 };
 for(const [k,item,icon,power,perk] of Object.values(SUPREME)){RELICS[k]={item,icon,power,perk,supreme:true};ITEMS[k]=item;ICON[k]=icon;PERK[k]=perk}
-ICON.sp0=SUPREME.h0[2];ICON.sp2=SUPREME.h2[2];SPEED.sp_shoes=120;
+ICON.sp0=SUPREME.hv0[2];ICON.sp2=SUPREME.hv2[2];SPEED.sp_shoes=120;
 function rollSupreme(type){
   const [k,,icon,power]=SUPREME[type],boss=HIDDEN[type].boss;
   if(Math.random()>=(boss?.05:.015))return false;

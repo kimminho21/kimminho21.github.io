@@ -18,7 +18,7 @@ const REGIONS={
 // 지역 맵마다 가운데는 귀환 관문, 위쪽 끝은 보스 자리
 for(const r of Object.values(REGIONS)){r.x=HOME.x;r.y=HOME.y-1050;r.gate={x:HOME.x+Math.cos(r.ang)*520,y:HOME.y+Math.sin(r.ang)*520}}
 let map='town'; // 지금 있는 맵
-let hiddenWait=0; // 히든 몬스터가 다음에 나올 때까지
+let hiddenWait=0; // 히든 캐릭터가 다음에 나올 때까지
 const CAVE_GATE={x:HOME.x,y:HOME.y+266}; // 마을 남쪽의 동굴 입구
 let caveAsked=false;
 const regionOf=()=>REGIONS[map]?map:null;
@@ -175,10 +175,10 @@ const str=()=>Math.round((8+(me.lv-1)*3+gear('str'))*(buffs.str>0?1.3:1)*(typeof
 const def=()=>Math.round(gear('def')*(buffs.def>0?1.5:1));
 // 방어력이 아무리 높아도 피해가 0이 되지는 않아요
 const harm=(atk,mul=1)=>Math.max(1,Math.round(atk*atk/(atk+def()+1)*mul*guard()));
-const healRate=()=>(map==='cave'?1/(1+floor/20):1)*(beasts.some(b=>b.hidden&&b.angry&&!b.dead)?.2:1); // 동굴은 깊을수록, 히든 몬스터와 싸울 때는 더욱 회복이 안 돼요
+const healRate=()=>(map==='cave'?1/(1+floor/20):1)*(beasts.some(b=>b.hidden&&b.angry&&!b.dead)?.2:1); // 동굴은 깊을수록, 히든 캐릭터와 싸울 때는 더욱 회복이 안 돼요
 const maxHp=()=>Math.round((100+(me.lv-1)*22+gear('hp'))*bonus());
 const worth=key=>ITEMS[key]?ITEMS[key].str*2+ITEMS[key].def*2+ITEMS[key].hp/8+(SPEED[key]||0)/2:0;
-const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],took:{},cave:0,king:0,gold:0,kills:0,beat:{},face:null,t:0}); // beat: 히든 몬스터를 쓰러뜨린 횟수
+const newPlayer=id=>({id,lv:1,xp:0,hp:100,meat:3,bag:{},use:{},weapon:'',armor:'',hat:'',acc:'',boots:'',conq:[],took:{},cave:0,king:0,gold:0,kills:0,beat:{},face:null,t:0}); // beat: 히든 캐릭터를 쓰러뜨린 횟수
 // 동굴 기록은 왕을 쓰러뜨린 층(100층 단위)만 인정해요. 왕이 생기기 전의 기록에는 king 값이 없어요
 const kingRec=d=>d&&Number.isFinite(d.king)&&d.king>0?Math.min(TOP_FLOOR,Math.floor(d.king/100)*100):0;
 function clean(d,id){ // 저장 데이터가 깨져 있어도 안전하게
@@ -383,13 +383,13 @@ function breakFloor(){ // 층 돌파 부적: 싸우지 않고 지금 층을 넘�
   nextFloor(1.5);
 }
 function clearFloor(b){
-  const reward=floor*30,xp=b.stat.xp;
+  const reward=floor*30*jackpot(b),xp=b.stat.xp;
   if(b.hidden)log(`🏆 ${b.stat.name} 격파! “${HIDDEN[b.type].lose}”`);
   me.kills++;me.gold+=reward*(b.hidden?5:1);me.xp+=xp;float(b.x,b.y-30,`+${reward*(b.hidden?5:1)}원`,'#ffe45c');
   if(levelUp())log(`🎉 레벨 ${me.lv}!`);
   if(floor%5===0)gain('bigmeat');
   if(b.stat.king)crownKing(floor);me.hp=Math.min(maxHp(),me.hp+maxHp()*.3);
-  // 유물: 동굴 히든 몬스터는 잘 주고, 일반 층은 5층 단위만 조금
+  // 유물: 동굴 히든 캐릭터는 잘 주고, 일반 층은 5층 단위만 조금
   rollRelic(b.hidden?(HIDDEN[b.type].boss?.35:.12):floor%5===0?.02:.003);
   rollAbyss(floor,floor%5===0,b.hidden);rollMyth(floor,floor%5===0,b.hidden);if(b.hidden)rollSupreme(b.type);
   if(b.hidden)rollBreaker(b.type);
@@ -528,7 +528,7 @@ const tooHigh=b=>BEASTS[b.type].lv>me.lv+(REGIONS[map]&&REGIONS[map].space?space
 function attack(b){
   const bolt=me.weapon==='thunder'&&Math.random()<.25;
   const crit=Math.random()<Math.min(.8,.05+perk('crit')); // 치명타는 200% 피해. 누구나 기본 5%
-  const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:crit?2+trait('critdmg'):1)*outMul(b));
+  const dmg=Math.round(str()*rnd(.85,1.2)*(bolt?3:crit?2+trait('critdmg'):1)*outMul(b)),dealt=quirkIn(b,dmg);
   // 연속 공격: 2.4초 안에 이어 때리면 쌓여요
   hero.chain=time-(hero.chainT??-9)<2.4?(hero.chain||0)+1:1;hero.chainT=time;
   if([10,25,50,100].includes(hero.chain)||hero.chain>100&&hero.chain%100===0)heroFx('combo',hero.x,hero.y,{n:hero.chain});
@@ -537,12 +537,12 @@ function attack(b){
   if(bolt){bolts.push({x:b.x,y:b.y,t:.25});ring(b.x,b.y+10,'#fff36a');burst(b.x,b.y-10,'#fff36a',18,220)}
   if(!b.chase&&(b.hidden||statOf(b).boss||tooHigh(b))&&statOf(b).lv>me.lv){b.chase=true;log(`😡 ${BEASTS[b.type].name}의 어그로! 마을까지 따라와요`)}
   const steal=perk('steal');if(steal&&me.hp<maxHp()){const h=maxHp()*steal*(map==='cave'?1/(1+floor/80):1)*(b.hidden?.4:1);me.hp=Math.min(maxHp(),me.hp+h);float(hero.x+rnd(-14,14),hero.y-24,'+'+Math.max(1,Math.round(h)).toLocaleString(),'#7dff9a')} // 때릴 때마다 체력 회복
-  b.hp-=dmg;b.angry=true;hero.cd=.7;hero.swing=SWING;hero.combo++;hero.big=bolt||crit||b.hp<=0;hero.face=b.x>=hero.x?1:-1;
+  b.hp-=dealt;b.angry=true;hero.cd=.7;hero.swing=SWING;hero.combo++;hero.big=bolt||crit||b.hp<=0;hero.face=b.x>=hero.x?1:-1;
   strikeFx(b,bolt||crit||b.hp<=0);
-  float(b.x,b.y-statOf(b).size,dmg,crit?'#ffd23f':'#fff');if(crit)float(b.x,b.y-statOf(b).size-34,'💥 치명타!','#ffb020');
+  float(b.x,b.y-statOf(b).size,dealt||'회피!',!dealt?'#9fe8ff':crit?'#ffd23f':'#fff');if(crit)float(b.x,b.y-statOf(b).size-34,'💥 치명타!','#ffb020');
   b.hit=.3;onStrike(b,crit);
   if(b.hp>0&&(weaponSkill(b)||weaponProc(b)||crit&&affixFire('hat',b)||affixFire('weapon',b)))hero.big=true;
-  if(b.hp<=0){fall(b);kill(b)}
+  if(b.hp<=0&&!reborn(b)){fall(b);kill(b)}
 }
 let lastRegion=null;
 function update(dt){
@@ -639,7 +639,7 @@ function update(dt){
         // 보통 몬스터도 네 번에 한 번쯤은 자기 기술을 써요
         const cast=!b.dread&&Math.random()<(s.boss||s.elite?.34:s.zone&&REGIONS[s.zone].space?.36:.24);if(cast)b.cast=(b.cast||0)+1;
         const dmg=takeHit(b,harm(s.atk*(b.hard?1.2:1)*(cast?1.25:1),rnd(.85,1.15)));
-        me.hp-=dmg;b.cd=1.2;b.strike=STRIKE;b.face=hero.x>=b.x?1:-1;hurtHero(b,dmg);float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;
+        me.hp-=dmg;b.cd=1.2*(b.hidden?quirkCd(b):1);b.strike=STRIKE;b.face=hero.x>=b.x?1:-1;hurtHero(b,dmg);float(hero.x,hero.y-40,'-'+dmg,'#ff5a4a');dirty=true;
         if(me.hp<=0){if(b.dread)dreadWin(b);else faint();break}
       }
     }else{
@@ -1262,7 +1262,7 @@ let lastDraw=0,song='village',nextSong='village',songWait=0;
 function atmosphere(dt){
   const here=me?regionOf(hero):null;
   for(const k in mood)mood[k]+=((here===k?1:0)-mood[k])*Math.min(1,dt*1.5);
-  const hiddenFight=me&&beasts.some(b=>b.hidden&&!b.dead&&(b.angry||target===b)); // 히든 몬스터와 싸울 때는 긴박한 곡
+  const hiddenFight=me&&beasts.some(b=>b.hidden&&!b.dead&&(b.angry||target===b)); // 히든 캐릭터와 싸울 때는 긴박한 곡
   const fight=hiddenFight||me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),king=beasts.some(b=>!b.dead&&(b.dread||b.stat&&b.stat.king)),want=hiddenFight||king?'hidden':fight?'boss':map==='cave'?'cave':here?REGIONS[here]&&REGIONS[here].song||here:'village';
   if(want!==nextSong){nextSong=want;songWait=hiddenFight||king?0:fight?(map==='cave'?1.2:0):map==='cave'?3:1.2} // 동굴에서는 금방 끝나는 싸움마다 곡이 바뀌지 않게 조금 기다려요
   else if(nextSong!==song&&(songWait-=dt)<=0){song=nextSong;Music.theme(song)}

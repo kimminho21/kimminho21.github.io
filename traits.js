@@ -5,7 +5,7 @@ const pct=v=>R(v*1000)/10+'%';
 const TRAITS={
   exec:['처형','🪓',.15,.5,v=>`체력이 30% 아래인 적에게 피해 +${pct(v)}`],
   first:['기습','🎯',.3,1,v=>`체력이 가득한 적에게 피해 +${pct(v)}`],
-  boss:['거인 사냥꾼','👑',.08,.3,v=>`보스와 히든 몬스터에게 피해 +${pct(v)}`],
+  boss:['거인 사냥꾼','👑',.08,.3,v=>`보스와 히든 캐릭터에게 피해 +${pct(v)}`],
   skill:['각성','🌠',.01,.04,v=>`스킬이 나갈 확률 +${pct(v)}`],
   skilldmg:['증폭','🔆',.15,.5,v=>`스킬 피해 +${pct(v)}`],
   critdmg:['급소 공략','💢',.15,.6,v=>`치명타 피해 +${pct(v)}`],
@@ -49,6 +49,7 @@ function onStrike(b,crit){ // 때린 뒤
 }
 function counterBlow(b){const v=trait('counter');if(v&&b)procHits.push({t:.12,b,d:str()*v,el:PROC[me.weapon]?PROC[me.weapon].el:'steel'})}
 function takeHit(b,dmg){ // 맞을 때: 회피 → 불굴 → 갑옷 효과 → 보호막
+  if(b.hidden)dmg=Math.round(quirkOut(b,dmg));
   if(Math.random()<trait('evade')){float(hero.x,hero.y-50,'🍃 회피!','#a8ffd8');showProc('wind',hero.x,hero.y,.7);counterBlow(b);return 0}
   if(weakNow())dmg=Math.ceil(dmg*(1-trait('last')));
   const got=armorProc(b,dmg);if(got===0&&dmg>0)counterBlow(b);dmg=got;

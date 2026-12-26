@@ -55,7 +55,7 @@ let procHits=[];
 const showProc=(el,x,y,size=1.5,stun=0)=>{if(procFx.length<24)procFx.push({el,x,y,size,stun})};
 function wound(b,d,color='#ffd28a'){ // 추가 피해. 쓰러지면 정리까지
   if(b.dead||b.hp<=0||!beasts.includes(b))return;
-  d=Math.max(1,Math.round(d));b.hp-=d;b.hit=.3;float(b.x+rnd(-26,26),b.y-statOf(b).size-rnd(8,30),d,color);if(b.hp<=0){fall(b);kill(b)}
+  d=quirkIn(b,Math.max(1,Math.round(d)));b.hp-=d;b.hit=.3;float(b.x+rnd(-26,26),b.y-statOf(b).size-rnd(8,30),d||'회피!',color);if(b.hp<=0&&!reborn(b)){fall(b);kill(b)}
 }
 const stun=(b,t)=>{if((b.stunCd||0)>0)return false;b.stun=t;b.stunCd=t+4;return true}; // 연달아 멈추지는 못해요
 function weaponProc(b){ // 때릴 때. 맞은 상대의 마지막 처리는 attack()이 해요
@@ -64,7 +64,7 @@ function weaponProc(b){ // 때릴 때. 맞은 상대의 마지막 처리는 atta
   float(hero.x,hero.y-70,`${icon} ${name}!`,'#ffe27a');shake=Math.max(shake,8);
   const near=beasts.filter(x=>x!==b&&!x.dead&&x.angry&&dist(x,b)<190).slice(0,o.chain||0),frozen=o.stun?stun(b,o.stun*q.dur):false;
   heroFx('proc',b.x,b.y,{el:q.el,stun:frozen?o.stun*q.dur:0});
-  b.hp-=Math.round(base*m);float(b.x+rnd(-20,20),b.y-statOf(b).size-26,Math.round(base*m),'#ffb040');
+  const pd=quirkIn(b,Math.round(base*m));b.hp-=pd;float(b.x+rnd(-20,20),b.y-statOf(b).size-26,pd||'회피!','#ffb040');
   if(o.hits)for(let i=1;i<o.hits;i++)procHits.push({t:i*.13,b,d:base*m,el:q.el});
   for(const [i,x] of near.entries())procHits.push({t:.08+i*.07,b:x,d:base*m*.7,el:q.el});
   if(o.burn)b.burn={t:o.burn[1]*q.dur,d:base*o.burn[0],n:1,el:q.el};
