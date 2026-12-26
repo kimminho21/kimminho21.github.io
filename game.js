@@ -624,6 +624,8 @@ function update(dt){
     b.cd-=dt;b.hit=Math.max(0,(b.hit||0)-dt);b.strike=Math.max(0,(b.strike||0)-dt);
     if(!b.dread&&b.angry&&(safe||(!b.chase&&dist(b,hero)>(s.boss?460:380))))calm(b);
     if(!b.angry)b.slam=null;
+    // 가까이 가면 먼저 덤벼요 (마을 안은 안전, 나보다 센 히든은 건드려야 싸워요, 한 번에 3마리까지)
+    if(!b.angry&&!b.back&&!b.dread&&!safe&&!(b.hidden&&s.lv>me.lv)&&dist(b,hero)<s.size+(s.boss?190:130)&&beasts.filter(o=>!o.dead&&o.angry).length<3){b.angry=true;b.cd=Math.max(b.cd,.6);float(b.x,b.y-s.size,'❗','#ff6a4a')}
     if(b.stun>0){b.stun-=dt;continue} // 얼거나 기절해서 움직이지 못해요
     if(b.slam){ // 힘을 모으는 동안은 움직이지 않아요
       if(b.dread&&auto&&b.slam.t>.3&&time-(hero.manual??-9)>1.2){b.slam.x=hero.x;b.slam.y=hero.y} // 손을 놓고 있으면 원이 따라와요

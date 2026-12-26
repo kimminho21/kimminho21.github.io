@@ -1,17 +1,23 @@
 'use strict';
-// 명예의 왕좌: 동굴 랭킹 1~5위가 자기 장비를 입고 마을 북쪽 단상에서 춤춰요
+// 명예의 왕좌: 동굴 랭킹 1~10위가 자기 장비를 입고 마을 북쪽 단상에서 춤춰요
 const THRONES=[ // 자리(마을 중심 기준), 크기, 바라보는 쪽, 색
   {dx:0,dy:-116,s:1.12,face:1,metal:'#e9b62c',cloth:'#a3201c'},
   {dx:-76,dy:-98,s:.96,face:1,metal:'#c3ccd6',cloth:'#274a8c'},
   {dx:76,dy:-98,s:.96,face:-1,metal:'#c47a3d',cloth:'#2f6b3c'},
   {dx:-142,dy:-60,s:.86,face:1,metal:'#8d877c',cloth:'#5a3a6e'},
-  {dx:142,dy:-60,s:.86,face:-1,metal:'#8d877c',cloth:'#5a3a6e'}
+  {dx:142,dy:-60,s:.86,face:-1,metal:'#8d877c',cloth:'#5a3a6e'},
+  // 6~10위: 뒤쪽 높은 단(h)
+  {dx:0,dy:-170,s:.82,h:1.7,face:1,metal:'#6f8f86',cloth:'#2f5d66'},
+  {dx:-58,dy:-164,s:.82,h:1.5,face:1,metal:'#6f8f86',cloth:'#2f5d66'},
+  {dx:58,dy:-164,s:.82,h:1.5,face:-1,metal:'#6f8f86',cloth:'#2f5d66'},
+  {dx:-114,dy:-144,s:.8,h:1.3,face:1,metal:'#6f8f86',cloth:'#2f5d66'},
+  {dx:114,dy:-144,s:.8,h:1.3,face:-1,metal:'#6f8f86',cloth:'#2f5d66'}
 ];
 function champions(){
   if(!me)return [];
   const mine={id:me.id,lv:me.lv,cave:me.cave,look:lookOf(me),face:me.face};
   return [...others.filter(r=>r.id!==me.id).map(r=>({...r,cave:kingRec(r)})),mine].filter(r=>Number(r.cave)>0&&Number.isFinite(r.lv))
-    .sort((a,b)=>b.cave-a.cave||b.lv-a.lv).slice(0,5);
+    .sort((a,b)=>b.cave-a.cave||b.lv-a.lv).slice(0,10);
 }
 const sitters=new Map(),SIT_PX=2.2;
 const STEPS=8; // 춤 한 바퀴의 장면 수
