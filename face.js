@@ -1,5 +1,5 @@
 'use strict';
-// 얼굴 꾸미기: 머리 모양, 수염, 눈매, 머리색, 피부색
+// 캐릭터 얼굴: 저장된 머리 모양, 수염, 눈매, 머리색, 피부색
 const FACE={
   hair:{label:'머리',opts:[['short','짧은 머리'],['crew','스포츠'],['bald','민머리'],['topknot','상투'],['mohawk','모히칸'],['wavy','곱슬'],['long','긴 머리']]},
   beard:{label:'수염',opts:[['none','없음'],['stubble','까칠'],['mustache','콧수염'],['goatee','염소'],['full','덥수룩']]},
@@ -43,32 +43,3 @@ function paintEyes(preview){
   else{blob(7.6,-29,1.7,1.1,'#efe3d0');blob(8.1,-29,1,1,'#1d0f08')}
   if(e==='glasses'){g.strokeStyle='#14100c';g.lineWidth=1;g.beginPath();g.arc(8,-28.6,3,0,7);g.stroke();line(5,-29,[2,-30],0,-28.5,'#14100c',1)}
 }
-
-/* ---------- 꾸미기 창 ---------- */
-function drawFacePreview(){
-  const c=$('faceView'),main=g,pos={x:hero.x,y:hero.y,face:hero.face,walk:hero.walk,swing:hero.swing,hurt:hero.hurt},hat=me.hat;
-  g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);
-  g.setTransform(5.2,0,0,5.2,c.width/2-14,c.height+52);g.lineJoin=g.lineCap='round';
-  Object.assign(hero,{x:0,y:0,face:1,walk:0,swing:0,hurt:0});
-  me.hat=''; // 머리 모양이 보이게 투구는 잠깐 벗겨요
-  drawHero(true);
-  me.hat=hat;Object.assign(hero,pos);g=main;
-}
-function faceMenu(){
-  const list=$('faceList');list.textContent='';
-  const cur=faceOf(me.face);
-  for(const [key,part] of Object.entries(FACE)){
-    const row=el('div','frow'),btns=el('div','fbtns');row.append(el('b','',part.label),btns);
-    for(const [value,name] of part.opts){
-      const b=el('button',cur[key]===value?'on':'',key==='color'||key==='skin'?'':name);
-      if(key==='color'||key==='skin'){b.style.background=value;b.classList.add('chip');b.title=name;b.setAttribute('aria-label',name)}
-      b.onclick=()=>{me.face={...cur,[key]:value};keep();faceMenu()};
-      btns.append(b);
-    }
-    list.append(row);
-  }
-  drawFacePreview();
-}
-function openFace(){if(!me)return;stopAuto();target=dest=null;$('menuModal').classList.add('hide');$('faceModal').classList.remove('hide');faceMenu()}
-$('menuFace').onclick=openFace;
-$('faceClose').onclick=()=>{$('faceModal').classList.add('hide');save()};

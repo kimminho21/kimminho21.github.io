@@ -1510,6 +1510,7 @@ const closeMenu=()=>$('menuModal').classList.add('hide');
 function quit(){me=null;location.reload()}
 $('menu').onclick=()=>{$('menuMsg').textContent='';$('menuMusic').textContent=Music.on?'🔊 음악 끄기':'🔇 음악 켜기';$('menuModal').classList.remove('hide')};
 $('resume').onclick=closeMenu;
+$('menuModal').onclick=e=>{if(e.target===$('menuModal'))closeMenu()}; // 메뉴 바깥을 누르면 닫혀요
 $('menuCave').onclick=()=>{
   if(chased()){log('😡 쫓기는 중에는 동굴에 갈 수 없어요');return $('menuMsg').textContent='😡 쫓기는 중에는 갈 수 없어요'}
   closeMenu();if(map==='cave')return;
@@ -1551,6 +1552,12 @@ function showMap(){
   $('mapModal').classList.remove('hide');
 }
 $('topMap').onclick=()=>$('home').onclick();
+// 마을로 가기: 마을 안이거나 쫓기는 중이면 걸어가고, 아니면 바로 이동해요
+$('topTown').onclick=()=>{
+  if(!me)return;stopAuto();target=null;
+  if(map==='town'||chased()){dest={...HOME};return log(map==='town'?'마을로 걸어가요':'😡 쫓기는 중이라 귀환 관문으로 걸어가요')}
+  goHome();log('🏕️ 마을로 이동했어요');
+};
 // 어느 층부터 도전할지 골라요: 1층, 또는 100층부터 50층 간격
 const CAVE_LV=100; // 동굴은 이 레벨부터 들어갈 수 있어요
 function pickFloor(){
