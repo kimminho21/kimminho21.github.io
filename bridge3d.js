@@ -39,7 +39,7 @@ function draw3d(){
       if(who){label(`${i+1}위 ${who.id}`,p.x,p.y-14,i?'#fff':'#ffe45c',i?12:15);label(`🕳️ ${Number(who.cave)}층`,p.x,p.y+1,'#ffd9a0',11)}else label(`${i+1}위 · 비어 있음`,p.x,p.y,'#cfc6b4',11)});
     label3('🏪 상점',s(STALL.x,STALL.y-10,3.1),'#ffe45c');label3(me&&me.lv<CAVE_LV?`🔒 동굴 (Lv.${CAVE_LV}부터)`:'🕳️ 동굴 도전',s(CAVE_GATE.x,CAVE_GATE.y,4.2),'#ffb46a',15);
   }else if(map!=='cave'){
-    label3('🏕️ 마을로 가는 관문',s(HOME.x,HOME.y,3.6),'#ffd98a',14);label3('🏪 지역 상점',s(LAND_STALL.x,LAND_STALL.y-10,3.1),'#ffe45c');
+    label3('🏪 지역 상점',s(LAND_STALL.x,LAND_STALL.y-10,3.1),'#ffe45c');
     const o=me&&ownerOf(map);if(o)label3(`🚩 ${o.id}님의 땅`,s(REGIONS[map].x,REGIONS[map].y+90,.4),REGIONS[map].color,14);
   }
   for(const b of beasts){if(b.dead||Math.hypot(b.x-hero.x,b.y-hero.y)>720)continue;const st=statOf(b),h=K.height(b),p=s(b.x,b.y,h+.25);if(!p.ok)continue;
