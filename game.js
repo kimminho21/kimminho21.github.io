@@ -463,7 +463,15 @@ function kill(b){
   if(levelUp()){ring(hero.x,hero.y+14,'#ffe45c');burst(hero.x,hero.y-20,'#ffe45c',30,190);me.hp=maxHp();log(`🎉 레벨 ${me.lv}! 힘과 체력이 늘었어요`);keep()}
   dirty=true;
   if(REGIONS[s.zone]&&REGIONS[s.zone].space)rollSpace(s.zone,s.boss,el>1);
-  if(s.boss)conquer(s.zone);
+  if(s.boss){bossLift(s.zone);conquer(s.zone)}
+}
+// 맵 보스를 쓰러뜨리면 그 맵 상한 레벨까지 한번에 올라가요. 이미 더 높으면 그대로예요
+function bossLift(key){
+  const r=REGIONS[key],cap=r&&r.lv?Math.min(LV_MAX,parseInt(String(r.lv).split('~')[1],10)||0):0;
+  if(!cap||me.lv>=cap)return;
+  const from=me.lv;me.lv=cap;me.hp=maxHp();
+  log(`👑 ${r.name} 보스 격파! 레벨 ${from} → ${cap}`);
+  ring(hero.x,hero.y+14,'#ffe45c');burst(hero.x,hero.y-20,'#ffe45c',40,220);keep();dirty=true;
 }
 let banner=null; // 화면 가운데 큰 알림
 const announce=(title,sub,color)=>{banner={title,sub,color,t:4}};
