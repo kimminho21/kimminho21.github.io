@@ -204,10 +204,13 @@ const Music=(()=>{
   for(const [key,w] of Object.entries(WORLD))SONGS[key]=worldSong(w);
   SONGS.space=SONGS.cosmos=SONGS.cave;
   SONGS.hidden=SONGS.boss; // 파일을 못 받았을 때 쓰는 곡
+  for(const k of ['moon','mars','venus','io','saturn'])SONGS[k]=SONGS.space; // 행성·동굴 테마는 파일이 기본이고, 못 받았을 때만 이 합성음을 써요
+  for(const k of ['neptune','comet','nebula','genesis'])SONGS[k]=SONGS.cosmos;
+  for(let i=0;i<8;i++)SONGS['cave'+i]=SONGS.cave;
   // 실제 악기 샘플로 만든 모든 지역 곡과 보스 곡 (길이는 초). 파일 앞뒤 .25초는 이어 붙이는 여유분
-  const TRACKS={village:126.316,forest:117.073,jungle:109.091,snow:133.333,volcano:104.348,korea:114.286,japan:120.0,china:111.628,india:106.667,egypt:114.286,boss:85.714,hidden:80.0,greece:123.077,norway:120.0,mexico:104.348,russia:126.316,usa:117.073,cave:137.143,space:128.0,cosmos:142.222},loaded={};
+  const TRACKS={village:126.316,forest:117.073,jungle:109.091,snow:133.333,volcano:104.348,korea:114.286,japan:120.0,china:111.628,india:106.667,egypt:114.286,boss:85.714,hidden:80.0,greece:123.077,norway:120.0,mexico:104.348,russia:126.316,usa:117.073,cave:137.143,space:128.0,cosmos:142.222,moon:116.364,mars:61.935,venus:83.478,io:53.333,saturn:80.0,neptune:96.0,comet:51.2,nebula:76.8,genesis:106.667,cave0:80.0,cave1:68.571,cave2:91.429,cave3:76.8,cave4:106.667,cave5:87.273,cave6:116.364,cave7:98.462},loaded={};
   let playing=null;
-  const track=key=>loaded[key]||(loaded[key]=fetch(`bgm/${key}.mp3?v=${key==='space'||key==='cosmos'?7:6}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).catch(()=>{loaded[key]=null;return null}));
+  const track=key=>loaded[key]||(loaded[key]=fetch(`bgm/${key}.mp3?v=${key==='space'||key==='cosmos'?7:TRACKS[key]&&!/^(village|forest|jungle|snow|volcano|korea|japan|china|india|egypt|boss|hidden|greece|norway|mexico|russia|usa|cave)$/.test(key)?8:6}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).catch(()=>{loaded[key]=null;return null}));
   let file=false; // 지금 곡을 파일로 틀고 있는지
   function playFile(){
     const key=name,to=bus;file=!!TRACKS[key];
