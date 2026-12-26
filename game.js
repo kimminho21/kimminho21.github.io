@@ -1169,6 +1169,17 @@ function paintDeco(d,area,far,big,v){
     oval(x-5*s,y+5*s,4.5*s,4.5*s,'#8b5a2b');oval(x+5*s,y+5*s,4.5*s,4.5*s,'#8b5a2b');
   }
 }
+function portal(p,color,text,sub){
+  const a=.55+Math.sin(time*3)*.15;shadow(p.x,p.y+26,48);
+  g.save();g.translate(p.x,p.y-12);
+  g.beginPath();g.ellipse(0,0,26,38,0,0,7);g.fillStyle=color;g.globalAlpha=a*.6;g.fill();g.globalAlpha=1;
+  for(let i=0;i<3;i++){g.beginPath();g.ellipse(0,0,22-i*6,33-i*9,0,time*2+i,time*2+i+4);g.lineWidth=3;g.strokeStyle='#ffffffaa';g.stroke()}
+  g.restore();
+  for(const k of [-1,1])stick(p.x+k*34-7,p.y-48,14,74,'#7b766d');
+  stick(p.x-45,p.y-62,90,16,'#8d877c');
+  label(text,p.x,p.y-(sub?86:70),'#fff',13);
+  if(sub)label(sub,p.x,p.y-70,'#ffe45c',12);
+}
 function drawCaveGate(){
   const {x,y}=CAVE_GATE;
   shadow(x,y+30,82);
@@ -1191,7 +1202,7 @@ function drawCaveGate(){
 }
 function drawLairs(){
   if(map==='town')drawCaveGate();
-  if(map!=='town'&&map!=='cave'){drawStall(LAND_STALL,'🏪 지역 상점','#4a2f8c')}
+  if(map!=='town'&&map!=='cave'){portal(HOME,'#ffc53d','🏕️ 마을로 가는 관문');drawStall(LAND_STALL,'🏪 지역 상점','#4a2f8c')}
   for(const [k,r] of Object.entries(REGIONS)){
     if(k!==map)continue;
     g.save();g.translate(r.x,r.y+25);g.scale(1,.5);
@@ -1260,7 +1271,7 @@ function atmosphere(dt){
   const here=me?regionOf(hero):null;
   for(const k in mood)mood[k]+=((here===k?1:0)-mood[k])*Math.min(1,dt*1.5);
   const hiddenFight=me&&beasts.some(b=>b.hidden&&!b.dead&&(b.angry||target===b)); // 히든 캐릭터와 싸울 때는 긴박한 곡
-  const fight=hiddenFight||me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),king=beasts.some(b=>!b.dead&&(b.dread||b.stat&&b.stat.king)),want=hiddenFight||king?'hidden':fight?'boss':map==='cave'?'cave'+((floor-1)/100|0)%8:here?REGIONS[here]&&REGIONS[here].song||here:'village';
+  const fight=hiddenFight||me&&beasts.some(b=>!b.dead&&b.angry&&statOf(b).boss),king=beasts.some(b=>!b.dead&&(b.dread||b.stat&&b.stat.king)),want=hiddenFight||king?'hidden':fight?'boss':map==='cave'?'cave':here?REGIONS[here]&&REGIONS[here].song||here:'village';
   if(want!==nextSong){nextSong=want;songWait=hiddenFight||king?0:fight?(map==='cave'?1.2:0):map==='cave'?3:1.2} // 동굴에서는 금방 끝나는 싸움마다 곡이 바뀌지 않게 조금 기다려요
   else if(nextSong!==song&&(songWait-=dt)<=0){song=nextSong;Music.theme(song)}
 }
