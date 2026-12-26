@@ -354,10 +354,14 @@ const floorAtk=f=>Math.round(24+7.4*(f-1)+1.6*Math.min(100,Math.max(0,f-40)));
 // 심연 장비 한 벌의 힘·방어·체력 (단계 0~11)
 const STR0=1500,DEF0=1900,HP0=26000;
 const ABYSS_STR=t=>STR0*1.4**t,ABYSS_DEF=t=>DEF0*1.24**t,ABYSS_HP=t=>HP0*1.27**t;
+// 고층 배율: 1900층부터 서서히 붙고 2100층부터 온전히 적용돼요. 동굴에만 써요(우주·지역은 그대로)
+const deepK=f=>Math.min(1,Math.max(0,(f-1900)/200));
+const deepHp=f=>1+deepK(f)*(4+Math.max(0,f-2000)/100);
+const deepAtk=f=>1+deepK(f)*(5+Math.max(0,f-2000)/50);
 function spawnFloor(){
   const king=kingAt(floor),type=king?king[1]:floorBeast(floor),base=BEASTS[type],a=rnd(Math.PI*1.2,Math.PI*1.8);
   const x=HOME.x+Math.cos(a)*300,y=HOME.y+Math.sin(a)*300;
-  const stat=kingStat(floor,{name:floorTitle(floor)+base.name,lv:floor,hp:floorHp(floor),atk:floorAtk(floor),xp:Math.round(60*Math.pow(floor,1.5)*(1+Math.max(0,floor-100)/100)),
+  const stat=kingStat(floor,{name:floorTitle(floor)+base.name,lv:floor,hp:Math.round(floorHp(floor)*deepHp(floor)),atk:Math.round(floorAtk(floor)*deepAtk(floor)),xp:Math.round(60*Math.pow(floor,1.5)*(1+Math.max(0,floor-100)/100)),
     speed:Math.min(170,90+floor*3),size:base.size,boss:floor%5===0}),hp=stat.hp;
   beasts=[{type,stat,x,y,wx:x,wy:y,ox:x,oy:y,hp,max:hp,hard:false,cd:1,angry:true,chase:true,back:false,dead:0,wt:0,face:1,slam:null,slamWait:3}];
   if(auto)target=beasts[0];
@@ -1554,7 +1558,7 @@ function pickFloor(){
   const list=$('floorList');list.textContent='';
   for(const f of [1,...Array.from({length:TOP_FLOOR/50},(_,i)=>50+i*50)]){
     const king=kingAt(f),open=f<=(Math.floor(me.cave/100)+1)*100;
-    const b=el('button',king?'king':'',`${king?'👑 ':''}${f}층`),n=floorAtk(f);b.disabled=!open;b.append(el('small','',!open?`🔒 ${Math.floor((f-1)/100)*100}층 왕부터`:f<=me.cave?'✅ 돌파함':king?king[0]:`${f>=DOOM_FLOOR?'💀 ':''}공격력 ${n.toLocaleString()}`));if(f===Math.max(1,Math.floor(me.cave/50)*50))b.id='floorNow';
+    const b=el('button',king?'king':'',`${king?'👑 ':''}${f}층`),n=Math.round(floorAtk(f)*deepAtk(f));b.disabled=!open;b.append(el('small','',!open?`🔒 ${Math.floor((f-1)/100)*100}층 왕부터`:f<=me.cave?'✅ 돌파함':king?king[0]:`${f>=DOOM_FLOOR?'💀 ':''}공격력 ${n.toLocaleString()}`));if(f===Math.max(1,Math.floor(me.cave/50)*50))b.id='floorNow';
     b.onclick=()=>{$('caveModal').classList.add('hide');enterCave(f)};list.append(b)}
   $('floorNote').textContent=`내 기록 ${me.cave}층 · 👑 100층마다 왕을 쓰러뜨려야 기록이 남고 다음 구간이 열려요 · 💀 ${DOOM_FLOOR}층부터 초살 공격`;
   $('caveModal').classList.remove('hide');
