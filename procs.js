@@ -1,6 +1,6 @@
 'use strict';
 // 발동 효과: 무기는 때릴 때, 갑옷은 맞을 때 확률로 터져요
-const ABYSS_EL=['dark','ice','fire','thunder','holy','blood','poison','earth','moon','sun','galaxy','doom','moon','fire','poison','fire','earth','ice','thunder','galaxy','dark','holy'];
+const ABYSS_EL=['dark','ice','fire','thunder','holy','blood','poison','earth','moon','sun','galaxy','doom','moon','fire','poison','fire','earth','ice','thunder','galaxy','dark','holy','wind','holy','doom','dark'];
 const WEAPON_EL={club:'stone',stone:'stone',bonebat:'stone',claw:'blood',fang:'blood',meteor:'galaxy',thunder:'thunder',moonclaw:'moon',beastspear:'wind',frost:'ice',lava:'fire',ivory:'ice',horn:'earth',hwando:'wind',katana:'blossom',guandao:'jade',trishula:'thunder',khopesh:'sun',olympus:'holy',viking:'ice',macuahuitl:'sun',morningstar:'earth',tomahawk:'thunder',relic_hammer:'sun',myth_blade:'galaxy',sp_dumbbell:'earth',
   h_ko1:'ghost',h_jp1:'wind',h_cn1:'jade',h_in1:'poison',h_eg1:'dark',h_gr1:'steel',h_no1:'ice',h_mx1:'blood',h_ru1:'steel',h_us1:'fire'};
 const bare=k=>(k||'').replace(/_x$/,'');

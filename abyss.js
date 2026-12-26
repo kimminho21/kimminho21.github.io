@@ -23,14 +23,21 @@ const ABYSS=[ // 이름, 색, 빛, [검, 둔기, 창/지팡이], 투구, 갑옷,
   ['혜성','#3aa898','#90fff0',['유성을 베는 검','운석 파쇄추','혜성 꼬리창'],'별똥별 투구','혜성 질주복','빛보다 빠른 장화','별똥별 반지','소원의 별'],
   ['성운','#9a50c8','#ff90f0',['별을 잉태한 검','초신성의 망치','성운의 지팡이'],'성운의 여우관','별구름 예복','별안개를 걷는 신','쌍둥이별 반지','은하수 목걸이'],
   ['공허','#2a1c48','#9060ff',['사건의 지평선','중력 붕괴망치','공허를 꿰뚫는 창'],'공허의 가면','암흑물질 갑주','시공을 접는 장화','특이점 반지','삼켜진 별'],
-  ['창조','#e8d080','#fff0a0',['창조주의 검','빅뱅 망치','태초의 빛'],'창조주의 후광','태초의 갑주','우주를 걷는 신발','무한의 반지','모든 것의 시작']
+  ['창조','#e8d080','#fff0a0',['창조주의 검','빅뱅 망치','태초의 빛'],'창조주의 후광','태초의 갑주','우주를 걷는 신발','무한의 반지','모든 것의 시작'],
+  // 동굴 2000층 이후: 22~25단계 (인덱스 22부터 써서 기존 저장 키가 바뀌지 않아요)
+  ['초월','#f4f0ff','#c8b0ff',['초월의 신검','초월 파괴추','무한의 창'],'초월의 왕관','초월의 갑주','시간을 넘는 장화','무한의 고리','초월의 심장'],
+  ['신격','#ffd27a','#fff0b0',['신격 신성검','신의 철퇴','천상의 신창'],'신격의 관','신격 흉갑','구름 위를 걷는 장화','신들의 반지','신성의 핵'],
+  ['심판','#3a0a0a','#ff3a3a',['심판의 처형검','파멸의 철퇴','단죄의 창'],'심판자의 투구','심판의 흑갑','죄를 짓밟는 장화','단죄의 반지','심판의 천칭'],
+  ['영겁','#0a2a2a','#40fff0',['영겁의 시계검','영원의 망치','무한 회귀창'],'영겁의 관','영겁의 갑주','시간을 되감는 장화','윤회의 반지','영겁의 모래시계']
 ];
-const SPACE_FROM=12,SPACE_POW=[1,2.8,4.4,6,7.5,8.9,10.1,11.2,12.4,13.6],powOf=t=>t<SPACE_FROM?t:SPACE_POW[t-SPACE_FROM];
+const SPACE_FROM=12,SPACE_POW=[1,2.8,4.4,6,7.5,8.9,10.1,11.2,12.4,13.6,15,16.5,18,19.5],powOf=t=>t<SPACE_FROM?t:SPACE_POW[t-SPACE_FROM];
 const SWORDS=['longsword','silver_dagger','flamberge','gilded_sword','longsword','messer','rusted_blade','broad_greatsword','black_longsword','gilded_sword','flamberge','black_longsword'],
   MAULS=['flanged_mace','carpenter_hammer','quarry_maul','war_maul','flanged_mace','bearded_axe','flanged_mace','quarry_maul','bearded_axe','war_maul','quarry_maul','war_maul'],
   POLES=['bone_javelin','bone_javelin','skull_staff','bone_javelin','crescent_staff','crescent_staff','skull_staff','bone_javelin','crescent_staff','bone_javelin','crescent_staff','skull_staff'],
   HELMS=['sallet','visored_barbute','horned_helm','ornamented_great_helm','gothic_bascinet','war_helm','barbute','great_helm','bascinet','ornamented_great_helm','gothic_bascinet','war_helm'];
-const ABYSS_FROM=[100,200,260,320,400,500,620,780,980,1230,1500,1750]; // 단계별로 나오기 시작하는 층. 앞 단계 세트로 닿을 수 있는 곳이에요
+const ABYSS_FROM=[100,200,260,320,400,500,620,780,980,1230,1500,1750];
+const DEEP_FROM=[2000,2250,2500,2750]; // 22~25단계가 나오기 시작하는 층 (2000층 이후)
+const CAVE_TIERS=[...ABYSS_FROM.map((v,t)=>[t,v]),...DEEP_FROM.map((v,i)=>[22+i,v])]; // 단계별로 나오기 시작하는 층. 앞 단계 세트로 닿을 수 있는 곳이에요
 const aKey=(t,p,star)=>`ab${t}_${p}${star?'_x':''}`,A_PARTS=['w1','w2','w3','hat','armor','boots','ring','neck'];
 PERK_TEXT.might=v=>`힘 +${R(v*100)}%`;PERK_TEXT.ward=v=>`초살 공격을 ${R(v*100)}% 확률로 막아요`;
 ABYSS.forEach(([set,c,glow,[w1,w2,w3],hat,armor,boots,ring,neck],t)=>{
@@ -46,11 +53,11 @@ ABYSS.forEach(([set,c,glow,[w1,w2,w3],hat,armor,boots,ring,neck],t)=>{
     add('w1',w1,'weapon',s,0,0,'fang','⚔️',{crit:.22+.18*k},SWORDS[(t+(t>11?5:0))%12]);
     add('w2',w2,'weapon',s*1.22,d*.06,h*.05,'club','🔨',{might:.06+.1*k},MAULS[(t+(t>11?3:0))%12]);
     add('w3',w3,'weapon',s*.92,0,0,'spear','🔱',{steal:.02+.02*k,crit:.12+.1*k},POLES[(t+(t>11?7:0))%12]);
-    add('hat',hat,'hat',s*.22,d*.22,h*.2,'aby',['🎭','🪖','👹','👑','😇','🧛','🐍','🗿','🥷','🌞','🌌','☠️','👨‍🚀','🪖','🐝','🐲','👑','🔱','☄️','🦊','🎭','😇'][t],{might:.08+.1*k},HELMS[(t+(t>11?4:0))%12]);
+    add('hat',hat,'hat',s*.22,d*.22,h*.2,'aby',['🎭','🪖','👹','👑','😇','🧛','🐍','🗿','🥷','🌞','🌌','☠️','👨‍🚀','🪖','🐝','🐲','👑','🔱','☄️','🦊','🎭','😇','🌟','🪽','⚖️','⌛'][t],{might:.08+.1*k},HELMS[(t+(t>11?4:0))%12]);
     add('armor',armor,'armor',s*.08,d*.45,h*.42,c,'🛡️',{guard:.2+.15*k});
     add('boots',boots,'boots',s*.08,d*.18,h*.13,c,'🥾',{crit:.05+.07*k});
     add('ring',ring,'acc',s*.26,d*.1,h*.12,'','💍',{crit:.08+.12*k});
-    add('neck',neck,'acc',s*.14,d*.16,h*.25,'',['👁️','💙','🔥','🌀','💧','🏆','🟢','⚙️','🌙','☀️','🕳️','💫','🌕','👁️','🟡','❤️‍🔥','⚖️','🫧','🌠','🌌','⚫','✨'][t],{regen:.03+.04*k,guard:.05+.05*k});
+    add('neck',neck,'acc',s*.14,d*.16,h*.25,'',['👁️','💙','🔥','🌀','💧','🏆','🟢','⚙️','🌙','☀️','🕳️','💫','🌕','👁️','🟡','❤️‍🔥','⚖️','🫧','🌠','🌌','⚫','✨','🌟','☀️','⚖️','⌛'][t],{regen:.03+.04*k,guard:.05+.05*k});
     SPEED[aKey(t,'boots',star)]=R((40+pw*7)*(star?1.15:1));
     ICON.aby='👑';
   }
@@ -78,14 +85,14 @@ setPerk=name=>{let v=0;const n=wornSet();for(const t in n)v+=setBonus(+t,n[t])[n
 function setText(k){ // 가방 설명에 나오는 세트 안내
   const t=ITEMS[k].set;if(t===undefined)return '';
   const n=wornSet()[t]||0,one=(need,p)=>`${n>=need?'✅':'⬜'} ${need}개: ${p}`,b=setBonus(t,5),T=p=>PERK_TEXT[p](b[p]);
-  return `${ABYSS[t][0]} 세트 (${Math.min(5,n)}/5) · ${t<SPACE_FROM?`동굴 ${ABYSS_FROM[t]}층부터`:SPACE[t-SPACE_FROM][1]}\n${one(2,T('might'))}\n${one(3,T('crit'))}\n${one(4,T('guard'))}\n${one(5,`${T('ward')} + ${ABYSS[t][0]}의 날개`)}`;
+  return `${ABYSS[t][0]} 세트 (${Math.min(5,n)}/5) · ${t<SPACE_FROM?`동굴 ${ABYSS_FROM[t]}층부터`:t>=22?`동굴 ${DEEP_FROM[t-22]}층부터`:SPACE[t-SPACE_FROM][1]}\n${one(2,T('might'))}\n${one(3,T('crit'))}\n${one(4,T('guard'))}\n${one(5,`${T('ward')} + ${ABYSS[t][0]}의 날개`)}`;
 }
 
 /* ---------- 획득 ---------- */
 const abyssPrice=k=>R(2000*(powOf(ITEMS[k].set)+1)**1.6)*(ITEMS[k].star?2:1);
 function rollAbyss(f,boss,hidden){
   if(f<100||!f||Math.random()>=(hidden?.8:boss?.4:.12))return false;
-  let t=ABYSS_FROM.findLastIndex(v=>f>=v);if(t&&Math.random()<.25)t--;
+  let j=CAVE_TIERS.findLastIndex(([,v])=>f>=v);if(j>0&&Math.random()<.25)j--;const t=CAVE_TIERS[j][0];
   const star=Math.random()<(hidden?.3:.1),keys=A_PARTS.map(p=>aKey(t,p,star)),left=keys.filter(k=>!me.bag[k]);
   // 없는 부위가 더 잘 나와요. 이미 가진 것은 바로 돈으로 바꿔요
   const k=left.length&&Math.random()<.75?left[Math.random()*left.length|0]:keys[Math.random()*keys.length|0];
