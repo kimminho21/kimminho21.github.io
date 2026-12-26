@@ -1611,10 +1611,11 @@ addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)keep()});
 addEventListener('resize',size);size();
 let last=0,smooth=.016;
 function frame(now){
+  requestAnimationFrame(frame); // 먼저 예약해요. 그리다 에러가 나도 게임이 멈추지 않아요
   // 프레임 간격이 들쭉날쭉해도 걸음이 부드럽게 보이도록 고르게 펴요
   smooth+=(Math.min(.05,(now-last)/1000||0)-smooth)*.2;last=now;const stop=window.Skin&&Skin.takeStop&&Skin.takeStop(smooth),dt=window.frameDt=stop?smooth*.18:smooth; // 큰 한 방에는 시간이 잠깐 느려져요
   if(me){if(!document.querySelector('.modal:not(.hide)'))update(dt);hud()}else time+=dt;
-  draw();requestAnimationFrame(frame);
+  draw();
 }
 setMap('town');
 requestAnimationFrame(frame);

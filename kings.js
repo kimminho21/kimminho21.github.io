@@ -26,9 +26,9 @@ const KINGS=[
   ['혈월 여제 카밀라','korea_b','blood','eclipse','spiral:fan','rain:skull',3,1,'#a00030','#ffb0d0','피의 달이 떴구나'],
   ['화산왕 헤파이스','io_b','fire','phoenix','throw:axe','orbit:lantern',2,3,'#ff6a20','#fff0a0','쇳물 속에서 다시 태어나라'],
   ['독안개 여왕 히드라','india_s','poison','hydra','rain:trident','spiral:web',5,4,'#50c020','#e8ffb0','머리를 베어도 또 자란다'],
-  ['태양왕 라사','egypt_b','sun','pyramid','drop:pyramid','rain:scarab',7,8,'#ffb020','#fff4b0','태양의 심판을 받아라'],
+  ['태양왕 라사','egypt_b','sun','angel','drop:pyramid','rain:scarab',7,8,'#ffb020','#fff4b0','태양의 심판을 받아라'],
   ['폭풍 기사 발키리','mars_b','thunder','storm','clap:drum','drop:comet3',4,2,'#ffe060','#ffffff','하늘의 뜻대로 떨어져라'],
-  ['석화 거인 메두사','saturn_b','stone','peak','drop:foot','clap:peak',1,10,'#a09080','#e8e0d0','돌이 되어 영원히 서 있거라'],
+  ['석화 거인 메두사','saturn_b','stone','mountain','drop:foot','clap:peak',1,10,'#a09080','#e8e0d0','돌이 되어 영원히 서 있거라'],
   ['꽃의 천사 리리스','venus_b','blossom','lotus','orbit:heart','rain:mushroom',3,9,'#ff80c0','#ffffff','아름답게 시들어라'],
   ['성운 방랑자 아틀라스','nebula_b','galaxy','supernova','rain:star','spiral:prism',6,9,'#8050ff','#fff0ff','별의 무게를 견뎌라'],
   ['최후의 왕 슬애기','genesis_c','doom','palm','drop:skull','spiral:crown',0,10,'#ff2050','#ffe0a0','드디어 왔구나. 나를 넘어 봐라!']
