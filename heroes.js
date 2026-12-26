@@ -40,7 +40,7 @@ function makeHidden(k,x,y,stat){
 function hiddenStat(k){
   const h=HIDDEN[k],n=me.beat[k]||0,m=h.boss?1.6:1,up=Math.max(0,me.lv-100),far=me.conq.reduce((a,k)=>REGIONS[k].space?Math.max(a,parseInt(REGIONS[k].lv,10)):a,0);
   const lv=h.lv+up+Math.floor(me.cave/2)+n*10,f=Math.max(1,me.cave,far),grow=1+(lvBonus(me.lv)-1)*1.6,deep=map==='cave'?floor:0;
-  return {lv,hp:Math.round(Math.max(h.hp,floorHp(f-(f%5?0:1))*1.8*m)*deepHp(deep)*grow*(1+n*.08)),atk:Math.round(Math.max(h.atk,floorAtk(f)*1.25*(h.boss?1.15:1))*deepAtk(deep)*grow*(1+n*.04))};
+  return {lv,hp:Math.round(Math.max(h.hp,floorHp(f-(f%5?0:1))*1.8*m)*Math.max(1,deepHp(deep)/3)*grow*(1+n*.08)),atk:Math.round(Math.max(h.atk,floorAtk(f)*1.25*(h.boss?1.15:1))*Math.max(1,deepAtk(deep)/5)*grow*(1+n*.04))};
 }
 // 지역: 들어설 때, 그리고 머무는 동안 가끔 나타나요
 function appear(k=pickHidden()){

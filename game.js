@@ -354,10 +354,11 @@ const floorAtk=f=>Math.round(24+7.4*(f-1)+1.6*Math.min(100,Math.max(0,f-40)));
 // 심연 장비 한 벌의 힘·방어·체력 (단계 0~11)
 const STR0=1500,DEF0=1900,HP0=26000;
 const ABYSS_STR=t=>STR0*1.4**t,ABYSS_DEF=t=>DEF0*1.24**t,ABYSS_HP=t=>HP0*1.27**t;
-// 고층 배율: 1900층부터 서서히 붙고 2100층부터 온전히 적용돼요. 동굴에만 써요(우주·지역은 그대로)
-const deepK=f=>Math.min(1,Math.max(0,(f-1900)/200));
-const deepHp=f=>1+deepK(f)*(4+Math.max(0,f-2000)/100);
-const deepAtk=f=>1+deepK(f)*(5+Math.max(0,f-2000)/50);
+// 고층 배율: 2000층 다음부터 서서히 붙고 2100층부터 온전히 적용돼요. 동굴에만 써요(우주·지역은 그대로)
+// 2000층 근처는 그대로라서 초월 장비를 모은 뒤에 올라갈 수 있어요
+const deepK=f=>Math.min(1,Math.max(0,(f-2000)/100));
+const deepHp=f=>1+deepK(f)*(14+Math.max(0,f-2000)*.03);
+const deepAtk=f=>1+deepK(f)*(35+Math.max(0,f-2000)*.04);
 function spawnFloor(){
   const king=kingAt(floor),type=king?king[1]:floorBeast(floor),base=BEASTS[type],a=rnd(Math.PI*1.2,Math.PI*1.8);
   const x=HOME.x+Math.cos(a)*300,y=HOME.y+Math.sin(a)*300;
@@ -1510,6 +1511,8 @@ const closeMenu=()=>$('menuModal').classList.add('hide');
 function quit(){me=null;location.reload()}
 $('menu').onclick=()=>{$('menuMsg').textContent='';$('menuMusic').textContent=Music.on?'🔊 음악 끄기':'🔇 음악 켜기';$('menuModal').classList.remove('hide')};
 $('resume').onclick=closeMenu;
+// 상태창이 길어져도 위쪽 버튼이 가리지 않게 바로 아래에 붙여요
+if(window.ResizeObserver)new ResizeObserver(()=>{const h=$('hud').offsetHeight;if(h)$('topBar').style.top=`calc(${h+16}px + env(safe-area-inset-top))`}).observe($('hud'));
 $('menuModal').onclick=e=>{if(e.target===$('menuModal'))closeMenu()}; // 메뉴 바깥을 누르면 닫혀요
 $('menuCave').onclick=()=>{
   if(chased()){log('😡 쫓기는 중에는 동굴에 갈 수 없어요');return $('menuMsg').textContent='😡 쫓기는 중에는 갈 수 없어요'}
