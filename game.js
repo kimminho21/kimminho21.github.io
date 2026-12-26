@@ -158,7 +158,7 @@ const PERK={}; // 장비의 특수 능력: crit, steal, guard, regen, xp, gold, 
 const perk=name=>me?Object.keys(SLOTS).reduce((sum,slot)=>sum+(PERK[me[slot]]&&PERK[me[slot]][name]||0),0)+setPerk(name):0;
 let setPerk=()=>0; // 세트 효과 (abyss.js)
 const guard=()=>1-Math.min(.65,perk('guard')); // 받는 피해 배율
-const LV_MAX=2000;
+const LV_MAX=5000;
 let lastLevelFx=-9;
 const heroFx=(ev,x,y,o={})=>{if(procFx.length<24)procFx.push({ev,el:elemOf(me.weapon),x,y,size:1,...o})}; // 결정적인 순간의 큰 이펙트
 function levelUp(){ // 쌓인 경험치만큼 올려요. 최고 레벨에서는 더 쌓이지 않아요
@@ -346,9 +346,9 @@ function float(x,y,msg,color){texts.push({x,y,msg,color,t:1})}
 /* ---------- 동굴 도전: 끝없이 강해지는 공룡 ---------- */
 const CAVE_R=420,CAVE_LINE=['raptor','saber','trike','wolfking','mammoth','raptor','trike','brachio','saber','trex'];
 let floor=0,caveWait=0;
-const TOP_FLOOR=2000,DOOM_FLOOR=300; // DOOM_FLOOR층부터는 맞으면 체력이 1 남는 초살 공격을 써요
+const TOP_FLOOR=3000,DOOM_FLOOR=300; // DOOM_FLOOR층부터는 맞으면 체력이 1 남는 초살 공격을 써요
 // 층별 세기: 레벨 100에 좋은 상점 장비면 70층은 할 만하고 100층은 아슬아슬, 500층은 초월 장비가 있어야 해요
-// 500층부터 2000층까지는 심연 세트를 단계마다 갖춰야 버틸 수 있어요
+// 500층부터 3000층까지는 심연 세트를 단계마다 갖춰야 버틸 수 있어요
 const floorHp=f=>{const g=Math.min(f,500);return Math.round((300+200*(g-1)+6*(g-1)**2)*(f>500?(f/500)**1.7:1)*(1+.3*Math.min(1,Math.max(0,f-100)/900))*(f%5?1:1.5))};
 const floorAtk=f=>Math.round(24+7.4*(f-1)+1.6*Math.min(100,Math.max(0,f-40)));
 // 심연 장비 한 벌의 힘·방어·체력 (단계 0~11)

@@ -21,12 +21,22 @@ const KINGS=[
   ['별의 황제 노바','nebula_b','galaxy','supernova','rain:star','spiral:prism',6,9,'#e060ff','#ffffe0','별이 되어 사라져라'],
   ['공허왕 아자토스','void_b','dark','blackhole','spiral:eye','mortar:eye',8,10,'#6030ff','#ffc0ff','......'],
   ['타락천사 루시엘','genesis_b','holy','angel','drop:crown','rain:feather',7,8,'#ffe070','#ffffff','빛이 너를 심판하리라'],
+  ['심연왕 메가로돈','neptune_m','dark','tsunami','drop:anchor','rain:scarab',5,5,'#1a4a9a','#80e0ff','바닥없는 어둠에서 올라와라'],
+  ['철갑왕 아이언헬름','norway_b','steel','hammer','drop:hammer','clap:drum',1,9,'#9fb4c8','#ffffff','녹슬지 않는 내 몸을 뚫어 봐라'],
+  ['혈월 여제 카밀라','korea_b','blood','eclipse','spiral:fan','rain:skull',3,1,'#a00030','#ffb0d0','피의 달이 떴구나'],
+  ['화산왕 헤파이스','io_b','fire','phoenix','throw:axe','orbit:lantern',2,3,'#ff6a20','#fff0a0','쇳물 속에서 다시 태어나라'],
+  ['독안개 여왕 히드라','india_s','poison','hydra','rain:trident','spiral:web',5,4,'#50c020','#e8ffb0','머리를 베어도 또 자란다'],
+  ['태양왕 라사','egypt_b','sun','pyramid','drop:pyramid','rain:scarab',7,8,'#ffb020','#fff4b0','태양의 심판을 받아라'],
+  ['폭풍 기사 발키리','mars_b','thunder','storm','clap:drum','drop:comet3',4,2,'#ffe060','#ffffff','하늘의 뜻대로 떨어져라'],
+  ['석화 거인 메두사','saturn_b','stone','peak','drop:foot','clap:peak',1,10,'#a09080','#e8e0d0','돌이 되어 영원히 서 있거라'],
+  ['꽃의 천사 리리스','venus_b','blossom','lotus','orbit:heart','rain:mushroom',3,9,'#ff80c0','#ffffff','아름답게 시들어라'],
+  ['성운 방랑자 아틀라스','nebula_b','galaxy','supernova','rain:star','spiral:prism',6,9,'#8050ff','#fff0ff','별의 무게를 견뎌라'],
   ['최후의 왕 슬애기','genesis_c','doom','palm','drop:skull','spiral:crown',0,10,'#ff2050','#ffe0a0','드디어 왔구나. 나를 넘어 봐라!']
 ];
 const kingAt=f=>f%100===0&&f>0?KINGS[Math.min(KINGS.length,f/100)-1]:null;
 const nextKing=f=>Math.min(TOP_FLOOR,Math.ceil(f/100)*100);
 // 왕의 몸값: 보통 층보다 체력 2.2배, 공격력 1.12배
-function kingStat(f,st){const k=kingAt(f);return k?{...st,name:k[0],hp:R(st.hp*2.2),atk:R(st.atk*1.12),xp:st.xp*6,boss:true,king:true,speed:110,size:Math.max(st.size,46),el:k[2],sig:[k[3],k[4],k[6],k[7],k[8],k[9],k[5]]}:st}
+function kingStat(f,st){const k=kingAt(f);return k?{...st,name:k[0],hp:R(st.hp*(2.2+Math.max(0,f-2000)/1000)),atk:R(st.atk*1.12),xp:st.xp*6,boss:true,king:true,speed:110,size:Math.max(st.size,46),el:k[2],sig:[k[3],k[4],k[6],k[7],k[8],k[9],k[5]]}:st}
 function crownKing(f){ // 왕을 쓰러뜨렸을 때: 기록, 상금, 심연 장비
   const k=kingAt(f),first=me.cave<f,gold=f*(first?1500:400);me.cave=me.king=Math.max(me.king,f);me.gold+=gold;
   announce(first?`👑 ${f}층 기록 달성!`:`👑 ${k[0]} 격파!`,`${k[0]} 격파 · +${gold.toLocaleString()}원${first?' · 새 기록이 랭킹에 올라가요':''}`,'#ffd23f');banner.t=4;

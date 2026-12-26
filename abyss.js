@@ -135,4 +135,4 @@ Object.entries(HUNT).forEach(([key,list],i)=>list.forEach(([k,name,type,look,m3,
 /* ---------- 500층 아래: 온 세상 몬스터가 섞여 나와요 ---------- */
 const DEEP=Object.keys(BEASTS).filter(k=>!BEASTS[k].hidden&&!['rabbit','mush'].includes(k));
 const floorBeast=f=>f<=100?CAVE_LINE[(f-1)%CAVE_LINE.length]:DEEP[(f*7+Math.floor(f/50)*3)%DEEP.length];
-const floorTitle=f=>f<=500?'':f<=1000?'광폭한 ':f<=1500?'심연의 ':f<2000?'종말의 ':'최후의 ';
+const floorTitle=f=>f<=500?'':f<=1000?'광폭한 ':f<=1500?'심연의 ':f<2000?'종말의 ':'초월의 ';
