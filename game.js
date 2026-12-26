@@ -524,7 +524,7 @@ function faint(){
 function eat(){
   if(me.meat<1)return log('고기가 없어요. 사냥해서 얻어보세요');
   if(me.hp>=maxHp())return log('배가 불러요');
-  me.meat--;me.hp=Math.min(maxHp(),me.hp+Math.max(40,maxHp()*.35));dirty=true;
+  me.meat--;me.hp=Math.min(maxHp(),me.hp+maxHp()*.2);dirty=true;
 }
 const PACE=.33; // 모두의 이동 속도 배율. 느리게 하려면 줄이고 빠르게 하려면 늘려요
 function moveTo(o,x,y,speed,dt){
@@ -1370,7 +1370,7 @@ function detail(){
   const act=(label,fn,cls='')=>{const b=el('button',cls,label);b.onclick=()=>{fn();me.hp=Math.min(me.hp,maxHp());hud();bag()};buttons.append(b)};
   if(picked.kind==='use'){
     const meat=k==='meat';
-    text.append(el('b','',meat?'🍖 고기':`${USES[k].icon} ${USES[k].name}`),el('br'),el('small','',meat?'체력 35% 회복':USES[k].text));
+    text.append(el('b','',meat?'🍖 고기':`${USES[k].icon} ${USES[k].name}`),el('br'),el('small','',meat?'체력 20% 회복':USES[k].text));
     act('사용',()=>meat?eat():useItem(k));
     dropButtons(k,true,act);
   }else{
