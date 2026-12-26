@@ -1287,60 +1287,8 @@ function weather(){
   if(typeof countryWeather==='function')countryWeather();
   if(v>.05)for(let i=0;i<55;i++){const x=wrap(i*101+Math.sin(time*1.5+i)*35,vw),y=vh-wrap(i*71+time*(40+i%6*16),vh+20),r=1+i%3;blob(x,y,r,r,`rgba(255,${90+i%5*30},30,${v*(.55+Math.sin(time*6+i)*.3)})`)}
 }
-function draw(){
-  atmosphere(Math.min(.05,Math.max(0,time-lastDraw)));lastDraw=time;
-  if(!groundReady){makeGround();groundReady=true}
-  const d=cv.width/vw,sw=vw/zoom,sh=vh/zoom;
-  cam.x=Math.max(0,Math.min(W-sw,hero.x-sw/2+(shake?rnd(-shake,shake):0)));cam.y=Math.max(0,Math.min(W-sh,hero.y-sh/2+(shake?rnd(-shake,shake):0)));
-  g.setTransform(d*zoom,0,0,d*zoom,-cam.x*d*zoom,-cam.y*d*zoom);
-  g.lineJoin=g.lineCap='round';
-  g.drawImage(ground,0,0,W,W);
-  if(map==='town'){drawHome();if(typeof drawDais==='function')drawDais()}
-  drawLairs();
-  eyes=[];
-  const seen=o=>o.x>cam.x-100&&o.x<cam.x+sw+100&&o.y>cam.y-100&&o.y<cam.y+sh+100;
-  const list=[...(typeof landmarkList==='function'?landmarkList():[]),...deco.filter(seen).map(o=>[o.y,()=>drawDeco(o)]),...beasts.filter(b=>!b.dead&&seen(b)).map(b=>[b.y,()=>drawBeast(b)])];
-  list.push(...falls.filter(seen).map(o=>[o.y,()=>drawFall(o)]));
-  const hall=map==='town'&&me&&typeof thronesList==='function';
-  if(hall)list.push(...thronesList());
-  if(me)list.push([hero.y,drawHero]);
-  list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
-  // 푸르스름한 땅거미를 덮고, 불빛과 눈만 다시 밝혀요
-  g.fillStyle='rgba(14,16,48,.2)';g.fillRect(cam.x,cam.y,sw+1,sh+1);
-  g.globalCompositeOperation='lighter';
-  const lamp=(x,y,r,a)=>{if(!seen({x,y}))return;const l=g.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,`rgba(255,130,40,${a})`);l.addColorStop(1,'rgba(255,130,40,0)');blob(x,y,r,r,l)};
-  if(map==='town')lamp(HOME.x-60,HOME.y+60,190,.2+Math.sin(time*9)*.025);
-  if(me)lamp(hero.x,hero.y,110,.13);
-  for(const [x,y,r] of eyes){const l=g.createRadialGradient(x,y,0,x,y,r*4);l.addColorStop(0,'rgba(255,40,10,.75)');l.addColorStop(1,'rgba(255,40,10,0)');blob(x,y,r*4,r*3,l)}
-  g.globalCompositeOperation='source-over';
-  for(const r of rings){const p=1-r.t/.8;g.beginPath();g.ellipse(r.x,r.y,15+p*75,(15+p*75)*.45,0,0,7);g.lineWidth=6*(1-p)+1;g.strokeStyle=r.color;g.globalAlpha=1-p;g.stroke();g.globalAlpha=1}
-  for(const p of parts){g.globalAlpha=Math.min(1,p.t*3);blob(p.x,p.y,p.r,p.r,p.color)}g.globalAlpha=1;
-  if(hall)throneLabels();
-  drawSlashes();
-  if(typeof drawBubbles==='function')drawBubbles();
-  for(const t of texts)label(String(t.msg),t.x,t.y-(1-t.t)*34,t.color,15);
-  // 흘러가는 안개, 날리는 불씨, 화면 가장자리의 어둠
-  for(const q of bolts){g.beginPath();let x=q.x+25,y=q.y-230;g.moveTo(x,y);for(let i=1;i<=6;i++){x=q.x+(i<6?rnd(-18,18):0);y=q.y-230+i*38;g.lineTo(x,y)}
-    g.lineWidth=7;g.strokeStyle='#ffe45c99';g.stroke();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke()}
-  g.setTransform(d,0,0,d,0,0);
-  weather();
-  if(me&&hero.hurt>0){const a=hero.hurt/.45*.55,v=g.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.3,vw/2,vh/2,Math.hypot(vw,vh)*.55);v.addColorStop(0,'rgba(190,10,0,0)');v.addColorStop(1,`rgba(190,10,0,${a})`);g.fillStyle=v;g.fillRect(0,0,vw,vh)}
-  for(let i=0;i<5;i++){const x=((i*311+time*(9+i*2))%(vw+400))-200,y=(i*197+40)%(vh+60);
-    g.save();g.translate(x,y);g.scale(1,.3);const f=g.createRadialGradient(0,0,0,0,0,170);f.addColorStop(0,'rgba(170,180,210,.11)');f.addColorStop(1,'rgba(170,180,210,0)');blob(0,0,170,170,f);g.restore()}
-  for(let i=0;i<12;i++){const x=(i*131+Math.sin(time+i)*30+time*6)%vw,y=vh-((i*89+time*(16+i*2))%(vh+20));
-    blob(x,y,1.6,1.6,`rgba(255,${110+i*8},40,${.35+Math.sin(time*5+i)*.25})`)}
-  g.fillStyle=shade;g.fillRect(0,0,vw,vh);
-  if(me){
-    drawMap();
-    if(map==='cave')label(`🕳️ ${floor}층 · 내 최고 ${me.cave}층`,vw/2,vh-182,'#ffd9a0',15);
-    const boss=beasts.find(b=>!b.dead&&b.angry&&statOf(b).boss);
-    if(boss){const s=statOf(boss),w=Math.min(360,vw-40),x=(vw-w)/2,y=vh-150;
-      g.fillStyle='#000b';g.fillRect(x-2,y-2,w+4,14);g.fillStyle='#d6231b';g.fillRect(x,y,w*Math.max(0,boss.hp)/boss.max,10);label(`👑 ${s.name}`,vw/2,y-8,'#ffd9a0',14)}
-    if(banner){g.globalAlpha=Math.min(1,banner.t);const y=vh*.34;g.fillStyle='rgba(10,4,0,.7)';g.fillRect(0,y-42,vw,84);
-      label(banner.title,vw/2,y,banner.color,Math.min(30,vw/13));label(banner.sub,vw/2,y+28,'#fff',14);g.globalAlpha=1}
-  }
-  if(press&&press.drag)for(const [x,y,r,c] of [[press.x,press.y,44,'#fff4'],[press.x+press.dx,press.y+press.dy,20,'#fffb']]){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=c;g.fill()}
-}
+// 2D 화면은 없어요. 3D가 켜지기 전에는 어두운 화면만 보여요 (bridge3d.js가 3D 그리기로 바꿔요)
+function draw(){g.setTransform(1,0,0,1,0,0);g.fillStyle='#07060a';g.fillRect(0,0,cv.width,cv.height)}
 function hud(){
   $('who').textContent=`Lv.${me.lv} ${me.id} · 💰 ${me.gold.toLocaleString()}`;
   $('hpBar').style.width=Math.max(0,me.hp/maxHp()*100)+'%';$('hpText').textContent=`체력 ${Math.ceil(me.hp)} / ${maxHp()}${barrier>0?' 🫧'+short(R(barrier)):''}`;

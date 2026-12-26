@@ -211,27 +211,40 @@ small.proc{white-space:pre-line;color:#a03a00;font-weight:700}#shopList small{wh
   <div id="faceList"></div>
   <button id="faceClose" style="width:100%">저장하고 닫기</button>
 </div></div>
-<script src="music.js?v=75"></script>
-<script src="monsters.js?v=75"></script>
-<script src="game.js?v=75"></script>
-<script src="heroes.js?v=75"></script>
-<script src="relics.js?v=75"></script>
-<script src="thrones.js?v=75"></script>
-<script src="face.js?v=75"></script>
-<script src="countries.js?v=75"></script>
-<script src="slaegi.js?v=75"></script>
-<script src="space.js?v=75"></script>
-<script src="more.js?v=75"></script>
-<script src="abyss.js?v=75"></script>
-<script src="kings.js?v=75"></script>
-<script src="dread.js?v=75"></script>
-<script src="procs.js?v=75"></script>
-<script src="skills.js?v=75"></script>
-<script src="affix.js?v=75"></script>
-<script src="traits.js?v=75"></script>
-<script src="realrock.js?v=75"></script>
-<script src="choice.js?v=75"></script>
-<script src="net.js?v=75"></script>
-<script src="bridge3d.js?v=75"></script>
+<script>
+// 게임 파일 하나라도 못 받으면 한 번 자동으로 새로고침하고, 그래도 안 되면 다시 불러오기 버튼을 보여줘요
+(()=>{let shown=false;
+  const fail=()=>{if(shown)return;shown=true;
+    try{if(Date.now()-(+sessionStorage.getItem('reloadAt')||0)>60000){sessionStorage.setItem('reloadAt',Date.now());location.reload();return}}catch(e){}
+    const d=document.createElement('div');d.id='loadFail';
+    d.style.cssText='position:fixed;inset:0;z-index:9999;background:#07060a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px';
+    d.innerHTML='<p>게임 파일을 다 받지 못했어요.<br>인터넷 연결을 확인해 주세요.</p><button>다시 불러오기</button>';
+    d.querySelector('button').onclick=()=>location.reload();document.body.append(d)};
+  addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='SCRIPT'&&!/3d\//.test(t.src))fail()},true);
+  addEventListener('load',()=>{if(!window.B3)fail()});
+})();
+</script>
+<script src="music.js?v=76"></script>
+<script src="monsters.js?v=76"></script>
+<script src="game.js?v=76"></script>
+<script src="heroes.js?v=76"></script>
+<script src="relics.js?v=76"></script>
+<script src="thrones.js?v=76"></script>
+<script src="face.js?v=76"></script>
+<script src="countries.js?v=76"></script>
+<script src="slaegi.js?v=76"></script>
+<script src="space.js?v=76"></script>
+<script src="more.js?v=76"></script>
+<script src="abyss.js?v=76"></script>
+<script src="kings.js?v=76"></script>
+<script src="dread.js?v=76"></script>
+<script src="procs.js?v=76"></script>
+<script src="skills.js?v=76"></script>
+<script src="affix.js?v=76"></script>
+<script src="traits.js?v=76"></script>
+<script src="realrock.js?v=76"></script>
+<script src="choice.js?v=76"></script>
+<script src="net.js?v=76"></script>
+<script src="bridge3d.js?v=76"></script>
 </body>
 </html>
