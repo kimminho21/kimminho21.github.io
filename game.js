@@ -1521,7 +1521,7 @@ $('menuCave').onclick=()=>{
   closeMenu();if(map==='cave')return;
   pickFloor();
 };
-const bgmText=()=>{$('menuBgm').textContent='🎧 BGM: '+(Music.edm?'EDM':'원곡')};
+const bgmText=()=>{$('menuBgm').textContent='🎧 BGM: '+(Music.edm?'DnB':'원곡')};
 $('menuBgm').onclick=()=>{Music.setEdm(!Music.edm);bgmText()};
 $('menu').addEventListener('click',bgmText);
 $('menuMusic').onclick=()=>{Music.toggle();soundIcon();$('menuMusic').textContent=Music.on?'🔊 음악 끄기':'🔇 음악 켜기'};
