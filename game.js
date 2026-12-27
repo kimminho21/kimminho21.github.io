@@ -1521,6 +1521,9 @@ $('menuCave').onclick=()=>{
   closeMenu();if(map==='cave')return;
   pickFloor();
 };
+const bgmText=()=>{$('menuBgm').textContent='🎧 BGM: '+(Music.edm?'EDM':'원곡')};
+$('menuBgm').onclick=()=>{Music.setEdm(!Music.edm);bgmText()};
+$('menu').addEventListener('click',bgmText);
 $('menuMusic').onclick=()=>{Music.toggle();soundIcon();$('menuMusic').textContent=Music.on?'🔊 음악 끄기':'🔇 음악 켜기'};
 $('saveNow').onclick=async()=>{$('menuMsg').textContent='저장 중...';$('menuMsg').textContent=await save()?'✅ 저장했어요':'⚠️ 이 기기에만 저장했어요'};
 $('saveQuit').onclick=async()=>{
