@@ -451,7 +451,15 @@ function useItem(k){
   if(e.home)goHome();
   log(`${USES[k].icon} ${USES[k].name} 사용`);
 }
+// 처치해서 번 돈은 화면 왼쪽에 따로 모아서 보여줘요 (연달아 잡으면 합쳐져요)
+let earned=0,earnT=0;
 function kill(b){
+  const before=me.gold;slay(b);const gain=me.gold-before;if(!(gain>0))return;
+  earned+=gain;const box=$('goldPop');box.textContent=`💰 +${earned.toLocaleString()}원 · 보유 ${me.gold.toLocaleString()}원`;
+  box.classList.remove('hide','pop');void box.offsetWidth;box.classList.add('pop');
+  clearTimeout(earnT);earnT=setTimeout(()=>{earned=0;box.classList.add('hide')},3000);
+}
+function slay(b){
   affixFire('acc',beasts.filter(x=>x!==b&&!x.dead&&x.hp>0&&dist(x,b)<230).sort((p,q)=>dist(p,b)-dist(q,b))[0]);
   const kh=trait('killheal');if(kh)healBy(kh*(map==='cave'?1/(1+floor/300):1));
   if(map==='cave'){burst(b.x,b.y,'#f4e3c1',24,180);return clearFloor(b)}
@@ -462,7 +470,7 @@ function kill(b){
   burst(b.x,b.y,'#f4e3c1',18,150);
   const el=b.stat&&b.stat.elite?4:1;if(el>1){me.gold+=R(s.lv*60);log(`💠 정예 몬스터 격파! +${(s.lv*60).toLocaleString()}원`)}
   const xp=Math.round(el*spaceXp(s,s.xp)*((me.hat==='dragoncrown'?1.3:1)+perk('xp'))*(b.hard?1.25:1));
-  if(REGIONS[s.zone]&&REGIONS[s.zone].country){const rich=REGIONS[s.zone].space?16:1,gold=Math.round((s.boss?s.lv*100:s.lv*1.5)*rich*(1+perk('gold')));me.gold+=gold;float(b.x,b.y-46,`+${gold}원`,'#ffe45c')}
+  {const rich=REGIONS[s.zone]&&REGIONS[s.zone].space?16:1,gold=Math.round((s.boss?s.lv*100:s.lv*1.5)*rich*(1+perk('gold')));me.gold+=gold;float(b.x,b.y-46,`+${gold}원`,'#ffe45c')}
   me.kills++;me.xp+=xp;float(b.x,b.y-30,'+'+(xp>99999?short(xp):xp)+' EXP','#8fe3ff');
   for(const [item,p] of DROPS[b.type])if(Math.random()<p*(el>1?2.5:1))gain(item);
   if(levelUp()){ring(hero.x,hero.y+14,'#ffe45c');burst(hero.x,hero.y-20,'#ffe45c',30,190);me.hp=maxHp();log(`🎉 레벨 ${me.lv}! 힘과 체력이 늘었어요`);keep()}
@@ -1333,6 +1341,7 @@ function bag(){
     box.append(c);
   }
   drawDoll();
+  $('wallet').textContent=`💰 보유 금액 ${me.gold.toLocaleString()}원`;
   $('total').textContent=`💪 힘 ${str()}  🛡️ 방어 ${def()}  ❤️ 체력 ${maxHp()}  👟 속도 +${SPEED[me.boots]||0}%`;
   const list=$('bagList');list.textContent='';
   if(me.meat)list.append(cell('🍖','고기',me.meat,'#868e96',()=>{picked={kind:'use',key:'meat'};bag()}));

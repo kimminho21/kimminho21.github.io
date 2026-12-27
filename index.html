@@ -110,6 +110,11 @@ small.proc{white-space:pre-line;color:#a03a00;font-weight:700}#shopList small{wh
 .g3 #equip,.g3 #doll{background:#0c0a0c}.g3 .modal{background:#000a}
 .g3 #topBar button{padding:9px 0}
 .g3 #shopBtn{top:calc(222px + env(safe-area-inset-top))}
+  #wallet{text-align:center;font-weight:900;font-size:17px;color:#ffe45c;background:#3a2410;border:1px solid #c9a24a88;border-radius:10px;padding:8px;margin-bottom:8px}
+  #goldPop{position:absolute;top:calc(100% + 8px);left:0;white-space:nowrap;pointer-events:none;font-weight:900;font-size:15px;color:#ffe45c;background:#1a1008e6;border:1px solid #e0b040;border-radius:10px;padding:6px 12px;text-shadow:0 1px 2px #000}
+  #goldPop.hide{display:none}
+  #goldPop.pop{animation:goldPop .25s ease-out}
+  @keyframes goldPop{0%{transform:scale(1.18)}100%{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -129,7 +134,7 @@ small.proc{white-space:pre-line;color:#a03a00;font-weight:700}#shopList small{wh
   <div id="chatWho"></div><div id="chatList"></div>
   <form id="chatForm"><input id="chatText" maxlength="80" placeholder="메시지를 입력하세요" autocomplete="off" enterkeyhint="send"><button>보내기</button></form></div>
 <button id="shopBtn" class="hide">🏪 상점</button>
-<div id="topBar" class="hide"><button id="topCave">🕳️ 동굴 도전</button><button id="topMap">🗺️ 맵 이동</button><button id="topTown">🏕️ 마을</button></div>
+<div id="topBar" class="hide"><div id="goldPop" class="hide"></div><button id="topCave">🕳️ 동굴 도전</button><button id="topMap">🗺️ 맵 이동</button><button id="topTown">🏕️ 마을</button></div>
 <div id="log"></div>
 <div id="actions" class="hide">
   <button id="auto">⚔️<small>자동사냥</small></button>
@@ -151,6 +156,7 @@ small.proc{white-space:pre-line;color:#a03a00;font-weight:700}#shopList small{wh
 </div></div>
 <div id="bagModal" class="modal hide"><div class="panel">
   <h2>🎒 인벤토리</h2>
+  <div id="wallet"></div>
   <div id="equip">
     <div class="col"><div id="slot-hat"></div><div id="slot-armor"></div><div id="slot-boots"></div></div>
     <canvas id="doll" width="260" height="320"></canvas>
@@ -212,27 +218,27 @@ small.proc{white-space:pre-line;color:#a03a00;font-weight:700}#shopList small{wh
   addEventListener('load',()=>{if(!window.B3)fail()});
 })();
 </script>
-<script src="music.js?v=86"></script>
-<script src="monsters.js?v=86"></script>
-<script src="game.js?v=86"></script>
-<script src="heroes.js?v=86"></script>
-<script src="relics.js?v=86"></script>
-<script src="thrones.js?v=86"></script>
-<script src="face.js?v=86"></script>
-<script src="countries.js?v=86"></script>
-<script src="slaegi.js?v=86"></script>
-<script src="space.js?v=86"></script>
-<script src="more.js?v=86"></script>
-<script src="abyss.js?v=86"></script>
-<script src="kings.js?v=86"></script>
-<script src="dread.js?v=86"></script>
-<script src="procs.js?v=86"></script>
-<script src="skills.js?v=86"></script>
-<script src="affix.js?v=86"></script>
-<script src="traits.js?v=86"></script>
-<script src="realrock.js?v=86"></script>
-<script src="choice.js?v=86"></script>
-<script src="net.js?v=86"></script>
-<script src="bridge3d.js?v=86"></script>
+<script src="music.js?v=87"></script>
+<script src="monsters.js?v=87"></script>
+<script src="game.js?v=87"></script>
+<script src="heroes.js?v=87"></script>
+<script src="relics.js?v=87"></script>
+<script src="thrones.js?v=87"></script>
+<script src="face.js?v=87"></script>
+<script src="countries.js?v=87"></script>
+<script src="slaegi.js?v=87"></script>
+<script src="space.js?v=87"></script>
+<script src="more.js?v=87"></script>
+<script src="abyss.js?v=87"></script>
+<script src="kings.js?v=87"></script>
+<script src="dread.js?v=87"></script>
+<script src="procs.js?v=87"></script>
+<script src="skills.js?v=87"></script>
+<script src="affix.js?v=87"></script>
+<script src="traits.js?v=87"></script>
+<script src="realrock.js?v=87"></script>
+<script src="choice.js?v=87"></script>
+<script src="net.js?v=87"></script>
+<script src="bridge3d.js?v=87"></script>
 </body>
 </html>
