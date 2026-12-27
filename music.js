@@ -214,7 +214,7 @@ const Music=(()=>{
   const EDM={edm_town:'village',edm_field:'forest jungle snow volcano',edm_east:'korea japan china india',edm_west:'egypt greece norway mexico russia usa',
     edm_space:'space cosmos moon mars venus io saturn neptune comet nebula genesis',edm_cave:'cave cave0 cave1 cave2 cave3',edm_deep:'cave4 cave5 cave6 cave7',edm_boss:'boss hidden'};
   const fileOf=n=>edm&&Object.keys(EDM).find(k=>EDM[k].split(' ').includes(n))||n;
-  const track=key=>loaded[key]||(loaded[key]=fetch(`bgm/${key}.mp3?v=${key.startsWith('edm')?10:key==='space'||key==='cosmos'?7:TRACKS[key]&&!/^(village|forest|jungle|snow|volcano|korea|japan|china|india|egypt|boss|hidden|greece|norway|mexico|russia|usa|cave)$/.test(key)?8:6}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).catch(()=>{loaded[key]=null;return null}));
+  const track=key=>loaded[key]||(loaded[key]=fetch(`bgm/${key}.mp3?v=${key.startsWith('edm')?11:key==='space'||key==='cosmos'?7:TRACKS[key]&&!/^(village|forest|jungle|snow|volcano|korea|japan|china|india|egypt|boss|hidden|greece|norway|mexico|russia|usa|cave)$/.test(key)?8:6}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).catch(()=>{loaded[key]=null;return null}));
   let file=false; // 지금 곡을 파일로 틀고 있는지
   function playFile(){
     const key=fileOf(name),to=bus;file=!!TRACKS[key];
@@ -267,7 +267,7 @@ const Music=(()=>{
     if(!on||timer||document.hidden)return;
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC)return;
-    if(!ac){setup(AC);playFile();setTimeout(()=>{for(const k of edm?['edm_boss']:['boss','hidden'])fetch(`bgm/${k}.mp3?v=${edm?10:6}`).catch(()=>{})},6000)} // 보스 곡은 미리 받아 둬서 싸움이 시작되면 바로 나와요
+    if(!ac){setup(AC);playFile();setTimeout(()=>{for(const k of edm?['edm_boss']:['boss','hidden'])fetch(`bgm/${k}.mp3?v=${edm?11:6}`).catch(()=>{})},6000)} // 보스 곡은 미리 받아 둬서 싸움이 시작되면 바로 나와요
     ac.resume();next=ac.currentTime+.1;schedule();timer=setInterval(schedule,100);
   }
   function stop(){clearInterval(timer);timer=null;if(ac)ac.suspend()}
