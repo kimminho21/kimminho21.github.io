@@ -208,13 +208,13 @@ const Music=(()=>{
   for(const k of ['neptune','comet','nebula','genesis'])SONGS[k]=SONGS.cosmos;
   for(let i=0;i<8;i++)SONGS['cave'+i]=SONGS.cave;
   // 실제 악기 샘플로 만든 모든 지역 곡과 보스 곡 (길이는 초). 파일 앞뒤 .25초는 이어 붙이는 여유분
-  const TRACKS={village:126.316,forest:117.073,jungle:109.091,snow:133.333,volcano:104.348,korea:114.286,japan:120.0,china:111.628,india:106.667,egypt:114.286,boss:85.714,hidden:80.0,greece:123.077,norway:120.0,mexico:104.348,russia:126.316,usa:117.073,cave:137.143,space:128.0,cosmos:142.222,moon:116.364,mars:61.935,venus:83.478,io:53.333,saturn:80.0,neptune:96.0,comet:51.2,nebula:76.8,genesis:106.667,cave0:80.0,cave1:68.571,cave2:91.429,cave3:76.8,cave4:106.667,cave5:87.273,cave6:116.364,cave7:98.462,edm_town:66.977,edm_field:66.207,edm_east:66.977,edm_west:66.207,edm_space:67.765,edm_cave:66.977,edm_deep:66.207,edm_boss:64.719},loaded={};
+  const TRACKS={village:126.316,forest:117.073,jungle:109.091,snow:133.333,volcano:104.348,korea:114.286,japan:120.0,china:111.628,india:106.667,egypt:114.286,boss:85.714,hidden:80.0,greece:123.077,norway:120.0,mexico:104.348,russia:126.316,usa:117.073,cave:137.143,space:128.0,cosmos:142.222,moon:116.364,mars:61.935,venus:83.478,io:53.333,saturn:80.0,neptune:96.0,comet:51.2,nebula:76.8,genesis:106.667,cave0:80.0,cave1:68.571,cave2:91.429,cave3:76.8,cave4:106.667,cave5:87.273,cave6:116.364,cave7:98.462,edm_town:67.765,edm_field:66.207,edm_east:66.977,edm_west:66.207,edm_space:66.977,edm_cave:66.977,edm_deep:66.207,edm_boss:64.719},loaded={};
   let playing=null;
   let edm=true;try{edm=localStorage.getItem('stoneage-bgm')!=='classic'}catch(e){}
   const EDM={edm_town:'village',edm_field:'forest jungle snow volcano',edm_east:'korea japan china india',edm_west:'egypt greece norway mexico russia usa',
     edm_space:'space cosmos moon mars venus io saturn neptune comet nebula genesis',edm_cave:'cave cave0 cave1 cave2 cave3',edm_deep:'cave4 cave5 cave6 cave7',edm_boss:'boss hidden'};
   const fileOf=n=>edm&&Object.keys(EDM).find(k=>EDM[k].split(' ').includes(n))||n;
-  const track=key=>loaded[key]||(loaded[key]=fetch(`bgm/${key}.mp3?v=${key.startsWith('edm')?9:key==='space'||key==='cosmos'?7:TRACKS[key]&&!/^(village|forest|jungle|snow|volcano|korea|japan|china|india|egypt|boss|hidden|greece|norway|mexico|russia|usa|cave)$/.test(key)?8:6}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).catch(()=>{loaded[key]=null;return null}));
+  const track=key=>loaded[key]||(loaded[key]=fetch(`bgm/${key}.mp3?v=${key.startsWith('edm')?10:key==='space'||key==='cosmos'?7:TRACKS[key]&&!/^(village|forest|jungle|snow|volcano|korea|japan|china|india|egypt|boss|hidden|greece|norway|mexico|russia|usa|cave)$/.test(key)?8:6}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>ac.decodeAudioData(d,ok,no))).catch(()=>{loaded[key]=null;return null}));
   let file=false; // 지금 곡을 파일로 틀고 있는지
   function playFile(){
     const key=fileOf(name),to=bus;file=!!TRACKS[key];
@@ -267,7 +267,7 @@ const Music=(()=>{
     if(!on||timer||document.hidden)return;
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC)return;
-    if(!ac){setup(AC);playFile();setTimeout(()=>{for(const k of edm?['edm_boss']:['boss','hidden'])fetch(`bgm/${k}.mp3?v=${edm?9:6}`).catch(()=>{})},6000)} // 보스 곡은 미리 받아 둬서 싸움이 시작되면 바로 나와요
+    if(!ac){setup(AC);playFile();setTimeout(()=>{for(const k of edm?['edm_boss']:['boss','hidden'])fetch(`bgm/${k}.mp3?v=${edm?10:6}`).catch(()=>{})},6000)} // 보스 곡은 미리 받아 둬서 싸움이 시작되면 바로 나와요
     ac.resume();next=ac.currentTime+.1;schedule();timer=setInterval(schedule,100);
   }
   function stop(){clearInterval(timer);timer=null;if(ac)ac.suspend()}
