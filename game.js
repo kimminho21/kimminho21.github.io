@@ -1342,7 +1342,7 @@ function bag(){
   }
   drawDoll();
   $('wallet').textContent=`💰 보유 금액 ${me.gold.toLocaleString()}원`;
-  $('total').textContent=`💪 힘 ${str()}  🛡️ 방어 ${def()}  ❤️ 체력 ${maxHp()}  👟 속도 +${SPEED[me.boots]||0}%`;
+  $('total').textContent=`💪 힘 ${str().toLocaleString()}\n🛡️ 방어 ${def().toLocaleString()}\n❤️ 체력 ${maxHp().toLocaleString()}\n👟 속도 +${SPEED[me.boots]||0}%`;
   const list=$('bagList');list.textContent='';
   if(me.meat)list.append(cell('🍖','고기',me.meat,'#868e96',()=>{picked={kind:'use',key:'meat'};bag()}));
   for(const k in USES)if(me.use[k])list.append(cell(USES[k].icon,USES[k].name,me.use[k],'#868e96',()=>{picked={kind:'use',key:k};bag()}));
@@ -1377,7 +1377,7 @@ function detail(){
   const box=$('detail');box.textContent='';
   if(picked&&picked.kind==='use'&&!(picked.key==='meat'?me.meat:me.use[picked.key]))picked=null;
   if(!picked){box.textContent='아이템을 누르면 정보가 나와요';return}
-  const k=picked.key,text=el('div'),buttons=el('div','btns');box.append(text,buttons);
+  const k=picked.key,rows=t=>t.split(' · ').join('\n'),text=el('div'),buttons=el('div','btns');box.append(text,buttons);
   const act=(label,fn,cls='')=>{const b=el('button',cls,label);b.onclick=()=>{fn();me.hp=Math.min(me.hp,maxHp());hud();bag()};buttons.append(b)};
   if(picked.kind==='use'){
     const meat=k==='meat';
@@ -1386,10 +1386,10 @@ function detail(){
     dropButtons(k,true,act);
   }else{
     const it=ITEMS[k],on=me[it.type]===k,title=el('b','',it.name);title.style.color=rarity(k);title.prepend(pic(k),' ');
-    text.append(title,el('br'),el('small','',`${SLOTS[it.type][0]} · ${statText(k)}`));
+    text.append(title,el('br'),el('small','',rows(`${SLOTS[it.type][0]} · ${statText(k)}`)));
     fresh.delete(k);if(!on)text.append(el('br'),el('small','',me[it.type]?`지금 착용: ${ITEMS[me[it.type]].name} · 바꾸면 이렇게 달라져요`:'지금 이 자리는 비어 있어요'),deltaRow(k));
-    const power=(RELICS[k]||SHOP[k]||{}).power;if(power)text.append(el('br'),el('small','',`✨ ${power}`));
-    const pt=effectText(k);if(pt)text.append(el('br'),el('small','proc',pt));
+    const power=(RELICS[k]||SHOP[k]||{}).power;if(power)text.append(el('br'),el('small','',rows(power).replace(/^/gm,'✨ ')));
+    const pt=effectText(k);if(pt)text.append(el('br'),el('small','proc',rows(pt)));
     const set=setText(k);if(set){const s=el('small','',set);s.style.whiteSpace='pre-line';text.append(el('br'),s)}
     act(on?'해제':'장착',()=>{if(on){me[it.type]='';dirty=true}else equip(k);showOffer()});
     dropButtons(k,false,act);
