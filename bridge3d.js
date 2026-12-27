@@ -70,6 +70,8 @@ function draw3d(){
     label(banner.title,vw/2,y,banner.color,Math.min(36,vw/12));label(banner.sub,vw/2,y+30,'#fff',14);g.globalAlpha=1}
   if(press&&press.drag)for(const [x,y,r,c] of [[press.x,press.y,44,'#fff3'],[press.x+press.dx,press.y+press.dy,20,'#fffa']]){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=c;g.fill()}
 }
+const fxText=()=>{if($('menuFx')&&window.Skin&&window.Skin.boom)$('menuFx').textContent='💥 타격 이펙트: '+(window.Skin.boom()?'폭발':'기본')};
+if($('menuFx'))$('menuFx').onclick=()=>{const K=window.Skin;if(K&&K.boom){K.boom(!K.boom());fxText()}};
 if($('menuQual'))$('menuQual').onclick=()=>{const q={high:'mid',mid:'low',low:'high'}[window.Skin.quality()];window.Skin.setQuality(q);qualText()};
 // 두 손가락으로 벌리거나 오므리면 화면이 가까워지고 멀어져요
 {let gap=0;const far=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
@@ -77,7 +79,7 @@ if($('menuQual'))$('menuQual').onclick=()=>{const q={high:'mid',mid:'low',low:'h
   cv.addEventListener('touchmove',e=>{if(e.touches.length===2&&gap&&window.Skin&&window.Skin.zoom){const n=far(e);window.Skin.zoom(gap/n);gap=n;press=null;dest=null}},{passive:true});
   cv.addEventListener('touchend',e=>{if(e.touches.length<2)gap=0},{passive:true})}
 const qualText=()=>{if(window.Skin&&window.Skin.quality)$('menuQual').textContent='🖥️ 화질: '+{high:'높음',mid:'중간',low:'낮음'}[window.Skin.quality()]};
-$('menu').addEventListener('click',qualText);
+$('menu').addEventListener('click',()=>{qualText();fxText()});
 {
   const note=$('load3d'),go=$('start');note.textContent='⚔️ 3D 화면을 준비하는 중… 0%';
   let failed=false;go.disabled=true;go.textContent='3D 준비 중…';
@@ -86,5 +88,5 @@ $('menu').addEventListener('click',qualText);
   addEventListener('error',e=>{if(/skin\.js/.test(e.filename||'')&&!(window.Skin&&window.Skin.ready))dispatchEvent(new Event('skin3dfail'))});
   addEventListener('skin3dready',()=>{if(failed)return;note.textContent='⚔️ 3D 준비 완료!';draw=draw3d;go.disabled=false;go.textContent='모험 시작';qualText()});
   addEventListener('skin3dfail',()=>{failed=true;note.textContent='3D 화면을 켜지 못했어요. 인터넷 연결을 확인하고 다시 시도하거나, 크롬·사파리 최신 버전으로 열어주세요.';go.disabled=false;go.textContent='다시 시도';go.onclick=()=>location.reload()});
-  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=76';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
+  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=77';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
 }
