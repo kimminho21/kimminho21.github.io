@@ -1,6 +1,6 @@
 'use strict';
 // 3D 화면: 게임 규칙과 저장은 그대로 쓰고 그리기만 3D로 해요. 2D 화면은 없어요
-window.B3={HOME,THRONES,CAVE_GATE,LAND_STALL,REGIONS,BEASTS,ITEMS,CAVE_R,Music,lookOf,faceOf,champions,slashColor,statOf,SPACE_EL,
+window.B3={HOME,THRONES,CAVE_GATE,LAND_STALL,LEGEND_STALL,REGIONS,BEASTS,ITEMS,CAVE_R,Music,lookOf,faceOf,champions,slashColor,statOf,SPACE_EL,
   get map(){return map},get floor(){return floor},get hero(){return hero},get me(){return me},get beasts(){return beasts},get deco(){return deco},get rings(){return rings},get bolts(){return bolts},get target(){return target},get shake(){return shake},get procFx(){return procFx},get power(){return power},elemOf,peers:()=>typeof Net==='undefined'?[]:Net.near()};
 function bubble(text,p,y){ // 머리 위 말풍선
   if(!p.ok)return;g.font='bold 13px system-ui';const L=[];let l='';for(const c of text){if(g.measureText(l+c).width>170&&L.length<3){L.push(l);l=''}l+=c}L.push(l);
@@ -19,7 +19,7 @@ function compass(){ // 내 위치가 보이는 둥근 지도
   for(const q of Net.near()){const [a,b]=at(q.x,q.y);blob(a,b,3.4,3.4,'#4fd8ff')}
   g.restore();g.font='13px system-ui';g.textAlign='center';g.textBaseline='middle';
   const pin=(e,p)=>{const [a,b]=at(p.x,p.y);g.fillText(e,a,b)};
-  if(map==='town'){pin('🏪',STALL);pin('🕳️',CAVE_GATE);pin('👑',{x:HOME.x,y:HOME.y-100})}
+  if(map==='town'){pin('🏪',STALL);pin('⚜️',LEGEND_STALL);pin('🕳️',CAVE_GATE);pin('👑',{x:HOME.x,y:HOME.y-100})}
   else if(map!=='cave'){pin('🏕️',HOME);pin('🏪',LAND_STALL);pin('👑',REGIONS[map])}
   // 나: 바라보는 쪽을 가리키는 화살표
   const a=window.Skin.hero?-window.Skin.hero.ry+Math.PI:0;g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,-9);g.lineTo(6,7);g.lineTo(0,3.5);g.lineTo(-6,7);g.closePath();g.fillStyle='#7ff4ff';g.strokeStyle='#04222a';g.lineWidth=2;g.stroke();g.fill();g.restore();
@@ -37,7 +37,7 @@ function draw3d(){
   if(map==='town'){
     const top=champions();THRONES.forEach((t,i)=>{const p=s(HOME.x+t.dx,HOME.y+t.dy,3.5*t.s+(t.h||0)),who=top[i];if(!p.ok)return;if(i===5)p.y-=26; // 6위 이름이 7·8위와 겹치지 않게
       if(who){label(`${i+1}위 ${who.id}`,p.x,p.y-14,i?'#fff':'#ffe45c',i?12:15);label(`🕳️ ${Number(who.cave)}층`,p.x,p.y+1,'#ffd9a0',11)}else label(`${i+1}위 · 비어 있음`,p.x,p.y,'#cfc6b4',11)});
-    label3('🏪 상점',s(STALL.x,STALL.y-10,3.1),'#ffe45c');label3(me&&me.lv<CAVE_LV?`🔒 동굴 (Lv.${CAVE_LV}부터)`:'🕳️ 동굴 도전',s(CAVE_GATE.x,CAVE_GATE.y,4.2),'#ffb46a',15);
+    label3('🏪 상점',s(STALL.x,STALL.y-10,3.1),'#ffe45c');label3('⚜️ 전설 상점',s(LEGEND_STALL.x,LEGEND_STALL.y-10,3.6),'#ffc020',15);label3(me&&me.lv<CAVE_LV?`🔒 동굴 (Lv.${CAVE_LV}부터)`:'🕳️ 동굴 도전',s(CAVE_GATE.x,CAVE_GATE.y,4.2),'#ffb46a',15);
   }else if(map!=='cave'){
     label3('🏕️ 마을로 가는 관문',s(HOME.x,HOME.y,3.6),'#ffd98a',14);label3('🏪 지역 상점',s(LAND_STALL.x,LAND_STALL.y-10,3.1),'#ffe45c');
     const o=me&&ownerOf(map);if(o)label3(`🚩 ${o.id}님의 땅`,s(REGIONS[map].x,REGIONS[map].y+90,.4),REGIONS[map].color,14);
@@ -88,5 +88,5 @@ $('menu').addEventListener('click',()=>{qualText();fxText()});
   addEventListener('error',e=>{if(/skin\.js/.test(e.filename||'')&&!(window.Skin&&window.Skin.ready))dispatchEvent(new Event('skin3dfail'))});
   addEventListener('skin3dready',()=>{if(failed)return;note.textContent='⚔️ 3D 준비 완료!';draw=draw3d;go.disabled=false;go.textContent='모험 시작';qualText()});
   addEventListener('skin3dfail',()=>{failed=true;note.textContent='3D 화면을 켜지 못했어요. 인터넷 연결을 확인하고 다시 시도하거나, 크롬·사파리 최신 버전으로 열어주세요.';go.disabled=false;go.textContent='다시 시도';go.onclick=()=>location.reload()});
-  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=77';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
+  const s=document.createElement('script');s.type='module';s.src='3d/skin.js?v=78';s.onerror=()=>dispatchEvent(new Event('skin3dfail'));document.head.append(s);
 }

@@ -105,7 +105,7 @@ const ICON={club:'🏏',axe:'🪓',spear:'🔱',blade:'🔪',fang:'⚔️',flowe
 const iconOf=k=>{const it=ITEMS[k];
   if(it.fx){const s=el('span','fxi',ICON[k]);if(it.set!==undefined)s.style.filter=`drop-shadow(0 0 3px ${it.fx.glow}) drop-shadow(0 0 1px ${it.fx.c})`;return s}
   return it.type==='weapon'||it.type==='hat'?ICON[it.look]:it.type==='acc'?ICON[k]:it.type==='boots'?'👢':'👕'};
-const rarity=k=>{const w=worth(k);return ITEMS[k].set!==undefined?(ITEMS[k].set===4?'#c8a850':ITEMS[k].fx.c):k.startsWith('sp_')?'#0a9ab0':k.startsWith('myth_')?'#8a2ad8':k.startsWith('relic_')?'#c98a00':w>=80?'#e8590c':w>=40?'#9c36b5':w>=18?'#1c7ed6':w>=8?'#2b8a3e':'#868e96'};
+const rarity=k=>{const w=worth(k);return ITEMS[k].legend?'#d88a00':ITEMS[k].set!==undefined?(ITEMS[k].set===4?'#c8a850':ITEMS[k].fx.c):k.startsWith('sp_')?'#0a9ab0':k.startsWith('myth_')?'#8a2ad8':k.startsWith('relic_')?'#c98a00':w>=80?'#e8590c':w>=40?'#9c36b5':w>=18?'#1c7ed6':w>=8?'#2b8a3e':'#868e96'};
 // 소모품
 const U=(name,icon,text,effect)=>({name,icon,text,effect});
 const priceOfUse=k=>k==='breaker'?5000:Math.round((SUPPLY[k]||20)/4);
@@ -563,6 +563,7 @@ function attack(b){
   float(b.x,b.y-statOf(b).size,dealt||'회피!',!dealt?'#9fe8ff':crit?'#ffd23f':'#fff');if(crit)float(b.x,b.y-statOf(b).size-34,'💥 치명타!','#ffb020');
   b.hit=.3;onStrike(b,crit);
   if(b.hp>0&&(weaponSkill(b)||weaponProc(b)||crit&&affixFire('hat',b)||affixFire('weapon',b)))hero.big=true;
+  if(b.hp>0&&legendProc(b))hero.big=true;
   if(b.hp<=0&&!reborn(b)){fall(b);kill(b)}
 }
 let lastRegion=null;
@@ -1310,6 +1311,7 @@ function hud(){
   $('xpBar').style.width=(me.lv>=LV_MAX?100:me.xp/need(me.lv)*100)+'%';$('xpText').textContent=me.lv>=LV_MAX?'👑 최고 레벨':`경험치 ${Math.floor(me.xp)} / ${need(me.lv)}`;
   $('stat').textContent=`💪 ${short(str())}  🛡️ ${short(def())}  🦴 ${short(me.kills)}  🚩 ${me.conq.length}/${Object.keys(REGIONS).length}`;
   $('shopBtn').classList.toggle('hide',!shopNear());
+  $('legendBtn').classList.toggle('hide',!(map==='town'&&shopNear()));
   $('meat').textContent=me.meat;
   if(buffs.str>0)$('stat').textContent+=`  🔴${Math.ceil(buffs.str)}초`;
   if(buffs.def>0)$('stat').textContent+=`  🍄${Math.ceil(buffs.def)}초`;
@@ -1426,7 +1428,12 @@ function shop(){
   const list=$('shopList'),top=list.scrollTop;list.textContent='';
   $('gold').textContent=`💰 ${me.gold.toLocaleString()}원`;
   $('tabBuy').classList.toggle('on',shopTab==='buy');$('tabSell').classList.toggle('on',shopTab==='sell');
-  if(shopTab==='buy'){
+  $('tabBuy').parentNode.classList.toggle('hide',shopTab==='legend');
+  if(shopTab==='legend'){
+    $('shopNote').textContent='동굴 2000~3000층을 위한 장비예요. 여기서 산 무기만 전용기가 나가고, 5부위를 모두 갖추면 [황금 검우]가 더해져요';
+    for(const k in LEGEND){const own=!!me.bag[k],p=SHOP[k].price,on=me[ITEMS[k].type]===k;
+      shopRow(pic(k),ITEMS[k].name,`${statText(k)}\n✨ ${SHOP[k].power}`,'#a86200',[[own?(on?'착용 중':'장착'):`${p.toLocaleString()}원`,()=>own?equip(k):buy(k),own?on:me.gold<p]])}
+  }else if(shopTab==='buy'){
     const town=map==='town',star=!town&&contested(map);
     $('shopNote').textContent=town?'':REGIONS[map].space?'🚀 우주 상점! 몬스터를 잡아 모은 돈으로 최고의 장비를 사세요':star?`★ ${ownerOf(map).id}님이 차지한 땅이라 강화 장비가 들어왔어요`:'다른 유저가 이 땅을 차지하면 ★강화 장비가 들어와요';
     let shopHead='';
@@ -1463,6 +1470,8 @@ function shop(){
 }
 function openShop(){if(!me)return;$('shopTitle').textContent=map==='town'?'🏪 원시 상점':`${REGIONS[map].icon} ${REGIONS[map].name} 상점`;shopTab='buy';target=dest=null;auto=false;$('auto').classList.remove('on');$('shopList').scrollTop=0;shop()}
 $('shopBtn').onclick=openShop;
+function openLegend(){if(!me||map!=='town')return;$('shopTitle').textContent='⚜️ 전설 상점';shopTab='legend';target=dest=null;auto=false;$('auto').classList.remove('on');$('shopList').scrollTop=0;shop()}
+$('legendBtn').onclick=openLegend;
 $('tabBuy').onclick=()=>{shopTab='buy';$('shopList').scrollTop=0;shop()};
 $('tabSell').onclick=()=>{shopTab='sell';$('shopList').scrollTop=0;shop()};
 $('shopClose').onclick=()=>$('shopModal').classList.add('hide');
@@ -1486,6 +1495,7 @@ function release(e){
   if(!press||e.pointerId!==press.id)return;
   if(!press.drag&&e.type==='pointerup'){
     const in3d=window.Skin&&window.Skin.ready,p=in3d?window.Skin.pickW(e.clientX,e.clientY):{x:cam.x+e.clientX/zoom,y:cam.y+e.clientY/zoom};
+    if(map==='town'&&shopNear()&&dist(p,LEGEND_STALL)<48){press=null;return openLegend()}
     if(shopNear()&&dist(p,stallAt())<48){press=null;return openShop()}
     const hit=in3d?window.Skin.pickB(e.clientX,e.clientY):beasts.filter(b=>!b.dead&&Math.hypot(b.x-p.x,b.y-p.y)<statOf(b).size+22).sort((a,b)=>dist(a,p)-dist(b,p))[0];
     stopAuto();target=hit||null;dest=hit?null:p;
