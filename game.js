@@ -1430,8 +1430,10 @@ function shop(){
   $('tabBuy').classList.toggle('on',shopTab==='buy');$('tabSell').classList.toggle('on',shopTab==='sell');
   $('tabBuy').parentNode.classList.toggle('hide',shopTab==='legend');
   if(shopTab==='legend'){
-    $('shopNote').textContent='동굴 2000~3000층을 위한 장비예요. 여기서 산 무기만 전용기가 나가고, 5부위를 모두 갖추면 [황금 검우]가 더해져요';
+    $('shopNote').textContent='동굴 2000~3000층용 장비예요. 무기마다 전용기가 있고, 같은 테마 5부위를 모으면 테마 세트기, 섞어서 5부위면 [황금 검우]가 나가요';
+    let part='';
     for(const k in LEGEND){const own=!!me.bag[k],p=SHOP[k].price,on=me[ITEMS[k].type]===k;
+      if(part!==ITEMS[k].type){part=ITEMS[k].type;list.append(el('h3','spaceHead',`${SLOTS[part][1]} ${SLOTS[part][0]}`))}
       shopRow(pic(k),ITEMS[k].name,`${statText(k)}\n✨ ${SHOP[k].power}`,'#a86200',[[own?(on?'착용 중':'장착'):`${p.toLocaleString()}원`,()=>own?equip(k):buy(k),own?on:me.gold<p]])}
   }else if(shopTab==='buy'){
     const town=map==='town',star=!town&&contested(map);

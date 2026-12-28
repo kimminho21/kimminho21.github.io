@@ -2,7 +2,7 @@
 // 발동 효과: 무기는 때릴 때, 갑옷은 맞을 때 확률로 터져요
 const ABYSS_EL=['dark','ice','fire','thunder','holy','blood','poison','earth','moon','sun','galaxy','doom','moon','fire','poison','fire','earth','ice','thunder','galaxy','dark','holy','wind','holy','doom','dark'];
 const WEAPON_EL={club:'stone',stone:'stone',bonebat:'stone',claw:'blood',fang:'blood',meteor:'galaxy',thunder:'thunder',moonclaw:'moon',beastspear:'wind',frost:'ice',lava:'fire',ivory:'ice',horn:'earth',hwando:'wind',katana:'blossom',guandao:'jade',trishula:'thunder',khopesh:'sun',olympus:'holy',viking:'ice',macuahuitl:'sun',morningstar:'earth',tomahawk:'thunder',relic_hammer:'sun',myth_blade:'galaxy',sp_dumbbell:'earth',
-  lg_spear:'thunder',lg_sword:'galaxy',lg_maul:'sun',h_ko1:'ghost',h_jp1:'wind',h_cn1:'jade',h_in1:'poison',h_eg1:'dark',h_gr1:'steel',h_no1:'ice',h_mx1:'blood',h_ru1:'steel',h_us1:'fire'};
+  lg_spear:'thunder',lg_sword:'galaxy',lg_maul:'sun',lg_fsword:'fire',lg_ibow:'ice',lg_dscythe:'dark',h_ko1:'ghost',h_jp1:'wind',h_cn1:'jade',h_in1:'poison',h_eg1:'dark',h_gr1:'steel',h_no1:'ice',h_mx1:'blood',h_ru1:'steel',h_us1:'fire'};
 const bare=k=>(k||'').replace(/_x$/,'');
 const elemOf=k=>{const it=ITEMS[k];return it&&it.set!==undefined?ABYSS_EL[it.set]:WEAPON_EL[bare(k)]||'steel'};
 // 이름, 아이콘, 추가 피해 배율, {burn 초당 피해·초, stun 멈춤 초, chain 주변 수, hits 연속 타격, heal 회복, weak 공격 약화 초, haste 다음 공격 빨라짐}
