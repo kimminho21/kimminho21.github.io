@@ -322,17 +322,16 @@ function coreImpact(el,n){
   sfx('smash');
   setTimeout(()=>box.remove(),1200);
 }
-let dragged=false,dragging=false,asking=false,aiTimer=null,clock=null,clockRound=0,left=0;
+let dragged=false,dragging=false,asking=false,clock=null,clockRound=0,left=0;
 const PREP=30000; // 카드를 내는 시간 30초
 const myPrep=()=>!!S&&Game.prep(S,ME);
 const secs=()=>Math.ceil(left/1000);
 const roundText=()=>`${S.turn}라운드 · ${S.first===ME?'내 공격턴 ⚔':'내 방어턴 🛡'}`;
-function stopClock(){clearTimeout(aiTimer);dragging=false;clearInterval(clock);clock=null;clockRound=0;asking=false}
+function stopClock(){dragging=false;clearInterval(clock);clock=null;clockRound=0;asking=false}
 function startClock(){
   if(clockRound===S.turn)return;
   clearInterval(clock);clockRound=S.turn;left=PREP;const g=S;let last=Date.now();
   const c=$('#count');if(c){c.textContent=secs();c.parentNode.classList.remove('hurry')}
-  clearTimeout(aiTimer);aiTimer=setTimeout(()=>aiMove(g,g.turn),1200); // 상대도 같은 10초 동안 카드를 내요
   clock=setInterval(()=>{
     const now=Date.now(),dt=now-last;last=now;
     if(S!==g||!myPrep()){clearInterval(clock);return}
@@ -343,16 +342,17 @@ function startClock(){
 }
 // 영역 위치를 기억해 두면 피해 숫자를 제자리에 띄울 수 있어요
 function rectsNow(){const r={};app.querySelectorAll('[data-uid]').forEach(d=>r[d.dataset.uid]=d.getBoundingClientRect());for(const i of [0,1])r['life'+i]=spot('life'+i).getBoundingClientRect();return r}
-function aiMove(g,round){
-  if(S!==g||S.turn!==round||!myPrep())return;
-  if(!document.hidden&&!asking&&!dragging&&!busy){const r=rectsNow();if(!Game.aiStep(S,1-ME))return;after(r);if(S.winner!==null)return}
-  aiTimer=setTimeout(()=>aiMove(g,round),900+Math.random()*900);
-}
 function finishPrep(){
-  clearInterval(clock);clearTimeout(aiTimer);modal.classList.add('hide');pick=null;
-  const r=rectsNow();while(myPrep()&&Game.aiStep(S,1-ME)); // 상대가 못 낸 카드도 시간 안에 낸 것으로
+  clearInterval(clock);modal.classList.add('hide');pick=null;
+  const r=rectsNow(),old=S.p[1-ME].field.map(u=>u.uid);
+  // 상대 카드는 준비가 끝나는 순간에 한꺼번에 내고 공개해요 (그 전에는 안 보여요)
+  while(myPrep()&&Game.aiStep(S,1-ME));
   if(S.winner===null){Game.endTurn(S);banner(S.first===ME?'⚔ 내 공격!':'🛡 상대의 공격!')}
   after(r);
+  // 새로 공개된 상대 카드는 뒤집히듯 나타나고, 볼 시간을 준 뒤 전투를 시작해요
+  if(S&&S.winner===null){for(const u of S.p[1-ME].field)if(!old.includes(u.uid)){const el=app.querySelector(`[data-uid="${u.uid}"]`);
+    if(el)el.animate([{transform:'perspective(400px) rotateY(90deg) scale(1.15)',filter:'brightness(2.5)'},{transform:'none',filter:'none'}],{duration:480,easing:'ease-out'})}
+    clearTimeout(timer);timer=setTimeout(battleStep,1500)}
 }
 function banner(text){const d=document.createElement('div');d.className='banner';d.textContent=text;document.body.append(d);setTimeout(()=>d.remove(),1100)}
 // 패배 인정: 상대의 남은 라이프만큼 점수를 잃고 나가요
