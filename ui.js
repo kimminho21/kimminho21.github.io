@@ -105,9 +105,9 @@ function home(){
   sparks.classList.remove('on');app.classList.remove('battle');S=null;dropChamp();clearTimeout(timer);
   app.innerHTML=`<div class="scroll"><div style="text-align:right">${soundBtn()}</div><h1 class="title">네 개의 봉인</h1><div class="sub">어두운 판타지 카드 대전 · 베타 (모든 카드 무료)</div>
     <div class="who"><span id="who"></span><button id="rank">🏆 랭킹</button><button id="logout">로그아웃</button></div>
-    <button class="wide mode" id="ranked">⚔ 랭킹배틀<small>컴퓨터와 대전하고 점수를 쌓아요</small></button>
-    <button class="wide mode" id="multi">👥 멀티 플레이<small>대기실에서 만나 채팅해요 (대전은 준비 중)</small></button>
-    <button class="wide" id="build">🃏 덱 만들기</button><button class="wide" id="rule">📜 규칙 보기</button>
+    <nav class="menu">${[['ranked','⚔','랭킹배틀','컴퓨터와 겨루고 점수를 쌓아요'],['multi','👥','멀티 플레이','채팅 대기실 · 대전은 준비 중'],
+      ['build','🃏','덱 만들기','나만의 덱을 2개까지 저장해요'],['rule','📜','규칙 보기','대전 방법을 알아봐요']]
+      .map(([id,icon,title,sub])=>`<button id="${id}"><i>${icon}</i><span><b>${title}</b><small>${sub}</small></span><em>›</em></button>`).join('')}</nav>
     <div class="sub" style="margin-top:16px">그림: <a href="img/CREDITS.md" style="color:#c9b27a">The Battle for Wesnoth 작가들</a> (GPL · CC BY-SA 4.0)</div></div>`;
   bindSound();bgm('title');
   const u=Account.me;$('#who').textContent=u.guest?'손님 (기록 안 남아요)':`${u.id} · ${u.score}점 · ${u.win}승 ${u.lose}패`;
