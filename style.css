@@ -274,8 +274,8 @@ body[data-bg=rank] #app{background:none}
 #app.battle .mid button#cancel{position:absolute;left:10px;top:50%;translate:0 -50%;z-index:5}
 @media (max-width:600px){.core span{left:auto;right:100%;margin:0 10px 0 0}.mid .log{max-width:calc(50% - 116px);font-size:11px;word-break:keep-all}}
 /* 상대 카드 뒷면 */
-.field .back{aspect-ratio:5/7;border-radius:8px;background:url(img/back.svg) center/100% 100% #120c18;box-shadow:0 4px 10px #000d,0 0 8px #c9a35a55}
-.land.hidden{border:1px solid #c9a35a;background:url(img/back.svg) center/cover #120c18;box-shadow:0 0 6px #c9a35a88}
+.field .back{aspect-ratio:5/7;border-radius:8px;background:url(img/back.webp) center/100% 100% #120c18;box-shadow:0 4px 10px #000e,0 0 0 1px #6a6a72}
+.land.hidden{border:1px solid #6a6a72;background:url(img/back.webp) center/cover #120c18;box-shadow:0 0 6px #000}
 .land.hidden b{display:none}
 .field .back{animation:putdown .35s ease-out}
 #app.battle .field .back.still{animation:none}
