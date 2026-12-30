@@ -126,10 +126,10 @@ function home(){
   if(!Account.me)return login();
   sparks.classList.remove('on');app.classList.remove('battle');S=null;dropChamp();clearTimeout(timer);
   app.innerHTML=`<div class="scroll"><div style="text-align:right">${soundBtn()}</div><h1 class="title">네 개의 봉인</h1><div class="sub">베타 · 모든 카드 무료</div>
-    <div class="who"><span id="who"></span><button id="rank">🏆 랭킹</button><button id="logout">로그아웃</button></div>
-    <nav class="menu">${[['ranked','⚔','랭킹배틀','컴퓨터와 겨루고 점수를 쌓아요'],['multi','👥','멀티 플레이','채팅 대기실 · 대전은 준비 중'],
-      ['build','🃏','덱 만들기','나만의 덱을 2개까지 저장해요'],['rule','📜','규칙 보기','튜토리얼은 없다. 맞으면서 배우자']]
-      .map(([id,icon,title,sub])=>`<button id="${id}"><i>${icon}</i><span><b>${title}</b><small>${sub}</small></span><em>›</em></button>`).join('')}</nav>
+    <div class="who"><span id="who"></span><button id="rank">랭킹</button><button id="logout">로그아웃</button></div>
+    <nav class="menu">${[['ranked','랭킹배틀','컴퓨터와 겨루고 점수를 쌓아요'],['multi','멀티 플레이','채팅 대기실 · 대전은 준비 중'],
+      ['build','덱 만들기','나만의 덱을 2개까지 저장해요'],['rule','규칙 보기','튜토리얼은 없다. 맞으면서 배우자']]
+      .map(([id,title,sub])=>`<button id="${id}"><span><b>${title}</b><small>${sub}</small></span><em>›</em></button>`).join('')}</nav>
     <div class="sub" style="margin-top:16px">그림: <a href="img/CREDITS.md" style="color:#c9b27a">The Battle for Wesnoth 작가들</a> (GPL · CC BY-SA 4.0) · 일부 Gemini 생성</div></div>`;
   bindSound();bgm('title');
   const u=Account.me;$('#who').textContent=u.guest?'손님 (기록 안 남아요)':`${u.id} · ${u.score}점 · ${u.win}승 ${u.lose}패`;
@@ -143,8 +143,8 @@ function deckPick(){
   const mine=store.get();
   app.innerHTML=`<div class="scroll"><div class="head"><button id="back">←</button><h2>랭킹배틀</h2></div>
     <h2>기본 덱</h2><p class="deckinfo">속성마다 미리 짜 둔 50장 덱이에요. 덱을 안 만들었어도 골라서 바로 대전할 수 있어요.</p>
-    <button class="mydeck" id="basic" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/bg_login.webp)"><b>🎴 기본 덱 고르기</b><small>불 · 물 · 빛 · 자연</small></button>
-    <h2>내가 만든 덱</h2>${mine.map((d,i)=>`<button class="mydeck" data-my="${i}" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/deck${i%2+1}.webp)" ${Game.checkDeck(d.ids)?'disabled':''}><b>⚔ ${esc(d.name)}</b><small>${d.ids.length}장 · ${[...new Set(d.ids.map(id=>EL[CARDS[id].el].name))].join(' · ')}</small></button>`).join('')||'<p class="deckinfo">아직 없어요. 덱 만들기에서 저장하면 여기에 나와요.</p>'}</div>`;
+    <button class="mydeck" id="basic" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/bg_login.webp)"><b>기본 덱 고르기</b><small>불 · 물 · 빛 · 자연</small></button>
+    <h2>내가 만든 덱</h2>${mine.map((d,i)=>`<button class="mydeck" data-my="${i}" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/deck${i%2+1}.webp)" ${Game.checkDeck(d.ids)?'disabled':''}><b>${esc(d.name)}</b><small>${d.ids.length}장 · ${[...new Set(d.ids.map(id=>EL[CARDS[id].el].name))].join(' · ')}</small></button>`).join('')||'<p class="deckinfo">아직 없어요. 덱 만들기에서 저장하면 여기에 나와요.</p>'}</div>`;
   $('#back').onclick=home;
   $('#basic').onclick=basicPick;
   app.querySelectorAll('[data-my]').forEach(b=>b.onclick=()=>battle(mine[b.dataset.my].ids.slice()));
@@ -164,7 +164,7 @@ function rules(){
     ${sec('🃏','덱과 손패',[`덱은 <b>30~50장</b>, 같은 카드는 <b>${Game.COPIES}장</b>까지 (지형 제외)`,`라운드마다 손패를 <b>${Game.HAND}장</b>까지 채워요`,'시작 손패는 <b>한 번</b> 다시 섞을 수 있어요','<b>🔀 셔플</b> (라운드당 1번): 무작위 1장을 버리고 손패 전체를 새로 바꿔요'])}
     ${sec('⛰','지형과 소울',['지형은 <b>라운드 수만큼</b>까지 (최대 10장)','지형 1장 = <b>소울 1</b>. 깔자마자 쓸 수 있고 라운드마다 다시 차요','카드를 내려면 <b>같은 속성 지형</b>이 1장 이상 필요해요'])}
     ${sec('✋','카드 쓰기',['카드는 <b>끌어다 놓아요</b>',`캐릭터와 마법은 필드 <b>${Game.SLOTS}칸</b>에 올려요`,'내 캐릭터는 끌어서 <b>순서를 바꿀 수</b> 있어요','<b>마법</b>: 공격턴엔 자기 순서에, 방어턴엔 맨 앞에서 공격받을 때 발동'])}
-    ${sec('⚔','전투',['라운드마다 <b>공격턴과 방어턴</b>이 바뀌어요','공격 쪽 캐릭터가 <b>왼쪽부터 모두</b> 공격해요','상대의 <b>맨 왼쪽</b> 캐릭터가 공격을 받아요','<b>체력이 남아야 반격</b>해요. 한 방에 쓰러지면 반격 없음','피해 = <b>공격력 − 방어력</b>','받은 피해는 쌓이고, 라운드가 끝나면 <b>전부 회복</b>'])}
+    ${sec('전투',['라운드마다 <b>공격턴과 방어턴</b>이 바뀌어요','공격 쪽 캐릭터가 <b>왼쪽부터 모두</b> 공격해요','상대의 <b>맨 왼쪽</b> 캐릭터가 공격을 받아요','<b>체력이 남아야 반격</b>해요. 한 방에 쓰러지면 반격 없음','피해 = <b>공격력 − 방어력</b>','받은 피해는 쌓이고, 라운드가 끝나면 <b>전부 회복</b>'])}
     ${sec('🏆','승리와 패배',['막아 줄 캐릭터가 없으면 라이프를 때려요. <b>공격한 캐릭터의 소울</b>만큼 줄어요','21라운드부터 <b>봉인 붕괴</b>: 둘 다 라이프가 1, 2, 3…씩 줄어요','상대가 뽑을 카드가 없어도 승리'])}
     <section><h3><i>✨</i>특수 능력</h3><dl>${Object.values(KW).map(([n,t])=>`<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl></section>
     </div><div class="row"></div>`,[['닫기',()=>{}]]);
@@ -277,7 +277,7 @@ function paint(){
   if(pick&&pick.hand!==undefined)tg=Game.targets(S,ME,CARDS[me.hand[pick.hand]]).map(u=>u.uid);
   const field=(p,own)=>{let h='';for(let i=0;i<Game.SLOTS;i++){const u=p.field[i];
     h+=u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[tg.includes(u.uid)?'target':'',Game.canAttack(S,u)?'can':'',u.frozen?'frozen':''].join(' ')}):'<div class="slot"></div>'}return h};
-  app.innerHTML=`<div class="bar" id="foe"><button id="quit">🏳 패배 인정</button>${soundBtn()}상대 <span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
+  app.innerHTML=`<div class="bar" id="foe"><button id="quit">패배 인정</button>${soundBtn()}상대 <span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
     ${landRow(en,en.lands.length)}
     <div class="field">${field(en,false)}</div>
     <div class="mid">${hero(1-ME)}${hero(ME)}<div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>

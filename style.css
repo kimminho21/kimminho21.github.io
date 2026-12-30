@@ -267,3 +267,5 @@ body[data-bg=rank] #app{background:none}
 .volbox input{width:100%;accent-color:#e9c77a;height:28px;touch-action:none}
 .volbox em{font-style:normal;text-align:right;color:#e9c77a;font-size:12px}
 .volbox button{width:100%;font-size:13px;padding:8px}
+
+.menu button{padding:0 22px}
