@@ -75,3 +75,9 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 @keyframes cast{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}25%{transform:translate(-50%,-50%) scale(1.05);opacity:1}75%{opacity:1}to{transform:translate(-50%,-50%) scale(1.15);opacity:0}}
 .card.t-magic .st,.card.t-land .st{display:none}
 #app.battle{background:url(img/board.webp) center/cover}
+/* 지형 칸 */
+.lands{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;padding:3px 6px;background:#0007}
+.land{position:relative;aspect-ratio:1;border-radius:5px;background-size:cover;background-position:center;border:2px solid var(--c);box-shadow:0 0 5px var(--c)}
+.land b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 13px 'Nanum Myeongjo',serif;color:#fff;text-shadow:0 0 4px var(--d),0 1px 2px #000,0 0 6px #000}
+.land.used{filter:brightness(.4) grayscale(.7);box-shadow:none}
+.land.none{border:1px dashed #ffffff26;box-shadow:none}

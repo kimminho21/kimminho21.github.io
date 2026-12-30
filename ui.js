@@ -28,16 +28,27 @@ function show(html,buttons){
   for(const [label,fn,off] of buttons){const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=()=>{modal.classList.add('hide');fn()};row.append(b)}
 }
 
+/* ---------- 배경음악 ---------- */
+let muted=false;try{muted=localStorage.getItem('seal_mute')==='1'}catch(e){}
+const music=new Audio();music.loop=true;music.volume=.45;let track='';
+function bgm(name){if(track!==name){track=name;music.src=`bgm/${name}.mp3`}if(!muted&&!document.hidden)music.play().catch(()=>{})}
+const soundBtn=()=>`<button class="snd" style="padding:3px 9px">${muted?'🔇':'🔊'}</button>`;
+function bindSound(){const b=$('.snd');if(b)b.onclick=()=>{muted=!muted;try{localStorage.setItem('seal_mute',muted?'1':'0')}catch(e){}muted?music.pause():bgm(track);b.textContent=muted?'🔇':'🔊'}}
+// 브라우저는 화면을 한 번 눌러야 소리를 틀 수 있어요
+document.addEventListener('click',()=>{if(!muted&&music.paused)bgm(track)});
+document.addEventListener('visibilitychange',()=>document.hidden?music.pause():!muted&&bgm(track));
+
 /* ---------- 처음 화면 ---------- */
 const STARTERS=[['fire'],['water'],['light'],['nature']];
 const HERO={fire:'_u6_0',water:'_u6_0',light:'_u6_0',nature:'_u6_4'};
 function home(){
   app.classList.remove('battle');S=null;clearTimeout(timer);const mine=store.get(),bad=Game.checkDeck(mine);
-  app.innerHTML=`<div class="scroll"><h1 class="title">네 개의 봉인</h1><div class="sub">어두운 판타지 카드 대전 · 베타 (모든 카드 무료)</div>
+  app.innerHTML=`<div class="scroll"><div style="text-align:right">${soundBtn()}</div><h1 class="title">네 개의 봉인</h1><div class="sub">어두운 판타지 카드 대전 · 베타 (모든 카드 무료)</div>
     <h2>덱을 골라 컴퓨터와 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 돌진',water:'빙결과 되돌리기',light:'수호와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
     <button class="wide" id="my" ${bad?'disabled':''}>⚔ 내가 만든 덱으로 대전${bad?' (먼저 덱을 저장해 주세요)':''}</button>
     <button class="wide" id="build">🃏 덱 만들기</button><button class="wide" id="rule">📜 규칙 보기</button>
     <div class="sub" style="margin-top:16px">그림: <a href="img/CREDITS.md" style="color:#c9b27a">The Battle for Wesnoth 작가들</a> (GPL · CC BY-SA 4.0)</div></div>`;
+  bindSound();bgm('title');
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>battle(Game.autoDeck([b.dataset.e])));
   $('#my').onclick=()=>battle(mine.slice());$('#build').onclick=()=>builder();$('#rule').onclick=rules;
 }
@@ -48,6 +59,7 @@ function rules(){
   • 깔린 지형 수만큼 소울이 생기고 차례마다 다시 차요. 카드를 쓰려면 <b>같은 속성 지형</b>이 1장 이상 있어야 해요.<br>
   • 캐릭터는 나온 다음 차례부터 공격해요. (첫 번째 차례에는 누구도 공격 못 해요)<br>
   • 피해 = 공격력 − 상대 방어력. 때리면 반격도 받아요. 살아남으면 차례가 끝날 때 체력이 회복돼요.<br>
+  • 공격은 <b>왼쪽 캐릭터부터</b> 순서대로 해요. 공격하기 싫으면 "넘기기"를 눌러요.<br>
   • 상대 캐릭터가 하나도 없어야 라이프를 때릴 수 있고, <b>그 캐릭터의 소울만큼</b> 라이프가 줄어요.<br>
   • 상대 라이프가 0이 되거나, 상대가 뽑을 카드가 없으면 승리!</p>
   <p style="text-align:left">${Object.values(KW).map(([n,t])=>`<b>${n}</b>: ${t}`).join('<br>')}</p><div class="row"></div>`,[['닫기',()=>{}]]);
@@ -81,7 +93,7 @@ function builder(){
 /* ---------- 대전 ---------- */
 let S=null,pick=null,timer=null,logs=[],busy=false,ME=0;
 function battle(deck){
-  app.classList.add('battle');
+  app.classList.add('battle');bgm('battle');
   const E=Object.keys(EL).sort(()=>Math.random()-.5),foe=Game.autoDeck(E.slice(0,Math.random()<.5?1:2));
   S=Game.newGame(deck,foe);pick=null;logs=[];busy=false;
   // 컴퓨터도 지형이 0장이거나 4장 이상이면 한 번 다시 섞어요
@@ -93,6 +105,10 @@ function mullView(){
   show(`<h2>시작 손패</h2><p>${S.cur===ME?'당신이 먼저예요':'상대가 먼저예요'}</p><div class="mull">${p.hand.map(id=>cardHTML(id)).join('')}</div><p>${p.mull?'섞기를 사용했어요':'한 번만 다시 섞을 수 있어요'}</p><div class="row"></div>`,
     [['다시 섞기',()=>{Game.mulligan(S,ME);mullView()},p.mull],['시작!',()=>{Game.start(S);after()}]]);
 }
+// 깔린 지형: 이번 차례에 소울을 쓴 만큼 어둡게 보여요
+function landRow(p,avail){let h='';for(let i=0;i<Game.LANDMAX;i++){const e=p.lands[i];
+  h+=e?`<div class="land ${i>=avail?'used':''}" style="${vars(e)};background-image:url(${art(e+'_land')})"><b>${EL[e].name}</b></div>`:'<div class="land none"></div>'}
+  return `<div class="lands">${h}</div>`}
 const chips=p=>Object.keys(EL).map(e=>{const n=p.lands.filter(x=>x===e).length;return n?`<span class="chip" style="${vars(e)}">${EL[e].name} ${n}</span>`:''}).join('');
 function paint(){
   if(!S)return;
@@ -102,16 +118,20 @@ function paint(){
   else if(pick)tg=Game.attackTargets(S);
   const field=(p,own)=>{let h='';for(let i=0;i<Game.SLOTS;i++){const u=p.field[i];
     h+=u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[pick&&pick.uid===u.uid?'sel':'',tg.includes(u.uid)?'target':'',own&&mine&&!pick&&Game.canAttack(S,u)?'can':'',u.frozen?'frozen':'',own&&u.sick&&!u.kw.includes('rush')?'sick':''].join(' ')}):'<div class="slot"></div>'}return h};
-  app.innerHTML=`<div class="bar ${tg.includes('life')?'target':''}" id="foe"><button id="quit" style="padding:3px 9px">✕</button>상대 <b>♥${en.life}</b><span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span class="souls">${chips(en)}</span></div>
+  app.innerHTML=`<div class="bar ${tg.includes('life')?'target':''}" id="foe"><button id="quit" style="padding:3px 9px">✕</button>${soundBtn()}상대 <b>♥${en.life}</b><span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
+    ${landRow(en,en.lands.length)}
     <div class="field">${field(en,false)}</div>
-    <div class="mid"><div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?'차례<br>끝내기':'상대<br>차례'}</button></div>
+    <div class="mid"><div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick&&pick.uid?'<button id="skip">넘기기</button>':''}${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?'차례<br>끝내기':'상대<br>차례'}</button></div>
     <div class="field">${field(me,true)}</div>
+    ${landRow(me,mine?me.soul:me.lands.length)}
     <div class="bar" id="me">나 <b>♥${me.life}</b><span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span></div>
     <div class="hand">${me.hand.map((id,k)=>cardHTML(id,{attr:`data-k="${k}"`,cls:pick&&pick.hand===k?'sel':mine&&Game.canPlay(S,ME,k)?'go':mine?'dim':''})).join('')}</div>`;
+  bindSound();
   $('#quit').onclick=()=>show('<p>대전을 그만둘까요?</p><div class="row"></div>',[['그만두기',home],['계속하기',()=>{}]]);
   $('#end').onclick=()=>{if(!mine||busy)return;pick=null;Game.endTurn(S);after()};
+  if($('#skip'))$('#skip').onclick=()=>{Game.skip(S,pick.uid);pick=null;paint()};
   if($('#cancel'))$('#cancel').onclick=()=>{pick=null;paint()};
-  $('#foe').onclick=e=>{if(e.target.id!=='quit'&&tg.includes('life'))act(()=>Game.attack(S,pick.uid,'life'),pick.uid,'life')};
+  $('#foe').onclick=e=>{if(!e.target.closest('button')&&tg.includes('life'))act(()=>Game.attack(S,pick.uid,'life'),pick.uid,'life')};
   app.querySelectorAll('[data-k]').forEach(d=>d.onclick=()=>tapHand(+d.dataset.k));
   app.querySelectorAll('[data-uid]').forEach(d=>d.onclick=()=>tapUnit(+d.dataset.uid,tg));
 }

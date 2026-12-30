@@ -84,7 +84,7 @@ import shutil
 names=re.findall(r'^\s*name\s*=\s*_?\s*"([^"]+)"',open('/home/claude/assets/art_about.txt').read(),re.M)
 out=['# 그림 출처','','카드의 인물·괴물·풍경 그림은 [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth)의 일러스트를 잘라내고 배경·색·효과를 합성해 만든 것입니다. 마법 효과는 직접 그렸습니다.',
 '원작은 GPL v2+ / CC BY-SA 4.0 라이선스이며, 합성한 그림도 같은 조건으로 공개합니다.','',
-'- [GPL v2](COPYING) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)','','## 원작 아트 기여자 (Wesnoth Artwork and Graphics)','',', '.join(names),'','## 사용한 원본 파일','']
+'- [GPL v2](COPYING) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)','','## 원작 아트 기여자 (Wesnoth Artwork and Graphics)','',', '.join(names),'','## 배경음악 (GPL v2+)','','- bgm/title.mp3: main_menu — Aleksi Aubry-Carlson','- bgm/battle.mp3: battle-epic — Doug Kaufman','','## 사용한 원본 파일','']
 out+=[f'- {f}' for f in sorted(used)]
 open(OUT+'/CREDITS.md','w').write('\n'.join(out)+'\n');shutil.copy(W+'COPYING',OUT+'/COPYING')
 print('sources',len(used))

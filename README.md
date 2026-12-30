@@ -6,10 +6,13 @@
 
 - 덱 30장, 라이프 20, 시작 손패는 한 번만 다시 섞기
 - 지형을 깔아 소울을 늘리고, 캐릭터·마법·아이템을 사용
+- 공격은 왼쪽 캐릭터부터
 - 라이프를 때리면 그 캐릭터의 소울만큼 감소
 - 현재는 컴퓨터 대전 (사람 대 사람은 나중에)
 
 파일: `cards.js` 카드, `engine.js` 규칙·컴퓨터, `ui.js` 화면, `img/` 카드 그림
 
 ## 출처
+배경음악: Wesnoth의 main_menu (Aleksi Aubry-Carlson), battle-epic (Doug Kaufman), GPL v2+
+
 카드 그림: [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth)의 일러스트를 합성 (GPL v2+ / CC BY-SA 4.0). 자세한 내용은 [img/CREDITS.md](img/CREDITS.md)

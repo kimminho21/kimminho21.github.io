@@ -159,3 +159,8 @@ Emilien Rotival (LordBob), Francisco Muñoz (fmunoz), Hogne Håskjold (frame/fre
 - data/core/images/story/swamp-02.jpg
 - data/core/images/story/swamp-03.jpg
 - data/core/images/story/wesmere.webp
+
+## 배경음악 (GPL v2+)
+
+- bgm/title.mp3: main_menu — Aleksi Aubry-Carlson
+- bgm/battle.mp3: battle-epic — Doug Kaufman

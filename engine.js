@@ -103,7 +103,11 @@ function play(S,i,k,uid){
   sweep(S);return true;
 }
 
-const canAttack=(S,u)=>S.winner===null&&S.turn>1&&S.p[S.cur].field.includes(u)&&!u.attacked&&!u.frozen&&(!u.sick||u.kw.includes('rush'));
+const ready=(S,u)=>!u.attacked&&!u.frozen&&(!u.sick||u.kw.includes('rush'));
+// 공격은 왼쪽부터: 지금 공격할 수 있는 건 준비된 캐릭터 중 맨 왼쪽 하나예요
+const nextAttacker=S=>S.winner===null&&S.turn>1?S.p[S.cur].field.find(u=>ready(S,u))||null:null;
+const canAttack=(S,u)=>nextAttacker(S)===u;
+const skip=(S,uid)=>{const u=nextAttacker(S);if(!u||u.uid!==uid)return false;u.attacked=true;return true};
 // 상대 캐릭터가 있으면 캐릭터부터, 없어야 라이프를 때려요
 function attackTargets(S){const f=S.p[1-S.cur].field;if(!f.length)return ['life'];const gd=f.filter(u=>u.kw.includes('guard'));return (gd.length?gd:f).map(u=>u.uid)}
 const dmgTo=(a,d)=>Math.max(0,a.atk-(a.kw.includes('pierce')?0:d.def));
@@ -149,8 +153,7 @@ function aiStep(S){
   });
   if(best)return play(S,i,best.k,best.uid);
   // 3) 공격
-  for(const a of p.field){
-    if(!canAttack(S,a))continue;
+  for(let a;(a=nextAttacker(S));a.attacked=true){ // 마땅한 상대가 없으면 넘기고 다음 캐릭터
     const ts=attackTargets(S);
     if(ts[0]==='life')return attack(S,a.uid,'life');
     let pick=null;
@@ -163,5 +166,5 @@ function aiStep(S){
   }
   return false;
 }
-g.Game={DECK,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,canPlay,targets,play,canAttack,attackTargets,attack,aiStep};
+g.Game={DECK,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,canPlay,targets,play,canAttack,nextAttacker,skip,attackTargets,attack,aiStep};
 })(typeof window!=='undefined'?window:globalThis);
