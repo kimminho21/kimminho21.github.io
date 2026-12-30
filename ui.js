@@ -46,12 +46,32 @@ function show(html,buttons){
 
 /* ---------- 배경음악 ---------- */
 let muted=false;try{muted=localStorage.getItem('seal_mute')==='1'}catch(e){}
-const music=new Audio();music.loop=true;music.volume=.45;let track='';
-function bgm(name){if(track!==name){track=name;music.src=`bgm/${name}.mp3`}if(!muted&&!document.hidden)music.play().catch(()=>{})}
+// 음량(0~100): 배경음악과 효과음을 따로 조절해요
+const vol={bgm:60,sfx:80};try{Object.assign(vol,JSON.parse(localStorage.getItem('seal_vol')))}catch(e){}
+const music=new Audio();music.loop=true;let track='';
+const setVol=()=>{music.volume=Math.max(0,Math.min(1,vol.bgm/100*.75));window.SFXVOL=vol.sfx/100};setVol();
+function bgm(name){if(track!==name){track=name;music.src=`bgm/${name}.mp3`}if(!muted&&vol.bgm>0&&!document.hidden)music.play().catch(()=>{})}
 const soundBtn=()=>`<button class="snd" style="padding:3px 9px">${muted?'🔇':'🔊'}</button>`;
-function bindSound(){const b=$('.snd');if(b)b.onclick=()=>{muted=!muted;try{localStorage.setItem('seal_mute',muted?'1':'0')}catch(e){}muted?music.pause():bgm(track);b.textContent=muted?'🔇':'🔊'}}
+function bindSound(){const b=$('.snd');if(b)b.onclick=e=>{e.stopPropagation();volPanel(b)}}
+// 음량 창: 대전 중에도 시간이 흐르는 걸 막지 않게 작은 창으로 띄워요
+function volPanel(btn){
+  const old=$('.volbox');if(old)return old.remove();
+  const box=document.createElement('div');box.className='volbox';
+  const row=(k,label)=>`<label>${label}<input type="range" min="0" max="100" step="5" value="${vol[k]}" data-v="${k}"><em>${vol[k]}</em></label>`;
+  box.innerHTML=row('bgm','배경음악')+row('sfx','효과음')+`<button id="mute">${muted?'🔊 소리 켜기':'🔇 전체 음소거'}</button>`;
+  document.body.append(box);
+  const r=btn.getBoundingClientRect();
+  box.style.top=r.bottom+6+'px';box.style.left=Math.max(8,Math.min(innerWidth-box.offsetWidth-8,r.left+r.width/2-box.offsetWidth/2))+'px';
+  const apply=()=>{setVol();muted||!vol.bgm?music.pause():bgm(track);const s=$('.snd');if(s)s.textContent=muted?'🔇':'🔊'};
+  box.onclick=e=>e.stopPropagation();
+  box.querySelectorAll('input').forEach(i=>{
+    i.oninput=()=>{vol[i.dataset.v]=+i.value;i.nextElementSibling.textContent=i.value;try{localStorage.setItem('seal_vol',JSON.stringify(vol))}catch(e){}apply()};
+    if(i.dataset.v==='sfx')i.onchange=()=>sfx('sword')}); // 효과음 크기를 바로 들어 봐요
+  box.querySelector('#mute').onclick=e=>{muted=!muted;try{localStorage.setItem('seal_mute',muted?'1':'0')}catch(x){}e.target.textContent=muted?'🔊 소리 켜기':'🔇 전체 음소거';apply()};
+}
+document.addEventListener('pointerdown',e=>{const box=$('.volbox');if(box&&!box.contains(e.target)&&!e.target.closest('.snd'))box.remove()},true);
 // 브라우저는 화면을 한 번 눌러야 소리를 틀 수 있어요
-document.addEventListener('click',()=>{if(!muted&&music.paused)bgm(track)});
+document.addEventListener('click',()=>{if(!muted&&music.paused&&track)bgm(track)});
 document.addEventListener('contextmenu',e=>e.preventDefault()); // 길게 눌러도 메뉴가 안 뜨게
 document.addEventListener('visibilitychange',()=>document.hidden?music.pause():!muted&&bgm(track));
 

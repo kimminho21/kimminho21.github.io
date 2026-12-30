@@ -259,3 +259,9 @@ body[data-bg=rank] #app{background:none}
 .impact .x-wave{width:80px;height:80px;margin:-40px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 18px 6px var(--c),inset 0 0 14px 4px var(--c)}
 .impact .x-dome{width:90px;height:90px;margin:-45px;border-radius:50%;background:radial-gradient(circle,#0000 52%,var(--c) 66%,#fff 70%,#0000 72%);mix-blend-mode:screen}
 .impact .x-shard{clip-path:polygon(50% 0,100% 62%,60% 100%,0 70%);background:linear-gradient(135deg,#fff,var(--c) 45%,#3a1020);filter:drop-shadow(0 0 5px var(--c))}
+/* 음량 조절 */
+.volbox{position:fixed;z-index:150;width:250px;padding:12px 14px;border-radius:10px;background:#171119f7;border:1px solid #c9a35a;box-shadow:0 10px 30px #000e}
+.volbox label{display:grid;grid-template-columns:62px 1fr 30px;align-items:center;gap:8px;font-size:13px;margin-bottom:10px}
+.volbox input{width:100%;accent-color:#e9c77a;height:28px;touch-action:none}
+.volbox em{font-style:normal;text-align:right;color:#e9c77a;font-size:12px}
+.volbox button{width:100%;font-size:13px;padding:8px}

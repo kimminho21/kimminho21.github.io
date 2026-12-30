@@ -35,7 +35,7 @@ function unlock(){ // 휴대폰은 화면을 한 번 눌러야 소리를 틀 수
 document.addEventListener('pointerdown',unlock,true);
 function sfx(name,delay=0){
   if((typeof muted!=='undefined'&&muted)||document.hidden||!audio||!buffers[name])return;
-  const s=audio.createBufferSource(),v=audio.createGain();s.buffer=buffers[name];v.gain.value=.8;s.connect(v).connect(audio.destination);s.start(audio.currentTime+delay/1000);played.push(name);
+  const s=audio.createBufferSource(),v=audio.createGain();s.buffer=buffers[name];v.gain.value=g.SFXVOL??.8;s.connect(v).connect(audio.destination);s.start(audio.currentTime+delay/1000);played.push(name);
 }
 g.sfx=sfx;g.SFX={buffers,played,names:SOUNDS};
 // 화면의 (x,y)를 가운데로 하는 효과 조각 하나
