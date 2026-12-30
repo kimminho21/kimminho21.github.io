@@ -14,7 +14,7 @@ async function makeKey(id,pw){
   return [...new Uint8Array(h)].map(v=>v.toString(16).padStart(2,'0')).join('');
 }
 const slot=id=>'card_'+encodeURIComponent(id); // 예전 게임 기록과 섞이지 않게
-const clean=(d,id)=>({id,score:Number(d&&d.score)||0,win:Number(d&&d.win)||0,lose:Number(d&&d.lose)||0,t:Number(d&&d.t)||0});
+const clean=(d,id)=>({id,score:Number(d&&d.score)||0,win:Number(d&&d.win)||0,lose:Number(d&&d.lose)||0,t:Number(d&&d.t)||0,decks:d&&typeof d.decks==='string'?d.decks:undefined}); // decks: 글자로 저장해야 빈 목록도 남아요
 class WrongPassword extends Error{}
 async function login(id,pw){
   const k=await makeKey(id,pw),local=ls.get('seal_acc_'+k),known=(ls.get('seal_ids')||{})[id];
@@ -49,10 +49,13 @@ function record(win,myLife,foeLife){
   if(me){me.score+=delta;me[win?'win':'lose']++;me.t=Date.now();save()}
   return delta;
 }
+// 내 덱: 저장한 적이 없으면 null
+function decks(){try{const l=me&&!me.guest&&JSON.parse(me.decks);return Array.isArray(l)?l.filter(d=>d&&Array.isArray(d.ids)):null}catch(e){return null}}
+function setDecks(list){me.decks=JSON.stringify(list);me.t=Date.now();return save()}
 async function ranking(){
   await queue;
   return Object.values(await request('ranks')||{}).filter(r=>r&&typeof r.id==='string'&&Number.isFinite(r.score))
     .sort((a,b)=>b.score-a.score||(b.win||0)-(a.win||0));
 }
-g.Account={login,guest,record,ranking,WrongPassword,get me(){return me},logout(){me=null;key=''},last:()=>ls.get('seal_last')||''};
+g.Account={login,guest,record,ranking,decks,setDecks,WrongPassword,get me(){return me},logout(){me=null;key=''},last:()=>ls.get('seal_last')||''};
 })(window);

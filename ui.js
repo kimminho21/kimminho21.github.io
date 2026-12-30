@@ -3,12 +3,20 @@ const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
 const V='?v=2',art=id=>`img/${id}.webp${V}`;
 const TYPE={land:'지형',unit:'캐릭터',magic:'마법',item:'아이템'};
 const vars=el=>`--c:${EL[el].color};--d:${EL[el].dark}`;
-// 내가 만든 덱들: [{name, ids}] (이 브라우저에 저장)
-const MAXDECKS=10;
+// 내가 만든 덱들: [{name, ids}] (로그인하면 Firebase 계정에, 손님은 이 브라우저에만)
+const MAXDECKS=2;
 const store={
-  get(){try{const l=JSON.parse(localStorage.getItem('seal_decks'));if(Array.isArray(l))return l;
+  local(){try{const l=JSON.parse(localStorage.getItem('seal_decks'));if(Array.isArray(l))return l;
     const old=JSON.parse(localStorage.getItem('seal_deck'));return Array.isArray(old)&&old.length?[{name:'내 덱',ids:old}]:[]}catch(e){return []}},
-  set(l){try{localStorage.setItem('seal_decks',JSON.stringify(l))}catch(e){}}};
+  get(){
+    const me=Account.me;if(!me||me.guest)return this.local();
+    const cloud=Account.decks();if(cloud)return cloud;
+    const l=this.local().slice(0,MAXDECKS);if(l.length)Account.setDecks(l); // 예전에 이 기기에 저장한 덱을 계정으로 옮겨요
+    return l},
+  // 서버까지 저장되면 true
+  set(l){
+    if(Account.me&&!Account.me.guest)return Account.setDecks(l);
+    try{localStorage.setItem('seal_decks',JSON.stringify(l))}catch(e){}return Promise.resolve(true)}};
 const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 
 // u: 필드에 나온 캐릭터(지금 능력치)
@@ -155,7 +163,8 @@ function builder(){
   const write=replace=>{
     const list=store.get(),entry={name,ids:deck.slice()},at=list.findIndex(d=>d.name===replace);
     if(at>=0)list[at]=entry;else{if(list.length>=MAXDECKS)return notice(`덱은 ${MAXDECKS}개까지 저장할 수 있어요. 하나를 지워 주세요.`);list.push(entry)}
-    store.set(list);home();
+    const done=store.set(list);home();
+    done.then(ok=>{if(!ok)notice('서버에 저장하지 못했어요. 지금은 이 기기에만 남아 있고, 다음에 로그인하면 다시 올려요.')});
   };
   const save=()=>{
     const bad=Game.checkDeck(deck);if(bad)return notice(bad);
