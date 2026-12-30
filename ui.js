@@ -283,17 +283,17 @@ function paint(){
   app.innerHTML=`<div class="bar" id="foe"><button id="quit">패배 인정</button>${soundBtn()}상대 <span>덱 ${en.deck.length}</span><span>손 ${en.hand.length-(hid?hid.n:0)}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
     ${landRow(en,en.lands.length,hid?hid.lands-en.lands.length:0)}
     <div class="field">${field(en,false)}</div>
-    <div class="mid">${hero(1-ME)}${hero(ME)}<div class="log">${(mine?logs.filter(l=>l.startsWith('나')):logs).slice(-3).map(l=>`<div>${l}</div>`).join('')}${hid&&hid.n?`<div>상대가 ${hid.n}장 냈어요</div>`:''}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>
+    <div class="mid">${hero(1-ME)}${hero(ME)}<div class="log">${(mine?logs.filter(l=>l.startsWith('나')):logs).slice(-3).map(l=>`<div>${l}</div>`).join('')}${hid&&hid.n?`<div>상대가 ${hid.n}장 냈어요</div>`:''}${hid&&hid.ready?'<div>상대 준비 완료!</div>':''}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy&&!done?'':'disabled'}>${mine&&done?`상대 준비 중<br><b id="count">${secs()}</b>초<br><small>잠시만요</small>`:mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>
     <div class="field" id="mine">${field(me,true)}</div>
     ${landRow(me,mine?me.soul:me.lands.length)}
-    <div class="bar" id="me">나 <span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span><button id="shuffle" ${mine&&!busy&&!me.discarded&&me.hand.length&&me.deck.length?'':'disabled'}>🔀 셔플</button></div>
+    <div class="bar" id="me">나 <span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span><button id="shuffle" ${mine&&!busy&&!done&&!me.discarded&&me.hand.length&&me.deck.length?'':'disabled'}>🔀 셔플</button></div>
     <div class="hand">${me.hand.map((id,k)=>cardHTML(id,{attr:`data-k="${k}"`,cls:pick&&pick.hand===k?'sel':mine&&Game.canPlay(S,ME,k)?'go':mine?'dim':''})).join('')}</div>`;
   for(const q of champ?[champ,...line]:line){const el=app.querySelector(`[data-uid="${q.id}"]`);if(el)el.style.visibility='hidden'}
   bindSound();
   $('#quit').onclick=()=>{asking=true;const lose=S.p[1-ME].life;
     show(`<p>패배를 인정하고 나갈까요?<br>랭킹 점수가 <b>-${lose}점</b> 돼요 (상대 남은 라이프)</p><div class="row"></div>`,[['패배 인정',surrender],['계속 싸우기',()=>{asking=false}]])};
   $('#shuffle').onclick=()=>{if(myPrep()&&!busy&&Game.reshuffle(S,ME)){pick=null;after()}};
-  $('#end').onclick=()=>{if(myPrep()&&!busy)finishPrep()};
+  $('#end').onclick=()=>{if(!myPrep()||busy||done)return;if(peek&&peek.ready)return finishPrep();done=true;pick=null;paint()};
   if($('#cancel'))$('#cancel').onclick=()=>{pick=null;paint()};
   app.querySelectorAll('[data-k]').forEach(d=>{const k=+d.dataset.k;d.onclick=()=>{if(!dragged)tapHand(k)};d.onpointerdown=e=>dragCard(e,k)});
   app.querySelectorAll('[data-uid]').forEach(d=>{const uid=+d.dataset.uid;d.onclick=()=>{if(!dragged)tapUnit(uid,tg)};d.onpointerdown=e=>dragUnit(e,uid)});
@@ -328,7 +328,7 @@ function coreImpact(el,n){
 let dragged=false,dragging=false,asking=false,clock=null,clockRound=0,left=0;
 // 상대가 낸 카드는 '뭔가 냈다'만 보여요. 컴퓨터가 무엇을 낼지 복사본으로 먼저 계산해서 뒷면만 한 장씩 놓고,
 // 준비가 끝나면 같은 무작위 값(seed)으로 진짜 판에 내요
-let peek=null,peekTimer=null;
+let peek=null,peekTimer=null,done=false; // done: 내가 '준비 완료'를 누름
 function seeded(a,fn){const old=Math.random;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   try{return fn()}finally{Math.random=old}}
 function planFoe(){
@@ -336,22 +336,25 @@ function planFoe(){
   const now=()=>({field:p.field.length,lands:p.lands.length});
   peek={turn:S.turn,seed,n:0,...now()};
   seeded(seed,()=>{let hand=p.hand.length;while(Game.aiStep(copy,1-ME)){if(p.hand.length<hand)steps.push(now());hand=p.hand.length}});
-  const next=()=>{clearTimeout(peekTimer);if(!steps.length)return;peekTimer=setTimeout(()=>{
+  const next=()=>{clearTimeout(peekTimer);peekTimer=setTimeout(()=>{
     if(S!==g||!myPrep()||peek.turn!==g.turn)return;
-    if(!document.hidden&&!asking&&!dragging&&!busy){Object.assign(peek,steps.shift());peek.n++;sfx('cast_water');paint()}
-    next()},1200+Math.random()*1800)};
+    if(document.hidden||asking||dragging||busy)return next();
+    if(steps.length){Object.assign(peek,steps.shift());peek.n++;sfx('cast_water');paint();return next()}
+    peek.ready=true; // 상대도 준비 끝
+    if(done)finishPrep();else paint();
+  },1200+Math.random()*1800)};
   next();
 }
 const PREP=30000; // 카드를 내는 시간 30초
 const myPrep=()=>!!S&&Game.prep(S,ME);
 const secs=()=>Math.ceil(left/1000);
 const roundText=()=>`${S.turn}라운드 · ${S.first===ME?'내 공격턴 ⚔':'내 방어턴 🛡'}`;
-function stopClock(){clearTimeout(peekTimer);peek=null;dragging=false;clearInterval(clock);clock=null;clockRound=0;asking=false}
+function stopClock(){clearTimeout(peekTimer);peek=null;done=false;dragging=false;clearInterval(clock);clock=null;clockRound=0;asking=false}
 function startClock(){
   if(clockRound===S.turn)return;
   clearInterval(clock);clockRound=S.turn;left=PREP;const g=S;let last=Date.now();
   const c=$('#count');if(c){c.textContent=secs();c.parentNode.classList.remove('hurry')}
-  planFoe();
+  done=false;planFoe();
   clock=setInterval(()=>{
     const now=Date.now(),dt=now-last;last=now;
     if(S!==g||!myPrep()){clearInterval(clock);return}
@@ -363,7 +366,7 @@ function startClock(){
 // 영역 위치를 기억해 두면 피해 숫자를 제자리에 띄울 수 있어요
 function rectsNow(){const r={};app.querySelectorAll('[data-uid]').forEach(d=>r[d.dataset.uid]=d.getBoundingClientRect());for(const i of [0,1])r['life'+i]=spot('life'+i).getBoundingClientRect();return r}
 function finishPrep(){
-  clearInterval(clock);clearTimeout(peekTimer);modal.classList.add('hide');pick=null;
+  done=false;clearInterval(clock);clearTimeout(peekTimer);modal.classList.add('hide');pick=null;
   const r=rectsNow();
   // 상대 카드는 준비가 끝나는 순간에 한꺼번에 내고 공개해요 (그 전에는 안 보여요)
   seeded(peek?peek.seed:1,()=>{while(myPrep()&&Game.aiStep(S,1-ME));});
@@ -385,7 +388,7 @@ function surrender(){
 // 손가락과 마우스 모두: 끄는 동안에는 화면을 다시 그리지 않아요
 function drag(e,src,id,{onStart,onDrop}){
   dragged=false;
-  if(e.button>0||busy||!myPrep())return;
+  if(e.button>0||busy||done||!myPrep())return;
   const g=S,sx=e.clientX,sy=e.clientY,w=Math.max(src.offsetWidth,74),pid=e.pointerId;let ghost=null,marked=[];
   const onMove=m=>{
     if(m.pointerId!==pid)return;
@@ -432,18 +435,18 @@ function dragUnit(e,uid){
   });
 }
 function tapHand(k){
-  const id=S.p[ME].hand[k],c=CARDS[id],ok=!busy&&Game.canPlay(S,ME,k);pick=null;paint();
-  const drop=['버리기',()=>act(()=>Game.discard(S,ME,{k})),busy||!myPrep()];
+  const id=S.p[ME].hand[k],c=CARDS[id],ok=!busy&&!done&&Game.canPlay(S,ME,k);pick=null;paint();
+  const drop=['버리기',()=>act(()=>Game.discard(S,ME,{k})),busy||done||!myPrep()];
   detail(id,null,[[c.type==='land'?'깔기':c.type==='item'?'대상 고르기':c.type==='magic'?'필드에 올리기':'사용',()=>{
     if(c.type==='item'){pick={hand:k};logs.push(`${c.name}: 빛나는 대상을 눌러요`);paint()}else act(()=>Game.play(S,ME,k))},!ok],drop]);
 }
 function tapUnit(uid,tg){
   if(busy)return;
-  if(pick&&tg.includes(uid)){const k=pick.hand;act(()=>Game.play(S,ME,k,uid));return}
+  if(pick&&!done&&tg.includes(uid)){const k=pick.hand;act(()=>Game.play(S,ME,k,uid));return}
   const u=S.p[ME].field.find(u=>u.uid===uid)||S.p[1-ME].field.find(u=>u.uid===uid);
   pick=null;paint();
   const own=S.p[ME].field.includes(u);
-  detail(u.id,u,own&&myPrep()?[['버리기',()=>act(()=>Game.discard(S,ME,{uid}))]]:[]);
+  detail(u.id,u,own&&myPrep()&&!done?[['버리기',()=>act(()=>Game.discard(S,ME,{uid}))]]:[]);
 }
 const spot=(k)=>k==='life0'?$('#hero0'):k==='life1'?$('#hero1'):app.querySelector(`[data-uid="${k}"]`);
 function float(r,text,color){const d=document.createElement('div');d.className='float';d.textContent=text;d.style.left=r.x+r.width/2+'px';d.style.top=r.y+r.height/2+'px';if(color)d.style.color=color;document.body.append(d);setTimeout(()=>d.remove(),900)}
@@ -481,7 +484,7 @@ async function releaseChamp(){
 }
 // 행동 하나를 실행하고 연출 (atk, to: 공격일 때)
 async function act(fn,atk,to){
-  if(busy)return;busy=true;pick=null;const g=S;paint();
+  if(busy||(done&&S.phase==='prep'))return;busy=true;pick=null;const g=S;paint();
   const a=atk&&spot(atk),duel=!!a&&to!=='life';
   if(champ&&(!duel||champ.id!==String(to)))await releaseChamp();
   if(S!==g)return;
