@@ -87,18 +87,29 @@ async function rankView(){
 function show0(){sparks.classList.remove('on');app.classList.remove('battle');S=null;dropChamp();stopClock();clearTimeout(timer)}
 function home(){
   if(!Account.me)return login();
-  sparks.classList.remove('on');app.classList.remove('battle');S=null;dropChamp();clearTimeout(timer);const mine=store.get(),bad=Game.checkDeck(mine);
+  sparks.classList.remove('on');app.classList.remove('battle');S=null;dropChamp();clearTimeout(timer);
   app.innerHTML=`<div class="scroll"><div style="text-align:right">${soundBtn()}</div><h1 class="title">네 개의 봉인</h1><div class="sub">어두운 판타지 카드 대전 · 베타 (모든 카드 무료)</div>
     <div class="who"><span id="who"></span><button id="rank">🏆 랭킹</button><button id="logout">로그아웃</button></div>
-    <h2>덱을 골라 컴퓨터와 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 작열',water:'빙결과 되돌리기',light:'흡수와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
-    <button class="wide" id="my" ${bad?'disabled':''}>⚔ 내가 만든 덱으로 대전${bad?' (먼저 덱을 저장해 주세요)':''}</button>
+    <button class="wide mode" id="ranked">⚔ 랭킹배틀<small>컴퓨터와 대전하고 점수를 쌓아요</small></button>
+    <button class="wide mode" id="multi">👥 멀티 플레이<small>사람끼리 대전 (준비 중)</small></button>
     <button class="wide" id="build">🃏 덱 만들기</button><button class="wide" id="rule">📜 규칙 보기</button>
     <div class="sub" style="margin-top:16px">그림: <a href="img/CREDITS.md" style="color:#c9b27a">The Battle for Wesnoth 작가들</a> (GPL · CC BY-SA 4.0)</div></div>`;
   bindSound();bgm('title');
   const u=Account.me;$('#who').textContent=u.guest?'손님 (기록 안 남아요)':`${u.id} · ${u.score}점 · ${u.win}승 ${u.lose}패`;
   $('#rank').onclick=rankView;$('#logout').onclick=()=>{Account.logout();login()};
+  $('#ranked').onclick=deckPick;
+  $('#multi').onclick=()=>show('<h2>멀티 플레이</h2><p>사람끼리 대전은 지금 준비하고 있어요.</p><div class="row"></div>',[['확인',()=>{}]]);
+  $('#build').onclick=()=>builder();$('#rule').onclick=rules;
+}
+// 랭킹배틀: 덱은 여기에 들어와서 골라요
+function deckPick(){
+  const mine=store.get(),bad=Game.checkDeck(mine);
+  app.innerHTML=`<div class="scroll"><div class="head"><button id="back">←</button><h2>랭킹배틀</h2></div>
+    <h2>덱을 골라 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 작열',water:'빙결과 되돌리기',light:'흡수와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
+    <button class="wide" id="my" ${bad?'disabled':''}>⚔ 내가 만든 덱으로 대전${bad?' (먼저 덱을 저장해 주세요)':''}</button></div>`;
+  $('#back').onclick=home;
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>battle(Game.autoDeck([b.dataset.e])));
-  $('#my').onclick=()=>battle(mine.slice());$('#build').onclick=()=>builder();$('#rule').onclick=rules;
+  $('#my').onclick=()=>battle(mine.slice());
 }
 function rules(){
   show(`<h2>규칙</h2><p style="text-align:left">

@@ -151,3 +151,6 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .hand .card .st{transform:scale(.8);transform-origin:bottom center}
 .mull{flex-wrap:wrap;justify-content:center}
 .mull .card{flex:0 0 22%}
+/* 첫 화면 대전 종류 */
+.wide.mode{padding:22px 14px;margin-top:14px;font-size:20px;font-weight:800;border-width:2px}
+.wide.mode small{display:block;font-size:12px;font-weight:400;opacity:.75;margin-top:6px}
