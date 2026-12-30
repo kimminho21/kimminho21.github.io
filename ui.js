@@ -1,0 +1,168 @@
+// 화면
+const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
+const svg=id=>`<svg viewBox="0 0 512 512">${ART[CARDS[id].icon]}</svg>`;
+const icon=n=>`<svg viewBox="0 0 512 512">${ART[n]}</svg>`;
+const TYPE={land:'지형',unit:'캐릭터',magic:'마법',item:'아이템'};
+const vars=el=>`--c:${EL[el].color};--d:${EL[el].dark}`;
+const store={get(){try{return JSON.parse(localStorage.getItem('seal_deck'))||[]}catch(e){return []}},set(d){try{localStorage.setItem('seal_deck',JSON.stringify(d))}catch(e){}}};
+
+// u: 필드에 나온 캐릭터(지금 능력치)
+function cardHTML(id,{cls='',u=null,cnt=0,attr=''}={}){
+  const c=CARDS[id];
+  const st=c.type==='unit'?`<span class="atk">⚔${u?u.atk:c.atk}</span><span class="def">🛡${u?u.def:c.def}</span><span class="hp">♥${u?u.hp:c.hp}</span>`
+    :c.type==='item'?`<span class="atk">+${c.atk}</span><span class="def">+${c.def}</span><span class="hp">+${c.hp}</span>`:`<span>${TYPE[c.type]}</span>`;
+  const kws=u?u.kw:c.kw||[];
+  return `<div class="card ${cls}" style="${vars(c.el)}" ${attr}><div class="art">${svg(id)}</div>${c.type==='land'?'':`<div class="cost">${c.cost}</div>`}
+    <div class="kind">${u?'':TYPE[c.type]}</div>${u&&(kws.length||u.item)?`<div class="badge">${u.item?'🗡':''}${kws.map(k=>KW[k][0]).join(' ')}</div>`:''}
+    <div class="nm">${c.name}</div><div class="st">${st}</div>${cnt?`<div class="cnt">×${cnt}</div>`:''}</div>`;
+}
+function detail(id,u,buttons=[]){
+  const c=CARDS[id];
+  const extra=u?[...u.kw.filter(k=>!c.kw.includes(k)).map(k=>`${KW[k][0]}: ${KW[k][1]}`),u.item?`장착: ${CARDS[u.item].name}`:'',u.frozen?'❄ 빙결됨':'',u.sick?'막 나와서 다음 차례부터 공격해요':''].filter(Boolean):[];
+  show(`<div class="big">${cardHTML(id,{u})}</div><p>${EL[c.el].name} · ${TYPE[c.type]}${c.cost?` · 소울 ${c.cost}`:''}<br>${[c.text,...extra].filter(Boolean).join('<br>')}</p><div class="row"></div>`,
+    [...buttons,['닫기',()=>{}]]);
+}
+function show(html,buttons){
+  modal.innerHTML=`<div class="box">${html}</div>`;modal.classList.remove('hide');
+  const row=modal.querySelector('.row');
+  for(const [label,fn,off] of buttons){const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=()=>{modal.classList.add('hide');fn()};row.append(b)}
+}
+
+/* ---------- 처음 화면 ---------- */
+const STARTERS=[['fire'],['water'],['light'],['nature']];
+function home(){
+  S=null;clearTimeout(timer);const mine=store.get(),bad=Game.checkDeck(mine);
+  app.innerHTML=`<div class="scroll"><h1 class="title">네 개의 봉인</h1><div class="sub">어두운 판타지 카드 대전 · 베타 (모든 카드 무료)</div>
+    <h2>덱을 골라 컴퓨터와 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)}">${icon(EL[e].land[1])}<b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 돌진',water:'빙결과 되돌리기',light:'수호와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
+    <button class="wide" id="my" ${bad?'disabled':''}>⚔ 내가 만든 덱으로 대전${bad?' (먼저 덱을 저장해 주세요)':''}</button>
+    <button class="wide" id="build">🃏 덱 만들기</button><button class="wide" id="rule">📜 규칙 보기</button>
+    <div class="sub" style="margin-top:16px">그림: game-icons.net (CC BY 3.0)</div></div>`;
+  app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>battle(Game.autoDeck([b.dataset.e])));
+  $('#my').onclick=()=>battle(mine.slice());$('#build').onclick=()=>builder();$('#rule').onclick=rules;
+}
+function rules(){
+  show(`<h2>규칙</h2><p style="text-align:left">
+  • 덱 30장, 라이프 ${Game.LIFE}. 시작 손패 5장은 <b>한 번만</b> 다시 섞을 수 있어요.<br>
+  • 차례마다 1장 뽑고, <b>지형은 1장</b> 깔 수 있어요.<br>
+  • 깔린 지형 수만큼 소울이 생기고 차례마다 다시 차요. 카드를 쓰려면 <b>같은 속성 지형</b>이 1장 이상 있어야 해요.<br>
+  • 캐릭터는 나온 다음 차례부터 공격해요. (첫 번째 차례에는 누구도 공격 못 해요)<br>
+  • 피해 = 공격력 − 상대 방어력. 때리면 반격도 받아요. 살아남으면 차례가 끝날 때 체력이 회복돼요.<br>
+  • 상대 캐릭터가 하나도 없어야 라이프를 때릴 수 있고, <b>그 캐릭터의 소울만큼</b> 라이프가 줄어요.<br>
+  • 상대 라이프가 0이 되거나, 상대가 뽑을 카드가 없으면 승리!</p>
+  <p style="text-align:left">${Object.values(KW).map(([n,t])=>`<b>${n}</b>: ${t}`).join('<br>')}</p><div class="row"></div>`,[['닫기',()=>{}]]);
+}
+
+/* ---------- 덱 만들기 ---------- */
+function builder(){
+  let deck=store.get(),el='fire';
+  const order={land:0,unit:1,magic:2,item:3};
+  const paint=()=>{
+    const top=$('.scroll')?$('.scroll').scrollTop:0,n={};deck.forEach(id=>n[id]=(n[id]||0)+1);
+    const list=Object.values(CARDS).filter(c=>c.el===el).sort((a,b)=>order[a.type]-order[b.type]||a.cost-b.cost);
+    const count=t=>deck.filter(id=>CARDS[id].type===t).length;
+    app.innerHTML=`<div class="head"><button id="back">←</button><h2>덱 ${deck.length}/30</h2><button id="auto">자동</button><button id="clear">비우기</button><button id="save">저장</button></div>
+      <div class="sub" style="margin:6px 0 0">지형 ${count('land')} · 캐릭터 ${count('unit')} · 마법 ${count('magic')} · 아이템 ${count('item')}</div>
+      <div class="tabs">${Object.keys(EL).map(e=>`<button data-e="${e}" class="${e===el?'on':''}" style="${vars(e)}">${EL[e].name} ${deck.filter(id=>CARDS[id].el===e).length||''}</button>`).join('')}</div>
+      <div class="scroll"><div class="grid">${list.map(c=>cardHTML(c.id,{cnt:n[c.id],attr:`data-id="${c.id}"`})).join('')}</div></div>`;
+    $('.scroll').scrollTop=top;
+    $('#back').onclick=home;
+    $('#auto').onclick=()=>{const els=[...new Set(deck.map(id=>CARDS[id].el))].slice(0,2);deck=Game.autoDeck(els.length?els:[el]);paint()};
+    $('#clear').onclick=()=>{deck=[];paint()};
+    $('#save').onclick=()=>{const bad=Game.checkDeck(deck);if(bad)return show(`<p>${bad}</p><div class="row"></div>`,[['확인',()=>{}]]);store.set(deck);home()};
+    app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{el=b.dataset.e;$('.scroll').scrollTop=0;paint()});
+    app.querySelectorAll('[data-id]').forEach(d=>d.onclick=()=>{const id=d.dataset.id,c=CARDS[id],k=deck.filter(x=>x===id).length;
+      detail(id,null,[[`빼기 (${k})`,()=>{const j=deck.indexOf(id);deck.splice(j,1);paint()},!k],
+        ['넣기',()=>{deck.push(id);paint()},deck.length>=30||(c.type!=='land'&&k>=3)]])});
+  };
+  paint();
+}
+
+/* ---------- 대전 ---------- */
+let S=null,pick=null,timer=null,logs=[],busy=false,ME=0;
+function battle(deck){
+  const E=Object.keys(EL).sort(()=>Math.random()-.5),foe=Game.autoDeck(E.slice(0,Math.random()<.5?1:2));
+  S=Game.newGame(deck,foe);pick=null;logs=[];busy=false;
+  // 컴퓨터도 지형이 0장이거나 4장 이상이면 한 번 다시 섞어요
+  const n=S.p[1].hand.filter(id=>CARDS[id].type==='land').length;if(n===0||n>3)Game.mulligan(S,1);
+  mullView();
+}
+function mullView(){
+  paint();const p=S.p[ME];
+  show(`<h2>시작 손패</h2><p>${S.cur===ME?'당신이 먼저예요':'상대가 먼저예요'}</p><div class="mull">${p.hand.map(id=>cardHTML(id)).join('')}</div><p>${p.mull?'섞기를 사용했어요':'한 번만 다시 섞을 수 있어요'}</p><div class="row"></div>`,
+    [['다시 섞기',()=>{Game.mulligan(S,ME);mullView()},p.mull],['시작!',()=>{Game.start(S);after()}]]);
+}
+const chips=p=>Object.keys(EL).map(e=>{const n=p.lands.filter(x=>x===e).length;return n?`<span class="chip" style="${vars(e)}">${EL[e].name} ${n}</span>`:''}).join('');
+function paint(){
+  if(!S)return;
+  const me=S.p[ME],en=S.p[1-ME],mine=S.cur===ME&&S.turn>0&&S.winner===null;
+  let tg=[];
+  if(pick&&pick.hand!==undefined)tg=Game.targets(S,ME,CARDS[me.hand[pick.hand]]).map(u=>u.uid);
+  else if(pick)tg=Game.attackTargets(S);
+  const field=(p,own)=>{let h='';for(let i=0;i<Game.SLOTS;i++){const u=p.field[i];
+    h+=u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[pick&&pick.uid===u.uid?'sel':'',tg.includes(u.uid)?'target':'',own&&mine&&!pick&&Game.canAttack(S,u)?'can':'',u.frozen?'frozen':'',own&&u.sick&&!u.kw.includes('rush')?'sick':''].join(' ')}):'<div class="slot"></div>'}return h};
+  app.innerHTML=`<div class="bar ${tg.includes('life')?'target':''}" id="foe"><button id="quit" style="padding:3px 9px">✕</button>상대 <b>♥${en.life}</b><span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span class="souls">${chips(en)}</span></div>
+    <div class="field">${field(en,false)}</div>
+    <div class="mid"><div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?'차례<br>끝내기':'상대<br>차례'}</button></div>
+    <div class="field">${field(me,true)}</div>
+    <div class="bar" id="me">나 <b>♥${me.life}</b><span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span></div>
+    <div class="hand">${me.hand.map((id,k)=>cardHTML(id,{attr:`data-k="${k}"`,cls:pick&&pick.hand===k?'sel':mine&&Game.canPlay(S,ME,k)?'go':mine?'dim':''})).join('')}</div>`;
+  $('#quit').onclick=()=>show('<p>대전을 그만둘까요?</p><div class="row"></div>',[['그만두기',home],['계속하기',()=>{}]]);
+  $('#end').onclick=()=>{if(!mine||busy)return;pick=null;Game.endTurn(S);after()};
+  if($('#cancel'))$('#cancel').onclick=()=>{pick=null;paint()};
+  $('#foe').onclick=e=>{if(e.target.id!=='quit'&&tg.includes('life'))act(()=>Game.attack(S,pick.uid,'life'),pick.uid,'life')};
+  app.querySelectorAll('[data-k]').forEach(d=>d.onclick=()=>tapHand(+d.dataset.k));
+  app.querySelectorAll('[data-uid]').forEach(d=>d.onclick=()=>tapUnit(+d.dataset.uid,tg));
+}
+function tapHand(k){
+  const id=S.p[ME].hand[k],c=CARDS[id],ok=S.cur===ME&&!busy&&Game.canPlay(S,ME,k);pick=null;paint();
+  detail(id,null,[[c.type==='land'?'깔기':c.target?'대상 고르기':'사용',()=>{
+    if(c.target){pick={hand:k};logs.push(`${c.name}: 빛나는 대상을 눌러요`);paint()}else act(()=>Game.play(S,ME,k))},!ok]]);
+}
+function tapUnit(uid,tg){
+  if(busy)return;
+  if(pick&&tg.includes(uid)){
+    if(pick.hand!==undefined){const k=pick.hand;act(()=>Game.play(S,ME,k,uid))}else{const a=pick.uid;act(()=>Game.attack(S,a,uid),a,uid)}
+    return;
+  }
+  const own=S.p[ME].field.find(u=>u.uid===uid),u=own||S.p[1-ME].field.find(u=>u.uid===uid);
+  if(own&&S.cur===ME&&Game.canAttack(S,own)&&!(pick&&pick.uid===uid)){pick={uid};paint();return}
+  pick=null;paint();detail(u.id,u);
+}
+const spot=(k)=>k==='life0'?$('#me b'):k==='life1'?$('#foe b'):app.querySelector(`[data-uid="${k}"]`);
+function float(r,text,color){const d=document.createElement('div');d.className='float';d.textContent=text;d.style.left=r.x+r.width/2+'px';d.style.top=r.y+r.height/2+'px';if(color)d.style.color=color;document.body.append(d);setTimeout(()=>d.remove(),900)}
+// 행동 하나를 실행하고 연출 (atk, to: 공격일 때 돌진 모션)
+function act(fn,atk,to){
+  if(busy)return;busy=true;pick=null;
+  const go=()=>{
+    if(!S)return;
+    const rects={};app.querySelectorAll('[data-uid]').forEach(d=>rects[d.dataset.uid]=d.getBoundingClientRect());
+    for(const i of [0,1])rects['life'+i]=spot('life'+i).getBoundingClientRect();
+    fn();busy=false;after(rects);
+  };
+  if(atk){const a=spot(atk),b=to==='life'?spot(S.cur===ME?'life1':'life0'):spot(to);
+    if(a&&b){const r=a.getBoundingClientRect(),t=b.getBoundingClientRect();a.style.zIndex=5;
+      a.animate([{transform:'none'},{transform:`translate(${(t.x+t.width/2-r.x-r.width/2)*.75}px,${(t.y+t.height/2-r.y-r.height/2)*.75}px) scale(1.15)`},{transform:'none'}],{duration:420,easing:'ease-in-out'});
+      setTimeout(go,230);return}}
+  go();
+}
+function after(rects){
+  if(!S)return;
+  let cast=null;const hits=[];
+  for(const e of S.ev){if(e.t)logs.push(e.t);if(e.card&&CARDS[e.card].type!=='land'&&CARDS[e.card].type!=='unit')cast=e.card;if(e.hit)hits.push([e.hit,'-'+e.n]);if(e.face!==undefined)hits.push(['life'+e.face,'-'+e.n])}
+  S.ev.length=0;paint();
+  if(rects)for(const [k,t] of hits){const el=spot(k);const r=el?el.getBoundingClientRect():rects[k];if(r)float(r,t)}
+  if(cast){const d=document.createElement('div');d.className='cast';d.innerHTML=cardHTML(cast);document.body.append(d);setTimeout(()=>d.remove(),700)}
+  clearTimeout(timer);
+  if(S.winner!==null){const win=S.winner===ME,g=S;timer=setTimeout(()=>{if(S!==g)return;show(`<h1 class="title">${win?'승리':'패배'}</h1><p>${win?'봉인을 지켜냈어요!':'봉인이 깨졌어요… 다시 도전해 봐요.'}</p><div class="row"></div>`,[['처음으로',home]])},700);return}
+  if(S.cur!==ME)timer=setTimeout(aiTurn,cast?1000:750);
+}
+function aiTurn(){
+  if(!S||S.winner!==null||S.cur===ME)return;
+  if(!modal.classList.contains('hide')){timer=setTimeout(aiTurn,400);return} // 카드를 읽는 동안은 기다려요
+  // 컴퓨터의 다음 행동을 복사본으로 미리 알아내서 돌진 모션을 보여줘요
+  const copy=structuredClone(S),dry=Game.aiStep(copy);
+  if(!dry){Game.endTurn(S);after();return}
+  const e=copy.ev.slice(S.ev.length).find(e=>e.atk);
+  act(()=>Game.aiStep(S),e&&e.atk,e&&e.to);
+}
+home();
