@@ -180,7 +180,7 @@ function paint(){
     ${landRow(me,mine?me.soul:me.lands.length)}
     <div class="bar" id="me">나 <span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span><button id="shuffle" ${mine&&!busy&&!me.discarded&&me.hand.length&&me.deck.length?'':'disabled'}>🔀 셔플</button></div>
     <div class="hand">${me.hand.map((id,k)=>cardHTML(id,{attr:`data-k="${k}"`,cls:pick&&pick.hand===k?'sel':mine&&Game.canPlay(S,ME,k)?'go':mine?'dim':''})).join('')}</div>`;
-  if(champ){const el=app.querySelector(`[data-uid="${champ.id}"]`);if(el)el.style.visibility='hidden'}
+  for(const q of champ?[champ,...line]:line){const el=app.querySelector(`[data-uid="${q.id}"]`);if(el)el.style.visibility='hidden'}
   bindSound();
   $('#quit').onclick=()=>{asking=true;show('<p>대전을 그만둘까요?</p><div class="row"></div>',[['그만두기 (패배)',()=>{if(S&&S.turn&&S.winner===null)Account.record(false,0,S.p[1-ME].life);stopClock();home()}],['계속하기',()=>{asking=false}]])};
   $('#shuffle').onclick=()=>{if(myPrep()&&!busy&&Game.reshuffle(S,ME)){pick=null;after()}};
@@ -298,7 +298,22 @@ let champ=null;
 const meet=()=>{const r=$('.mid').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};
 const cloneCard=(el,rc)=>{const c=el.cloneNode(true);c.classList.remove('can','sel');c.classList.add('fly');
   c.style.cssText+=`;visibility:visible;left:${rc.x}px;top:${rc.y}px;width:${rc.width}px;height:${rc.height}px`;document.body.append(c);el.style.visibility='hidden';return c};
-function dropChamp(){if(champ){champ.fly.remove();champ=null}}
+// 한 번 나온 공격 유닛은 앞줄에 그대로 서 있다가, 전투가 끝나면 다 같이 돌아가요
+let line=[];
+function dropChamp(){if(champ){champ.fly.remove();champ=null}line.forEach(q=>q.fly.remove());line=[]}
+const fade=el=>el.animate([{opacity:1,filter:'none'},{opacity:0,filter:'grayscale(1) brightness(.4)'}],{duration:380,fill:'forwards'}).finished.then(()=>el.remove());
+// 나가 있는 카드의 체력을 새로 그리고, 쓰러진 카드는 그 자리에서 사라져요
+function syncLine(){
+  line=line.filter(q=>{const el=app.querySelector(`[data-uid="${q.id}"]`);if(!el){fade(q.fly);return false}q.fly.innerHTML=el.innerHTML;el.style.visibility='hidden';return true});
+  const c=champ&&app.querySelector(`[data-uid="${champ.id}"]`);if(c)champ.fly.innerHTML=c.innerHTML;
+}
+async function releaseLine(){
+  const all=line;line=[];
+  await Promise.all([releaseChamp(),...all.map(async q=>{
+    const back=app.querySelector(`[data-uid="${q.id}"]`);
+    if(!back)return fade(q.fly);
+    back.style.visibility='hidden';move(q.fly,0,0,1,320,'ease-in-out');await wait(325);back.style.visibility='';q.fly.remove()})]);
+}
 async function releaseChamp(){
   const c=champ;if(!c)return;champ=null;
   const back=app.querySelector(`[data-uid="${c.id}"]`);
@@ -323,41 +338,37 @@ async function act(fn,atk,to){
     move(champ.fly,champ.dx,champ.dy,1.15,280,'cubic-bezier(.2,.8,.3,1)');await wait(330);
     if(S!==g)return dropChamp();
   }
-  // 2) 공격 유닛이 마주 서고, 서로 한 번씩 주고받아요
+  // 2) 공격 유닛은 자기 앞으로 한 걸음 나와서 그대로 서요 (한 번 나오면 전투가 끝날 때까지)
   const [x1,y1]=duel?[champ.x,champ.y]:center(b.getBoundingClientRect());
-  const stand=[mx,my+dir*gap],fly=cloneCard(a,r);
+  const stand=[x0,my+dir*gap],fly=cloneCard(a,r);line.push({id:String(atk),fly});
   const card=id=>{const f=[...S.p[0].field,...S.p[1].field].find(u=>String(u.uid)===id);return f&&CARDS[f.id].name};
   const me=card(String(atk)),foe=duel?card(champ.id):null;
-  move(fly,stand[0]-x0,stand[1]-y0,1.15,300,'cubic-bezier(.2,.8,.3,1)');await wait(360);
-  if(S!==g){fly.remove();return dropChamp()}
+  move(fly,0,stand[1]-y0,1,300,'cubic-bezier(.2,.8,.3,1)');await wait(360);
+  if(S!==g)return dropChamp();
   await motionAttack(me,fly,stand,[x1,y1],r.height);
-  if(S!==g){fly.remove();return dropChamp()}
+  if(S!==g)return dropChamp();
   if(!duel)b.animate([0,-9,8,-6,4,0].map(x=>({transform:`translateX(${x}px)`,filter:x?'brightness(2) saturate(2)':'none'})),{duration:380});
   fn();
   // 양쪽이 받은 피해 (방어력에 막히면 '막음')
   const dmg=id=>S.ev.filter(e=>String(e.hit)===id).reduce((m,e)=>m+e.n,0);
   const show1=(el,id,[x,y])=>{const n=dmg(id);float({x,y,width:0,height:0},n?'-'+n:'막음',n?'':'#cfd8ff');
-    el.animate([0,-6,5,-3,0].map(d=>({translate:`${d}px 0`,filter:n&&d?'brightness(2) saturate(2)':'none'})),{duration:300})};
+    if(n)el.animate([{filter:'brightness(2.2) saturate(2)'},{filter:'none'}],{duration:320})};
   const both=duel?[String(atk),champ.id]:[];
   if(duel){
     show1(champ.fly,champ.id,[x1,y1]);
     // 3) 방어 유닛의 반격 (맞은 게 있을 때만)
     if(dmg(String(atk))){await wait(320);await motionAttack(foe,champ.fly,[x1,y1],stand,r.height);
-      if(S!==g){fly.remove();return dropChamp()}
+      if(S!==g)return dropChamp();
       show1(fly,String(atk),stand)}
     else float({x:stand[0],y:stand[1],width:0,height:0},'막음','#cfd8ff');
   }
   await wait(450);
-  if(S!==g){fly.remove();return dropChamp()}
+  if(S!==g)return dropChamp();
   busy=false;after(rects,both);busy=true;
-  // 4) 공격 유닛은 제자리로, 방어 유닛은 남은 체력을 달고 가운데에 버텨요
-  const now=champ&&app.querySelector(`[data-uid="${champ.id}"]`);if(now)champ.fly.innerHTML=now.innerHTML;
-  const back=app.querySelector(`[data-uid="${atk}"]`);
-  if(back){back.style.visibility='hidden';move(fly,0,0,1,250,'ease-out');await wait(255);back.style.visibility=''}
-  else{fly.animate([{opacity:1,filter:'none'},{opacity:0,filter:'grayscale(1) brightness(.4)'}],{duration:380,fill:'forwards'});await wait(385)}
-  fly.remove();
-  if(duel&&champ&&!app.querySelector(`[data-uid="${champ.id}"]`))await releaseChamp(); // 쓰러졌어요
-  busy=false;
+  // 4) 카드는 그 자리에 남아요. 쓰러진 카드만 사라져요
+  syncLine();
+  if(duel&&champ&&!app.querySelector(`[data-uid="${champ.id}"]`))await releaseChamp();
+  await wait(120);busy=false;
 }
 // 마법 카드가 가운데로 나와 빛나며 발동해요
 async function castShow(uid){
@@ -368,7 +379,7 @@ async function castShow(uid){
   if(S!==g)return fly.remove();
   const boom=fx('boom',mx,my);setTimeout(()=>boom.remove(),450);
   Game.autoStep(S);busy=false;after(rects);busy=true;
-  const now=champ&&app.querySelector(`[data-uid="${champ.id}"]`);if(now)champ.fly.innerHTML=now.innerHTML;
+  syncLine();const now=champ&&app.querySelector(`[data-uid="${champ.id}"]`);
   await fly.animate([{opacity:1},{opacity:0,filter:'brightness(3)'}],{duration:320,fill:'forwards'}).finished;fly.remove();
   if(champ&&!now)await releaseChamp();
   busy=false;
@@ -381,7 +392,7 @@ function after(rects,shown=[]){
   if(rects)for(const [k,t] of hits){if(shown.includes(String(k)))continue;const el=spot(k);const r=el?el.getBoundingClientRect():rects[k];if(r)float(r,t)}
   if(cast){const d=document.createElement('div');d.className='cast';d.innerHTML=cardHTML(cast);document.body.append(d);setTimeout(()=>d.remove(),700)}
   clearTimeout(timer);
-  if(S.winner!==null){releaseChamp();const win=S.winner===ME,g=S;
+  if(S.winner!==null){releaseLine();const win=S.winner===ME,g=S;
     if(!g.scored){g.scored=true;g.delta=Account.record(win,S.p[ME].life,S.p[1-ME].life)}
     timer=setTimeout(()=>{if(S!==g)return;show(`<h1 class="title">${win?'승리':'패배'}</h1><p>${win?'봉인을 지켜냈어요!':'봉인이 깨졌어요… 다시 도전해 봐요.'}<br><b>${g.delta>0?'+':''}${g.delta}점</b> (합계 ${Account.me.score}점)</p><div class="row"></div>`,[['처음으로',home]])},700);return}
   if(S.phase==='battle')timer=setTimeout(battleStep,800);
@@ -391,7 +402,7 @@ function after(rects,shown=[]){
 function battleStep(){
   if(!S||S.winner!==null||S.phase!=='battle')return;
   if(busy||!modal.classList.contains('hide')){timer=setTimeout(battleStep,400);return}
-  if(!Game.nextAttacker(S)){if(champ){busy=true;const g=S;releaseChamp().then(()=>{busy=false;if(S===g)battleStep()});return}Game.endTurn(S);if(S.winner===null)banner(roundText());after();return}
+  if(!Game.nextAttacker(S)){if(champ||line.length){busy=true;const g=S;releaseLine().then(()=>{busy=false;if(S===g)battleStep()});return}Game.endTurn(S);if(S.winner===null)banner(roundText());after();return}
   // 복사본으로 미리 알아내서 돌진 모션을 보여줘요
   const copy=structuredClone(S);Game.autoStep(copy);
   const ev=copy.ev.slice(S.ev.length),m=ev.find(e=>e.cast);

@@ -109,12 +109,10 @@ const strike={
       [{transform:`translateY(70px) rotate(${s*40}deg) scale(.3)`,opacity:0},{transform:`translateY(0) rotate(${-s*8}deg) scale(1)`,opacity:1,offset:.6},{transform:`rotate(${-s*14}deg)`,opacity:0}],{duration:480,delay:s>0?70:0});
     await wait(330);sparks(b[0],b[1],'#70c8ff',14,70)}
 };
-// 유닛의 공격 모션 하나. 카드는 마주 선 자리에 그대로 있고 한 번만 살짝 내지르며, 무기·마법이 날아가요.
+// 유닛의 공격 모션 하나. 카드는 선 자리에서 움직이지 않고 무기·마법 효과만 나와요.
 // el: 카드, from: 카드 가운데, to: 맞는 곳, h: 카드 높이. 맞는 순간에 돌아와요
 async function motionAttack(name,el,from,to,h){
   const kind=MOTION[name]||'sword',dx=to[0]-from[0],dy=to[1]-from[1],len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
-  const lunge=RANGED.includes(kind)?8:16;
-  el.animate([{translate:'0px 0px'},{translate:`${ux*lunge}px ${uy*lunge}px`,offset:.4},{translate:'0px 0px'}],{duration:360,easing:'ease-in-out'});
   if(RANGED.includes(kind)){await wait(90);await shoot[kind]([from[0]+ux*h*.45,from[1]+uy*h*.45],to)}
   else await strike[kind](to,from);
 }
