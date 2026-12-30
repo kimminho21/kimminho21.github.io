@@ -60,6 +60,7 @@ function rules(){
   • 깔린 지형 수만큼 소울이 생기고 차례마다 다시 차요. 카드를 쓰려면 <b>같은 속성 지형</b>이 1장 이상 있어야 해요.<br>
   • 캐릭터는 나온 다음 차례부터 공격해요. (첫 번째 차례에는 누구도 공격 못 해요)<br>
   • 피해 = 공격력 − 상대 방어력. 때리면 반격도 받아요. 살아남으면 차례가 끝날 때 체력이 회복돼요.<br>
+  • 싸움은 <b>서로 부딪혀요</b>. 공격한 쪽도 상대의 공격력만큼(방어력 빼고) 피해를 받아요. (선제로 쓰러뜨리면 안 받아요)<br>
   • 차례를 끝낼 때 내 캐릭터가 <b>왼쪽부터 자동으로</b> 공격해요. 상대의 <b>맨 왼쪽</b> 캐릭터(수호가 있으면 수호)를 때려요.<br>
   • 상대 캐릭터가 하나도 없어야 라이프를 때릴 수 있고, <b>그 캐릭터의 소울만큼</b> 라이프가 줄어요.<br>
   • 상대 라이프가 0이 되거나, 상대가 뽑을 카드가 없으면 승리!</p>
@@ -192,34 +193,47 @@ async function act(fn,atk,to){
   for(const i of [0,1])rects['life'+i]=spot('life'+i).getBoundingClientRect();
   const a=atk&&spot(atk),toKey=to==='life'?(S.cur===ME?'life1':'life0'):to,b=atk&&spot(toKey);
   if(!a||!b){fn();busy=false;after(rects);return}
-  // 1) 누가 누구를 노리는지 화살표로 보여줘요
+  // 1) 누가 누구와 싸우는지 화살표로 보여줘요 (캐릭터끼리는 양쪽에서)
   const r=a.getBoundingClientRect(),t=b.getBoundingClientRect(),[x0,y0]=center(r),[x1,y1]=center(t),len=Math.hypot(x1-x0,y1-y0);
-  const arrow=fx('arrow',x0,y0,`width:${len}px;transform:rotate(${Math.atan2(y1-y0,x1-x0)}rad)`),ring=fx('ring',x1,y1);
-  const fly=a.cloneNode(true);fly.classList.remove('can','sel','sick');fly.classList.add('fly');
-  fly.style.cssText+=`;left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px`;document.body.append(fly);a.style.visibility='hidden';
-  const clean=()=>[arrow,ring,fly].forEach(e=>e.remove());
-  await wait(360);
-  // 2) 대상 한가운데로 돌진해서 쾅
-  move(fly,x1-x0,y1-y0,1.12,230,'cubic-bezier(.6,0,.9,.5)');await wait(235);
+  const duel=to!=='life',ux=(x1-x0)/len,uy=(y1-y0)/len,ang=Math.atan2(y1-y0,x1-x0);
+  const marks=[fx('arrow',x0,y0,`width:${duel?len/2:len}px;transform:rotate(${ang}rad)`),duel?fx('arrow',x1,y1,`width:${len/2}px;transform:rotate(${ang+Math.PI}rad)`):fx('ring',x1,y1)];
+  const clone=(el,rc)=>{const c=el.cloneNode(true);c.classList.remove('can','sel','sick');c.classList.add('fly');
+    c.style.cssText+=`;left:${rc.x}px;top:${rc.y}px;width:${rc.width}px;height:${rc.height}px`;document.body.append(c);el.style.visibility='hidden';return c};
+  // 싸우는 카드들: 캐릭터끼리는 가운데에서 만나고, 라이프 공격은 라이프까지 날아가요
+  const gap=r.height*.5,mx=(x0+x1)/2,my=(y0+y1)/2;
+  const sides=[{id:String(atk),fly:clone(a,r),from:[x0,y0],at:duel?[mx-ux*gap,my-uy*gap]:[x1,y1]}];
+  if(duel)sides.push({id:String(to),fly:clone(b,t),from:[x1,y1],at:[mx+ux*gap,my+uy*gap]});
+  const clean=()=>[...marks,...sides.map(q=>q.fly)].forEach(e=>e.remove());
+  await wait(380);
+  // 2) 서로 돌진해서 쾅
+  for(const q of sides)move(q.fly,q.at[0]-q.from[0],q.at[1]-q.from[1],1.15,260,'cubic-bezier(.6,0,.9,.5)');
+  await wait(265);
   if(S!==g){clean();return}
-  arrow.remove();ring.remove();
-  fx('boom',x1,y1);setTimeout(()=>document.querySelector('.boom')?.remove(),450);
-  b.animate([0,-9,8,-6,4,0].map(x=>({transform:`translateX(${x}px)`,filter:x?'brightness(2.2) sepia(1) hue-rotate(-40deg) saturate(4)':'none'})),{duration:320});
-  await wait(330);
+  marks.forEach(e=>e.remove());
+  const boom=fx('boom',duel?mx:x1,duel?my:y1);setTimeout(()=>boom.remove(),450);
+  if(!duel)b.animate([0,-9,8,-6,4,0].map(x=>({transform:`translateX(${x}px)`})),{duration:320});
+  fn();
+  // 양쪽이 받은 피해를 부딪힌 자리에서 보여줘요 (방어력에 막히면 '막음')
+  if(duel)for(const q of sides){const n=S.ev.filter(e=>String(e.hit)===q.id).reduce((m,e)=>m+e.n,0),[x,y]=q.at;
+    float({x,y,width:0,height:0},n?'-'+n:'막음',n?'':'#cfd8ff');
+    q.fly.animate([0,-6,5,-3,0].map(d=>({translate:`${d}px 0`,filter:n&&d?'brightness(2) saturate(2)':'none'})),{duration:300})}
+  await wait(520);
   if(S!==g){clean();return}
-  fn();busy=false;after(rects);
-  // 3) 제자리로 (쓰러졌으면 그 자리에서 사라져요)
-  const back=app.querySelector(`[data-uid="${atk}"]`);
-  if(back){back.style.visibility='hidden';move(fly,0,0,1,240,'ease-out');await wait(245);back.style.visibility=''}
-  else{fly.animate([{opacity:1},{opacity:0}],{duration:250,fill:'forwards'});await wait(250)}
-  fly.remove();
+  busy=false;after(rects,sides.length>1?sides.map(q=>q.id):[]);
+  // 3) 제자리로 (쓰러진 캐릭터는 부딪힌 자리에서 사라져요)
+  await Promise.all(sides.map(async q=>{
+    const back=app.querySelector(`[data-uid="${q.id}"]`);
+    if(back){back.style.visibility='hidden';move(q.fly,0,0,1,260,'ease-out');await wait(265);back.style.visibility=''}
+    else{q.fly.animate([{opacity:1,filter:'none'},{opacity:0,filter:'grayscale(1) brightness(.4)'}],{duration:380,fill:'forwards'});await wait(385)}
+    q.fly.remove();
+  }));
 }
-function after(rects){
+function after(rects,shown=[]){
   if(!S)return;
   let cast=null;const hits=[];
   for(const e of S.ev){if(e.t)logs.push(e.t);if(e.card&&CARDS[e.card].type!=='land'&&CARDS[e.card].type!=='unit')cast=e.card;if(e.hit)hits.push([e.hit,'-'+e.n]);if(e.face!==undefined)hits.push(['life'+e.face,'-'+e.n])}
   S.ev.length=0;paint();
-  if(rects)for(const [k,t] of hits){const el=spot(k);const r=el?el.getBoundingClientRect():rects[k];if(r)float(r,t)}
+  if(rects)for(const [k,t] of hits){if(shown.includes(String(k)))continue;const el=spot(k);const r=el?el.getBoundingClientRect():rects[k];if(r)float(r,t)}
   if(cast){const d=document.createElement('div');d.className='cast';d.innerHTML=cardHTML(cast);document.body.append(d);setTimeout(()=>d.remove(),700)}
   clearTimeout(timer);
   if(S.winner!==null){const win=S.winner===ME,g=S;timer=setTimeout(()=>{if(S!==g)return;show(`<h1 class="title">${win?'승리':'패배'}</h1><p>${win?'봉인을 지켜냈어요!':'봉인이 깨졌어요… 다시 도전해 봐요.'}</p><div class="row"></div>`,[['처음으로',home]])},700);return}

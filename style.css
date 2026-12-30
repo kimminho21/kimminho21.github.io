@@ -92,3 +92,4 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .ghost{position:fixed!important;z-index:28;pointer-events:none;transform:translate(-50%,-50%) rotate(-4deg) scale(1.08);box-shadow:0 10px 24px #000,0 0 14px var(--c)}
 #app.dropping .field:nth-of-type(n),#app.dropping .mid{background:#ffe07012}
 @media (hover:hover) and (pointer:fine){.hand .card.go{cursor:grab}.hand .card.go:hover{transform:translateY(-6px)}}
+.float{font-size:34px;-webkit-text-stroke:5px #180404;paint-order:stroke fill}
