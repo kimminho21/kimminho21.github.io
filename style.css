@@ -280,3 +280,6 @@ body[data-bg=rank] #app{background:none}
 .field .back{animation:putdown .35s ease-out}
 #app.battle .field .back.still{animation:none}
 @keyframes putdown{from{transform:translateY(-14px) scale(1.15);opacity:0}}
+#trash{position:fixed;z-index:29;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;border:2px dashed #ff6a5a;background:#2a0808cc;color:#ffb0a4;text-align:center}
+#trash b{font:800 18px 'Nanum Myeongjo',serif}#trash small{font-size:11px;opacity:.8}
+#trash.over{background:#8a1c10d0;color:#fff;border-style:solid;scale:1.12;box-shadow:0 0 20px #ff4a3a}

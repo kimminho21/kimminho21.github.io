@@ -163,7 +163,7 @@ function rules(){
     <div class="flow">${flow.map((t,i)=>`<div><em>${i+1}</em>${t}</div>`).join('')}</div>
     ${sec('🃏','덱과 손패',[`덱은 <b>30~50장</b>, 같은 카드는 <b>${Game.COPIES}장</b>까지 (지형 제외)`,`라운드마다 손패를 <b>${Game.HAND}장</b>까지 채워요`,'시작 손패는 <b>한 번</b> 다시 섞을 수 있어요','<b>🔀 셔플</b> (라운드당 1번): 무작위 1장을 버리고 손패 전체를 새로 바꿔요'])}
     ${sec('⛰','지형과 소울',['지형은 <b>라운드 수만큼</b>까지 (최대 10장)','지형 1장 = <b>소울 1</b>. 깔자마자 쓸 수 있고 라운드마다 다시 차요','카드를 내려면 <b>같은 속성 지형</b>이 1장 이상 필요해요'])}
-    ${sec('✋','카드 쓰기',['카드는 <b>끌어다 놓아요</b>',`캐릭터와 마법은 필드 <b>${Game.SLOTS}칸</b>에 올려요`,'손패나 필드의 내 카드를 누르면 <b>버릴 수 있어요</b>','내 캐릭터는 끌어서 <b>순서를 바꿀 수</b> 있어요','<b>마법</b>: 공격턴엔 자기 순서에, 방어턴엔 맨 앞에서 공격받을 때 발동'])}
+    ${sec('✋','카드 쓰기',['카드는 <b>끌어다 놓아요</b>',`캐릭터와 마법은 필드 <b>${Game.SLOTS}칸</b>에 올려요`,'안 쓸 카드는 <b>버리기</b> 자리에 끌어다 놓거나 눌러서 버려요','내 캐릭터는 끌어서 <b>순서를 바꿀 수</b> 있어요','<b>마법</b>: 공격턴엔 자기 순서에, 방어턴엔 맨 앞에서 공격받을 때 발동'])}
     ${sec('전투',['라운드마다 <b>공격턴과 방어턴</b>이 바뀌어요','공격 쪽 캐릭터가 <b>왼쪽부터 모두</b> 공격해요','상대의 <b>맨 왼쪽</b> 캐릭터가 공격을 받아요','<b>체력이 남아야 반격</b>해요. 한 방에 쓰러지면 반격 없음','피해 = <b>공격력 − 방어력</b>','받은 피해는 쌓이고, 라운드가 끝나면 <b>전부 회복</b>'])}
     ${sec('🏆','승리와 패배',['막아 줄 캐릭터가 없으면 라이프를 때려요. <b>공격한 캐릭터의 소울</b>만큼 줄어요','21라운드부터 <b>봉인 붕괴</b>: 둘 다 라이프가 1, 2, 3…씩 줄어요','상대가 뽑을 카드가 없어도 승리'])}
     <section><h3><i>✨</i>특수 능력</h3><dl>${Object.values(KW).map(([n,t])=>`<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl></section>
@@ -386,37 +386,42 @@ function surrender(){
   show(`<h1 class="title">패배</h1><p>패배를 인정했어요.<br><b>${delta}점</b> (합계 ${Account.me.score}점)</p><div class="row"></div>`,[['처음으로',home]]);
 }
 // 손가락과 마우스 모두: 끄는 동안에는 화면을 다시 그리지 않아요
-function drag(e,src,id,{onStart,onDrop}){
+function drag(e,src,id,{what,onStart,onDrop}){
   dragged=false;
   if(e.button>0||busy||done||!myPrep())return;
-  const g=S,sx=e.clientX,sy=e.clientY,w=Math.max(src.offsetWidth,74),pid=e.pointerId;let ghost=null,marked=[];
+  const g=S,sx=e.clientX,sy=e.clientY,w=Math.max(src.offsetWidth,74),pid=e.pointerId;let ghost=null,marked=[],bin=null;
   const onMove=m=>{
     if(m.pointerId!==pid)return;
     if(!ghost){if(Math.hypot(m.clientX-sx,m.clientY-sy)<8)return;
       dragged=dragging=true;const tmp=document.createElement('div');tmp.innerHTML=cardHTML(id,{cls:'ghost'});ghost=tmp.firstElementChild;ghost.style.width=w+'px';
-      if(e.pointerType!=='mouse')ghost.classList.add('touch');document.body.append(ghost);src.classList.add('lifted');marked=onStart()}
+      if(e.pointerType!=='mouse')ghost.classList.add('touch');document.body.append(ghost);src.classList.add('lifted');marked=onStart();
+      // 끄는 동안에만 '버리기' 자리가 준비 완료 버튼 위에 나타나요
+      const r=$('#end').getBoundingClientRect(),h=Math.max(r.height,92);
+      bin=document.createElement('div');bin.id='trash';bin.innerHTML='<b>버리기</b><small>여기에 놓기</small>';
+      bin.style.cssText=`left:${r.x+r.width/2}px;top:${r.y+r.height/2}px;width:${Math.max(r.width,92)}px;height:${h}px`;document.body.append(bin)}
     ghost.style.left=m.clientX+'px';ghost.style.top=m.clientY+'px';
+    bin.classList.toggle('over',!!document.elementFromPoint(m.clientX,m.clientY)?.closest('#trash'));
   };
   const onUp=m=>{
     if(m.pointerId!==pid)return;
     document.removeEventListener('pointermove',onMove);document.removeEventListener('pointerup',onUp);document.removeEventListener('pointercancel',onUp);
     if(!ghost)return;
-    dragging=false;ghost.remove();app.classList.remove('dropping','sorting');src.classList.remove('lifted');for(const el of marked)el.classList.remove('target');
+    dragging=false;const thrown=!!document.elementFromPoint(m.clientX,m.clientY)?.closest('#trash');ghost.remove();bin.remove();app.classList.remove('dropping','sorting');src.classList.remove('lifted');for(const el of marked)el.classList.remove('target');
     setTimeout(()=>dragged=false,50);
-    if(S===g&&myPrep()&&!busy&&m.type==='pointerup')onDrop(document.elementFromPoint(m.clientX,m.clientY));
+    if(S===g&&myPrep()&&!busy&&!done&&m.type==='pointerup'){if(thrown)act(()=>Game.discard(S,ME,what));else onDrop(document.elementFromPoint(m.clientX,m.clientY))}
   };
   document.addEventListener('pointermove',onMove);document.addEventListener('pointerup',onUp);document.addEventListener('pointercancel',onUp);
 }
 // 손패 → 전장 / 대상
 function dragCard(e,k){
-  if(!Game.canPlay(S,ME,k))return;
-  const id=S.p[ME].hand[k],c=CARDS[id];
-  drag(e,e.currentTarget,id,{
+  const id=S.p[ME].hand[k],c=CARDS[id],ok=Game.canPlay(S,ME,k);
+  drag(e,e.currentTarget,id,{what:{k},
     onStart(){
+      if(!ok)return [];
       if(c.type!=='item'){app.classList.add('dropping');return []}
       const els=Game.targets(S,ME,c).map(u=>app.querySelector(`[data-uid="${u.uid}"]`));els.forEach(el=>el.classList.add('target'));return els},
     onDrop(at){
-      if(!at||!app.contains(at))return;
+      if(!ok||!at||!app.contains(at))return;
       if(c.type==='item'){const u=at.closest('[data-uid]'),uid=u&&+u.dataset.uid;
         if(uid&&Game.targets(S,ME,c).some(x=>x.uid===uid))act(()=>Game.play(S,ME,k,uid))}
       else if(!at.closest('.hand,button,#foe,#hero1')){
@@ -427,7 +432,7 @@ function dragCard(e,k){
 // 내 유닛 순서 바꾸기: 원하는 칸에 놓아요
 function dragUnit(e,uid){
   const u=S.p[ME].field.find(u=>u.uid===uid);if(!u)return;
-  drag(e,e.currentTarget,u.id,{
+  drag(e,e.currentTarget,u.id,{what:{uid},
     onStart(){app.classList.add('sorting');return []},
     onDrop(at){
       const cell=at&&at.closest('#mine>*');
