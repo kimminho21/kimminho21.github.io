@@ -276,11 +276,12 @@ function paint(){
   let tg=[];
   if(pick&&pick.hand!==undefined)tg=Game.targets(S,ME,CARDS[me.hand[pick.hand]]).map(u=>u.uid);
   const field=(p,own)=>{let h='';for(let i=0;i<Game.SLOTS;i++){const u=p.field[i];
-    h+=u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[tg.includes(u.uid)?'target':'',Game.canAttack(S,u)?'can':'',u.frozen?'frozen':''].join(' ')}):'<div class="slot"></div>'}return h};
+    // 준비 중에는 상대 카드를 전부 뒷면으로: 누르거나 마우스를 올려도 안 보여요
+    h+=u&&!own&&mine?'<div class="back"></div>':u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[tg.includes(u.uid)?'target':'',Game.canAttack(S,u)?'can':'',u.frozen?'frozen':''].join(' ')}):'<div class="slot"></div>'}return h};
   app.innerHTML=`<div class="bar" id="foe"><button id="quit">패배 인정</button>${soundBtn()}상대 <span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
     ${landRow(en,en.lands.length)}
     <div class="field">${field(en,false)}</div>
-    <div class="mid">${hero(1-ME)}${hero(ME)}<div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>
+    <div class="mid">${hero(1-ME)}${hero(ME)}<div class="log">${(mine?logs.filter(l=>l.startsWith('나')):logs).slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>
     <div class="field" id="mine">${field(me,true)}</div>
     ${landRow(me,mine?me.soul:me.lands.length)}
     <div class="bar" id="me">나 <span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span><button id="shuffle" ${mine&&!busy&&!me.discarded&&me.hand.length&&me.deck.length?'':'disabled'}>🔀 셔플</button></div>
@@ -344,13 +345,13 @@ function startClock(){
 function rectsNow(){const r={};app.querySelectorAll('[data-uid]').forEach(d=>r[d.dataset.uid]=d.getBoundingClientRect());for(const i of [0,1])r['life'+i]=spot('life'+i).getBoundingClientRect();return r}
 function finishPrep(){
   clearInterval(clock);modal.classList.add('hide');pick=null;
-  const r=rectsNow(),old=S.p[1-ME].field.map(u=>u.uid);
+  const r=rectsNow();
   // 상대 카드는 준비가 끝나는 순간에 한꺼번에 내고 공개해요 (그 전에는 안 보여요)
   while(myPrep()&&Game.aiStep(S,1-ME));
   if(S.winner===null){Game.endTurn(S);banner(S.first===ME?'⚔ 내 공격!':'🛡 상대의 공격!')}
   after(r);
-  // 새로 공개된 상대 카드는 뒤집히듯 나타나고, 볼 시간을 준 뒤 전투를 시작해요
-  if(S&&S.winner===null){for(const u of S.p[1-ME].field)if(!old.includes(u.uid)){const el=app.querySelector(`[data-uid="${u.uid}"]`);
+  // 뒷면이던 상대 카드가 뒤집히듯 나타나고, 볼 시간을 준 뒤 전투를 시작해요
+  if(S&&S.winner===null){for(const u of S.p[1-ME].field){const el=app.querySelector(`[data-uid="${u.uid}"]`);
     if(el)el.animate([{transform:'perspective(400px) rotateY(90deg) scale(1.15)',filter:'brightness(2.5)'},{transform:'none',filter:'none'}],{duration:480,easing:'ease-out'})}
     clearTimeout(timer);timer=setTimeout(battleStep,1500)}
 }
