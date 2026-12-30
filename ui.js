@@ -298,7 +298,7 @@ let champ=null;
 const meet=()=>{const r=$('.mid').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]};
 const cloneCard=(el,rc)=>{const c=el.cloneNode(true);c.classList.remove('can','sel');c.classList.add('fly');
   c.style.cssText+=`;visibility:visible;left:${rc.x}px;top:${rc.y}px;width:${rc.width}px;height:${rc.height}px`;document.body.append(c);el.style.visibility='hidden';return c};
-// 한 번 나온 공격 유닛은 앞줄에 그대로 서 있다가, 전투가 끝나면 다 같이 돌아가요
+// 공격 유닛은 가운데로 나와 주고받은 뒤 제자리로. line: 지금 나가 있는 공격 카드
 let line=[];
 function dropChamp(){if(champ){champ.fly.remove();champ=null}line.forEach(q=>q.fly.remove());line=[]}
 const fade=el=>el.animate([{opacity:1,filter:'none'},{opacity:0,filter:'grayscale(1) brightness(.4)'}],{duration:380,fill:'forwards'}).finished.then(()=>el.remove());
@@ -338,12 +338,12 @@ async function act(fn,atk,to){
     move(champ.fly,champ.dx,champ.dy,1.15,280,'cubic-bezier(.2,.8,.3,1)');await wait(330);
     if(S!==g)return dropChamp();
   }
-  // 2) 공격 유닛은 자기 앞으로 한 걸음 나와서 그대로 서요 (한 번 나오면 전투가 끝날 때까지)
+  // 2) 공격 유닛도 가운데로 나와 방어 유닛과 마주 서요
   const [x1,y1]=duel?[champ.x,champ.y]:center(b.getBoundingClientRect());
-  const stand=[x0,my+dir*gap],fly=cloneCard(a,r);line.push({id:String(atk),fly});
+  const stand=[mx,my+dir*gap],fly=cloneCard(a,r);line.push({id:String(atk),fly});
   const card=id=>{const f=[...S.p[0].field,...S.p[1].field].find(u=>String(u.uid)===id);return f&&CARDS[f.id].name};
   const me=card(String(atk)),foe=duel?card(champ.id):null;
-  move(fly,0,stand[1]-y0,1,300,'cubic-bezier(.2,.8,.3,1)');await wait(360);
+  move(fly,stand[0]-x0,stand[1]-y0,1.15,320,'cubic-bezier(.2,.8,.3,1)');await wait(360);
   if(S!==g)return dropChamp();
   await motionAttack(me,fly,stand,[x1,y1],r.height);
   if(S!==g)return dropChamp();
@@ -365,8 +365,12 @@ async function act(fn,atk,to){
   await wait(450);
   if(S!==g)return dropChamp();
   busy=false;after(rects,both);busy=true;
-  // 4) 카드는 그 자리에 남아요. 쓰러진 카드만 사라져요
+  // 4) 공방이 끝나면 공격 유닛은 한 번에 제자리로 (쓰러졌으면 그 자리에서 사라져요)
   syncLine();
+  await Promise.all(line.splice(0).map(async q=>{
+    const back=app.querySelector(`[data-uid="${q.id}"]`);
+    if(!back)return fade(q.fly);
+    back.style.visibility='hidden';move(q.fly,0,0,1,300,'ease-in-out');await wait(305);back.style.visibility='';q.fly.remove()}));
   if(duel&&champ&&!app.querySelector(`[data-uid="${champ.id}"]`))await releaseChamp();
   await wait(120);busy=false;
 }
