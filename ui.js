@@ -148,7 +148,7 @@ function builder(){
 /* ---------- 대전 ---------- */
 let S=null,pick=null,timer=null,logs=[],busy=false,ME=0;
 function battle(deck){
-  app.classList.add('battle');sparks.classList.add('on');bgm('battle');
+  app.classList.add('battle');app.dataset.board=1+Math.floor(Math.random()*3);sparks.classList.add('on'); // 전장 배경 3종bgm('battle');
   const E=Object.keys(EL).sort(()=>Math.random()-.5),foe=Game.autoDeck(E.slice(0,Math.random()<.5?1:2));
   stopClock();dropChamp();S=Game.newGame(deck,foe);S.els=[mainEl(deck),mainEl(foe)];pick=null;logs=[];busy=false;
   // 컴퓨터도 지형이 0장이거나 4장 이상이면 한 번 다시 섞어요
@@ -162,7 +162,7 @@ function mullView(){
 }
 // 깔린 지형: 이번 차례에 소울을 쓴 만큼 어둡게 보여요
 function landRow(p,avail){let h='';for(let i=0;i<Game.LANDMAX;i++){const e=p.lands[i];
-  h+=e?`<div class="land ${i>=avail?'used':''}" style="${vars(e)};background-image:url(${art(e+'_land')})"><b>${EL[e].name}</b></div>`:'<div class="land none"></div>'}
+  h+=e?`<div class="land ${i>=avail?'used':''}" style="${vars(e)};background-image:url(${art(p.landIds[i])})"><b>${EL[e].name}</b></div>`:'<div class="land none"></div>'}
   return `<div class="lands">${h}</div>`}
 const chips=p=>Object.keys(EL).map(e=>{const n=p.lands.filter(x=>x===e).length;return n?`<span class="chip" style="${vars(e)}">${EL[e].name} ${n}</span>`:''}).join('');
 function paint(){

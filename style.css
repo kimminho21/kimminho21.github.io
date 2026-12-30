@@ -141,3 +141,5 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 #ranks{max-height:52vh;overflow:auto;text-align:left}
 #ranks div{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-bottom:1px solid #ffffff1a}
 #ranks .me{background:#c9a45c33;border-radius:8px}
+#app.battle[data-board="2"]{background-image:url(img/board2.webp?v=3)}
+#app.battle[data-board="3"]{background-image:url(img/board3.webp?v=3)}

@@ -7,7 +7,7 @@ const shuffle=(a,r=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=Math.flo
 // 덱 자동 구성(50장): 지형 20, 캐릭터 20, 마법 5, 아이템 5. 두 속성이면 반반
 function autoDeck(els,r=Math.random){
   const d=[],n=els.length;
-  for(let i=0;i<20;i++)d.push(els[i%n]+'_land');
+  for(let i=0;i<20;i++)d.push(els[i%n]+['_land','_land2','_land3'][Math.floor(i/n)%3]);
   const count={},put=id=>{if((count[id]||0)>=2)return false;count[id]=(count[id]||0)+1;d.push(id);return true};
   [1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,5,5,5,6,6].forEach((c,i)=>{while(!put(`${els[i%n]}_u${c}_${Math.floor(r()*5)}`));});
   [1,2,3,4,5].forEach((c,i)=>put(`${els[i%n]}_m${c}`));
@@ -23,7 +23,7 @@ function checkDeck(d){
 
 function newGame(deckA,deckB,first){
   const S={turn:0,cur:0,phase:'prep',init:first??(Math.random()<.5?0:1),winner:null,uid:1,ev:[],
-    p:[deckA,deckB].map(d=>({life:LIFE,deck:shuffle(d.slice()),hand:[],lands:[],soul:0,field:[],grave:[],mull:false}))};
+    p:[deckA,deckB].map(d=>({life:LIFE,deck:shuffle(d.slice()),hand:[],lands:[],landIds:[],soul:0,field:[],grave:[],mull:false}))};
   for(const p of S.p)p.hand=p.deck.splice(0,HAND);
   return S;
 }
@@ -98,7 +98,7 @@ function effect(S,i,[k,a,b,c],t){
   else if(k==='buff')buff(t,a,b,c);
   else if(k==='buffAll')units(me).forEach(u=>buff(u,a,b,c));
   else if(k==='buffOthers')units(me).filter(u=>u!==t).forEach(u=>buff(u,a,b,c));
-  else if(k==='ramp'){const j=me.deck.findIndex(id=>C(id).type==='land');if(j>=0&&me.lands.length<Math.min(LANDMAX,S.turn)){me.lands.push(C(me.deck.splice(j,1)[0]).el)}}
+  else if(k==='ramp'){const j=me.deck.findIndex(id=>C(id).type==='land');if(j>=0&&me.lands.length<Math.min(LANDMAX,S.turn)){const id=me.deck.splice(j,1)[0];me.lands.push(C(id).el);me.landIds.push(id)}}
   else if(k==='revive'){for(let n=0;n<a&&me.field.length<SLOTS;n++){
     let best=-1;me.grave.forEach((id,j)=>{if(C(id).type==='unit'&&(best<0||C(id).cost>C(me.grave[best]).cost))best=j});
     if(best<0)break;me.field.push(makeUnit(S,me.grave.splice(best,1)[0]))}}
@@ -110,7 +110,7 @@ function play(S,i,k,uid){
   if(c.type==='item'){t=targets(S,i,c).find(u=>u.uid===uid);if(!t)return false}
   p.hand.splice(k,1);
   const who=i?'상대':'나';
-  if(c.type==='land'){p.lands.push(c.el);p.soul++;say(S,`${who}: ${c.name}`,{card:c.id});return true}
+  if(c.type==='land'){p.lands.push(c.el);p.landIds.push(c.id);p.soul++;say(S,`${who}: ${c.name}`,{card:c.id});return true}
   p.soul-=c.cost;say(S,`${who}: ${c.name}`,c.type==='item'?{card:c.id}:{});
   if(c.type==='unit'){const u=makeUnit(S,c.id);p.field.push(u);if(c.enter)effect(S,i,c.enter,u)}
   else if(c.type==='item'){t.item=c.id;buff(t,c.atk,c.def,c.hp);for(const w of c.kw)if(!t.kw.includes(w))t.kw.push(w)}

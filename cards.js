@@ -72,9 +72,11 @@ nature:[['짐승 송곳니',1,0,1],['사냥꾼의 가죽옷',1,0,3],['가시 곤
 };
 
 const EKW={fire:'burn',water:'freeze',light:'drain',nature:'pierce'};
+const MORE_LANDS={fire:['검은 봉우리','불타는 폐허'],water:['폭풍의 해안','안개 낀 강'],light:['새벽의 다리','성스러운 산'],nature:['엘프의 구릉','이끼 늪']};
 const CARDS={},add=c=>(CARDS[c.id]=c);
 for(const el in EL){
-  add({id:el+'_land',type:'land',el,cost:0,name:EL[el].land,text:`${EL[el].name} 지형. 소울을 1 늘려 줘요`});
+  // 지형은 속성마다 3가지 풍경 (효과는 같아요)
+  [EL[el].land,...MORE_LANDS[el]].forEach((name,n)=>add({id:el+'_land'+(n?n+1:''),type:'land',el,cost:0,name,text:`${EL[el].name} 지형. 소울을 1 늘려 줘요`}));
   U[el].forEach((row,i)=>{const c=i+1,half=Math.ceil(c/2);
     row.forEach((name,k)=>{
       const s=[[c+2,Math.floor((c-1)/3),c+1],[c,Math.ceil(c/3),c+3],[c+1,Math.floor(c/3),c+2],[c,Math.floor(c/4),c+1],[c+1,Math.floor((c+1)/3),c+1]][k];
