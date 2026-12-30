@@ -110,8 +110,8 @@ const ready=(S,u)=>!u.attacked&&!u.frozen&&(!u.sick||u.kw.includes('rush'));
 // 공격은 왼쪽부터: 지금 공격할 수 있는 건 준비된 캐릭터 중 맨 왼쪽 하나예요
 const nextAttacker=S=>S.winner===null&&S.turn>1?S.p[S.cur].field.find(u=>ready(S,u))||null:null;
 const canAttack=(S,u)=>nextAttacker(S)===u;
-// 대상도 왼쪽부터: 수호가 있으면 수호 중 맨 왼쪽, 없으면 맨 왼쪽 캐릭터, 아무도 없으면 라이프
-function attackTargets(S){const f=S.p[1-S.cur].field;if(!f.length)return ['life'];return [(f.find(u=>u.kw.includes('guard'))||f[0]).uid]}
+// 대상도 왼쪽부터: 상대의 맨 왼쪽 캐릭터, 아무도 없으면 라이프
+const attackTargets=S=>{const f=S.p[1-S.cur].field;return [f.length?f[0].uid:'life']};
 const dmgTo=(a,d)=>Math.max(0,a.atk-(a.kw.includes('pierce')?0:d.def));
 function attack(S,uid,tid){
   const me=S.p[S.cur],a=me.field.find(u=>u.uid===uid);

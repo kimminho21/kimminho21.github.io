@@ -6,8 +6,7 @@ const EL={
   light:{name:'빛',  color:'#ffd45a', dark:'#33260a', land:'무너진 성채'},
   nature:{name:'자연',color:'#72d65a', dark:'#0d2a0b', land:'뒤틀린 숲'}
 };
-const KW={rush:['돌진','나온 턴에 바로 공격해요'],guard:['수호','상대는 이 캐릭터부터 공격해야 해요'],
-  freeze:['빙결','이 캐릭터에게 맞은 적은 다음 차례에 공격 못 해요'],pierce:['관통','상대의 방어력을 무시해요'],
+const KW={rush:['돌진','나온 턴에 바로 공격해요'],freeze:['빙결','이 캐릭터에게 맞은 적은 다음 차례에 공격 못 해요'],pierce:['관통','상대의 방어력을 무시해요'],
   first:['선제','먼저 때려요. 처치하면 반격을 안 받아요'],drain:['흡수','공격으로 피해를 주면 내 라이프 +1']};
 
 // 캐릭터: 속성마다 소울 1~6, 레벨마다 5종 [이름, 아이콘]
@@ -68,21 +67,21 @@ nature:[['가시 덩굴','aunit',[['buff',1,0,2]],'내 캐릭터 하나 공격 +
 const I={ // [이름, 공, 방, 체, 능력]
 fire:[['그을린 단검',2,0,0],['화염 도끼',3,0,0],['용암 망치',3,0,2],['지옥불 쇠뇌',4,0,2,'rush'],['재앙의 낫',5,1,2,'pierce'],['마왕의 곡도',7,1,3,'rush']],
 water:[['청동 방패',0,1,1],['산호 지팡이',1,1,1],['서리 검',2,1,1,'freeze'],['심해의 갑옷',1,2,4],['빙각 껍질',2,2,5,'freeze'],['해왕의 삼지창',5,2,5,'freeze']],
-light:[['성스러운 지팡이',0,0,3],['은 철퇴',1,1,1],['수호자의 방패',0,2,3,'guard'],['성기사 갑주',1,2,5,'guard'],['여명의 성검',4,2,4,'drain'],['천마의 날개',5,3,6,'first']],
-nature:[['짐승 송곳니',1,0,1],['사냥꾼의 가죽옷',1,0,3],['가시 곤봉',2,0,3],['고목의 방패',0,1,6,'guard'],['맹수의 발톱',4,0,3,'pierce'],['세계수의 지팡이',4,1,6,'drain']]
+light:[['성스러운 지팡이',0,0,3],['은 철퇴',1,1,1],['수호자의 방패',0,2,4],['성기사 갑주',1,2,6],['여명의 성검',4,2,4,'drain'],['천마의 날개',5,3,6,'first']],
+nature:[['짐승 송곳니',1,0,1],['사냥꾼의 가죽옷',1,0,3],['가시 곤봉',2,0,3],['고목의 방패',0,1,7],['맹수의 발톱',4,0,3,'pierce'],['세계수의 지팡이',4,1,6,'drain']]
 };
 
-const EKW={fire:'rush',water:'freeze',light:'guard',nature:'pierce'};
+const EKW={fire:'rush',water:'freeze',light:'drain',nature:'pierce'};
 const CARDS={},add=c=>(CARDS[c.id]=c);
 for(const el in EL){
   add({id:el+'_land',type:'land',el,cost:0,name:EL[el].land,text:`${EL[el].name} 지형. 소울을 1 늘려 줘요`});
   U[el].forEach((row,i)=>{const c=i+1,half=Math.ceil(c/2);
     row.forEach((name,k)=>{
       const s=[[c+2,Math.floor((c-1)/3),c+1],[c,Math.ceil(c/3),c+3],[c+1,Math.floor(c/3),c+2],[c,Math.floor(c/4),c+1],[c+1,Math.floor((c+1)/3),c+1]][k];
-      const kw=k===3?(el==='nature'&&c<3?[]:[EKW[el]]):k===1&&c>=3?['guard']:k===0&&c>=5?['first']:[];
-      if(el==='light'&&(k===1||k===3))s[0]++; // 빛의 방패형·수호형은 조금 더 세요
+      const kw=k===3?(el==='nature'&&c<3?[]:[EKW[el]]):k===0&&c>=5?['first']:[];
+      if(el==='light'&&(k===1||k===3))s[0]++; // 빛의 방패형·흡수형은 조금 더 세요
       if(el==='fire'&&(k===0||k===3))s[2]++; // 불의 돌격형·돌진형은 덜 약하게
-      if(el==='water'){if(k<=2)s[2]++;if(k===3&&c>=2)s[0]++;if(k===2||k===4)s[0]++}
+      if(el==='water'){if(k<=2)s[2]++;if(k===3&&c>=2)s[0]++;if(k===4)s[0]++}
       let enter=null,et='';
       if(k===4){
         if(el==='fire'){enter=['ping',half];et=`등장: 적 캐릭터 하나에게 피해 ${half}`}
