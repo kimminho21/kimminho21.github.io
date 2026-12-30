@@ -49,7 +49,7 @@ function moveUnit(S,i,uid,to){const f=S.p[i].field,j=f.findIndex(u=>u.uid===uid)
 function endTurn(S){
   if(S.winner!==null)return;
   for(const u of S.p[S.cur].field)if(u.frozen>0)u.frozen--;
-  for(const p of S.p)for(const u of p.field)u.hp=u.max; // 살아남은 캐릭터는 회복
+  // 받은 피해는 회복되지 않고 그대로 남아요
   S.cur=1-S.cur;startTurn(S);
 }
 
