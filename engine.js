@@ -51,6 +51,11 @@ const prep=S=>S.winner===null&&S.turn>0&&S.phase==='prep'; // 준비는 둘 다 
 function reshuffle(S,i,r=Math.random){const p=S.p[i],n=p.hand.length;if(!prep(S)||p.discarded||!n||!p.deck.length)return false;
   p.discarded=true;const [id]=p.hand.splice(Math.floor(r()*n),1);p.grave.push(id);p.deck.push(...p.hand);shuffle(p.deck,r);p.hand=p.deck.splice(0,n);
   say(S,`${i?'상대':'나'}: 셔플! ${i?'카드 1장':C(id).name} 버리고 손패 교체`,{lost:i,id});return true}
+// 카드 버리기: 준비 시간에 손패(k)나 필드(uid)의 내 카드를 버려요. 버린 카드는 되살릴 수 없게 따로 모아요
+function discard(S,i,{k,uid}){const p=S.p[i];if(!prep(S))return false;let id;
+  if(uid!==undefined){const j=p.field.findIndex(u=>u.uid===uid);if(j<0)return false;id=p.field.splice(j,1)[0].id}
+  else{if(!p.hand[k])return false;[id]=p.hand.splice(k,1)}
+  (p.trash=p.trash||[]).push(id);say(S,`${i?'상대':'나'}: ${i?'카드':C(id).name} 버림`);return true}
 // 필드에는 캐릭터와 마법(spell)이 함께 놓여요
 const units=p=>p.field.filter(u=>!u.spell);
 // 준비 시간에는 유닛 순서를 바꿀 수 있어요 (왼쪽부터 싸워요)
@@ -193,5 +198,5 @@ function aiStep(S,i=S.first){
   if(p.hand.length>=HAND&&!p.discarded&&p.hand.filter(id=>{const c=C(id);return c.type!=='land'&&p.lands.includes(c.el)&&c.cost<=p.lands.length+1}).length<2)return reshuffle(S,i);
   return false;
 }
-g.Game={HAND,prep,moveUnit,DECK,DECKMAX,autoStep,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,reshuffle,units,cast,canPlay,targets,play,canAttack,nextAttacker,attackTargets,attack,aiStep};
+g.Game={discard,HAND,prep,moveUnit,DECK,DECKMAX,autoStep,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,reshuffle,units,cast,canPlay,targets,play,canAttack,nextAttacker,attackTargets,attack,aiStep};
 })(typeof window!=='undefined'?window:globalThis);

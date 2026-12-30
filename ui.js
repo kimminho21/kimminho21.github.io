@@ -163,7 +163,7 @@ function rules(){
     <div class="flow">${flow.map((t,i)=>`<div><em>${i+1}</em>${t}</div>`).join('')}</div>
     ${sec('🃏','덱과 손패',[`덱은 <b>30~50장</b>, 같은 카드는 <b>${Game.COPIES}장</b>까지 (지형 제외)`,`라운드마다 손패를 <b>${Game.HAND}장</b>까지 채워요`,'시작 손패는 <b>한 번</b> 다시 섞을 수 있어요','<b>🔀 셔플</b> (라운드당 1번): 무작위 1장을 버리고 손패 전체를 새로 바꿔요'])}
     ${sec('⛰','지형과 소울',['지형은 <b>라운드 수만큼</b>까지 (최대 10장)','지형 1장 = <b>소울 1</b>. 깔자마자 쓸 수 있고 라운드마다 다시 차요','카드를 내려면 <b>같은 속성 지형</b>이 1장 이상 필요해요'])}
-    ${sec('✋','카드 쓰기',['카드는 <b>끌어다 놓아요</b>',`캐릭터와 마법은 필드 <b>${Game.SLOTS}칸</b>에 올려요`,'내 캐릭터는 끌어서 <b>순서를 바꿀 수</b> 있어요','<b>마법</b>: 공격턴엔 자기 순서에, 방어턴엔 맨 앞에서 공격받을 때 발동'])}
+    ${sec('✋','카드 쓰기',['카드는 <b>끌어다 놓아요</b>',`캐릭터와 마법은 필드 <b>${Game.SLOTS}칸</b>에 올려요`,'손패나 필드의 내 카드를 누르면 <b>버릴 수 있어요</b>','내 캐릭터는 끌어서 <b>순서를 바꿀 수</b> 있어요','<b>마법</b>: 공격턴엔 자기 순서에, 방어턴엔 맨 앞에서 공격받을 때 발동'])}
     ${sec('전투',['라운드마다 <b>공격턴과 방어턴</b>이 바뀌어요','공격 쪽 캐릭터가 <b>왼쪽부터 모두</b> 공격해요','상대의 <b>맨 왼쪽</b> 캐릭터가 공격을 받아요','<b>체력이 남아야 반격</b>해요. 한 방에 쓰러지면 반격 없음','피해 = <b>공격력 − 방어력</b>','받은 피해는 쌓이고, 라운드가 끝나면 <b>전부 회복</b>'])}
     ${sec('🏆','승리와 패배',['막아 줄 캐릭터가 없으면 라이프를 때려요. <b>공격한 캐릭터의 소울</b>만큼 줄어요','21라운드부터 <b>봉인 붕괴</b>: 둘 다 라이프가 1, 2, 3…씩 줄어요','상대가 뽑을 카드가 없어도 승리'])}
     <section><h3><i>✨</i>특수 능력</h3><dl>${Object.values(KW).map(([n,t])=>`<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl></section>
@@ -433,14 +433,17 @@ function dragUnit(e,uid){
 }
 function tapHand(k){
   const id=S.p[ME].hand[k],c=CARDS[id],ok=!busy&&Game.canPlay(S,ME,k);pick=null;paint();
+  const drop=['버리기',()=>act(()=>Game.discard(S,ME,{k})),busy||!myPrep()];
   detail(id,null,[[c.type==='land'?'깔기':c.type==='item'?'대상 고르기':c.type==='magic'?'필드에 올리기':'사용',()=>{
-    if(c.type==='item'){pick={hand:k};logs.push(`${c.name}: 빛나는 대상을 눌러요`);paint()}else act(()=>Game.play(S,ME,k))},!ok]]);
+    if(c.type==='item'){pick={hand:k};logs.push(`${c.name}: 빛나는 대상을 눌러요`);paint()}else act(()=>Game.play(S,ME,k))},!ok],drop]);
 }
 function tapUnit(uid,tg){
   if(busy)return;
   if(pick&&tg.includes(uid)){const k=pick.hand;act(()=>Game.play(S,ME,k,uid));return}
   const u=S.p[ME].field.find(u=>u.uid===uid)||S.p[1-ME].field.find(u=>u.uid===uid);
-  pick=null;paint();detail(u.id,u);
+  pick=null;paint();
+  const own=S.p[ME].field.includes(u);
+  detail(u.id,u,own&&myPrep()?[['버리기',()=>act(()=>Game.discard(S,ME,{uid}))]]:[]);
 }
 const spot=(k)=>k==='life0'?$('#hero0'):k==='life1'?$('#hero1'):app.querySelector(`[data-uid="${k}"]`);
 function float(r,text,color){const d=document.createElement('div');d.className='float';d.textContent=text;d.style.left=r.x+r.width/2+'px';d.style.top=r.y+r.height/2+'px';if(color)d.style.color=color;document.body.append(d);setTimeout(()=>d.remove(),900)}
