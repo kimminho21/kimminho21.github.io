@@ -89,6 +89,7 @@ for(const el in EL){
       if(el==='fire'&&(k===2||k===4||k===1))s[2]++;
       if(el==='water'){if(k<=1)s[2]++;if(k===3&&c>=2)s[0]++;if(k===4)s[0]++}
       if(el==='nature'&&(k===0||k===2))s[2]++;
+      if(el==='nature'&&k===2&&c>=4)s[0]++; // 속성 밸런스 보정
       if(k===0&&c>=5)s[1]++; // 돌진하는 정예는 방어를 1 올려요
       let enter=null,et='';
       if(k===4){

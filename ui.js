@@ -37,7 +37,7 @@ function detail(id,u,buttons=[]){
     [...buttons,['닫기',()=>{}]]);
 }
 // 로그인·메뉴 화면에만 판타지 배경
-new MutationObserver(()=>{document.body.dataset.bg=app.querySelector('#login')?'login':app.querySelector('.menu')?'home':app.querySelector('.decks')?'rank':''}).observe(app,{childList:true});
+new MutationObserver(()=>{document.body.dataset.bg=app.querySelector('#login')?'login':app.querySelector('.menu')?'home':app.querySelector('#basic')?'rank':''}).observe(app,{childList:true});
 function show(html,buttons){
   modal.innerHTML=`<div class="box">${html}</div>`;modal.classList.remove('hide');
   const row=modal.querySelector('.row');
@@ -142,11 +142,17 @@ function home(){
 function deckPick(){
   const mine=store.get();
   app.innerHTML=`<div class="scroll"><div class="head"><button id="back">←</button><h2>랭킹배틀</h2></div>
-    <h2>기본 덱</h2><p class="deckinfo">속성마다 미리 짜 둔 50장 덱이에요. 덱을 안 만들었어도 골라서 바로 대전할 수 있어요.</p><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 작열',water:'빙결과 되돌리기',light:'흡수와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
+    <h2>기본 덱</h2><p class="deckinfo">속성마다 미리 짜 둔 50장 덱이에요. 덱을 안 만들었어도 골라서 바로 대전할 수 있어요.</p>
+    <button class="mydeck" id="basic" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/bg_login.webp)"><b>🎴 기본 덱 고르기</b><small>불 · 물 · 빛 · 자연</small></button>
     <h2>내가 만든 덱</h2>${mine.map((d,i)=>`<button class="mydeck" data-my="${i}" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/deck${i%2+1}.webp)" ${Game.checkDeck(d.ids)?'disabled':''}><b>⚔ ${esc(d.name)}</b><small>${d.ids.length}장 · ${[...new Set(d.ids.map(id=>EL[CARDS[id].el].name))].join(' · ')}</small></button>`).join('')||'<p class="deckinfo">아직 없어요. 덱 만들기에서 저장하면 여기에 나와요.</p>'}</div>`;
   $('#back').onclick=home;
-  app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>battle(Game.autoDeck([b.dataset.e])));
+  $('#basic').onclick=basicPick;
   app.querySelectorAll('[data-my]').forEach(b=>b.onclick=()=>battle(mine[b.dataset.my].ids.slice()));
+}
+// 기본 덱 4개는 팝업에서 골라요
+function basicPick(){
+  show(`<h2>기본 덱 고르기</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 작열',water:'빙결과 되돌리기',light:'흡수와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div><div class="row"></div>`,[['닫기',()=>{}]]);
+  modal.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{modal.classList.add('hide');battle(Game.autoDeck([b.dataset.e]))});
 }
 function rules(){
   const sec=(icon,title,items)=>`<section><h3><i>${icon}</i>${title}</h3><ul>${items.map(t=>`<li>${t}</li>`).join('')}</ul></section>`;
