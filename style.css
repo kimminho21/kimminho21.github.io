@@ -269,3 +269,7 @@ body[data-bg=rank] #app{background:none}
 .volbox button{width:100%;font-size:13px;padding:8px}
 
 .menu button{padding:0 22px}
+/* 준비 완료 버튼은 오른쪽 끝에: 가운데 라이프와 겹치지 않게 */
+#app.battle .mid button#end{margin-left:auto;flex:none}
+#app.battle .mid button#cancel{position:absolute;left:10px;top:50%;translate:0 -50%;z-index:5}
+@media (max-width:600px){.core span{left:auto;right:100%;margin:0 10px 0 0}.mid .log{max-width:calc(50% - 116px);font-size:11px;word-break:keep-all}}
