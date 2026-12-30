@@ -377,7 +377,7 @@ async function castShow(uid){
   const fly=cloneCard(el,r);fly.classList.add('casting');
   move(fly,mx-x,my-y,1.7,320,'cubic-bezier(.2,.8,.3,1)');await wait(700);
   if(S!==g)return fly.remove();
-  const boom=fx('boom',mx,my);setTimeout(()=>boom.remove(),450);
+  sfx('cast_'+CARDS[[...S.p[0].field,...S.p[1].field].find(u=>u.uid===uid).id].el);const boom=fx('boom',mx,my);setTimeout(()=>boom.remove(),450);
   Game.autoStep(S);busy=false;after(rects);busy=true;
   syncLine();const now=champ&&app.querySelector(`[data-uid="${champ.id}"]`);
   await fly.animate([{opacity:1},{opacity:0,filter:'brightness(3)'}],{duration:320,fill:'forwards'}).finished;fly.remove();

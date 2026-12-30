@@ -24,6 +24,20 @@ const MOTION={};for(const [k,v] of Object.entries(GROUP))for(const n of v.split(
 const RANGED=['fire','arrow','shot','bomb','water','ice','ghost','fireball','holy','leaf'];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const rand=(a,b)=>a+Math.random()*(b-a);
+// 효과음: 공격 종류마다 하나 (The Battle for Wesnoth 효과음). 🔇를 누르면 같이 꺼져요
+const AC=g.AudioContext||g.webkitAudioContext,SOUNDS=[...Object.keys(GROUP),'cast_fire','cast_water','cast_light','cast_nature'],buffers={},played=[];
+let audio=null;
+function unlock(){ // 휴대폰은 화면을 한 번 눌러야 소리를 틀 수 있어요
+  if(!AC)return;
+  if(!audio){audio=new AC();for(const n of SOUNDS)fetch(`sfx/${n}.mp3`).then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).then(b=>buffers[n]=b).catch(()=>{})}
+  if(audio.state==='suspended')audio.resume();
+}
+document.addEventListener('pointerdown',unlock,true);
+function sfx(name,delay=0){
+  if((typeof muted!=='undefined'&&muted)||document.hidden||!audio||!buffers[name])return;
+  const s=audio.createBufferSource(),v=audio.createGain();s.buffer=buffers[name];v.gain.value=.8;s.connect(v).connect(audio.destination);s.start(audio.currentTime+delay/1000);played.push(name);
+}
+g.sfx=sfx;g.SFX={buffers,played,names:SOUNDS};
 // 화면의 (x,y)를 가운데로 하는 효과 조각 하나
 function bit(x,y,w,h,html,frames,opt,css=''){
   const d=document.createElement('div');d.className='mfx';d.style.cssText=`left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;${css}`;d.innerHTML=html;document.body.append(d);
@@ -113,6 +127,7 @@ const strike={
 // el: 카드, from: 카드 가운데, to: 맞는 곳, h: 카드 높이. 맞는 순간에 돌아와요
 async function motionAttack(name,el,from,to,h){
   const kind=MOTION[name]||'sword',dx=to[0]-from[0],dy=to[1]-from[1],len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+  sfx(kind,RANGED.includes(kind)?60:120);
   if(RANGED.includes(kind)){await wait(90);await shoot[kind]([from[0]+ux*h*.45,from[1]+uy*h*.45],to)}
   else await strike[kind](to,from);
 }

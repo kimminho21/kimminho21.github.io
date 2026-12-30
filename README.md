@@ -21,3 +21,4 @@
 카드 그림: [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth)의 일러스트를 합성 (GPL v2+ / CC BY-SA 4.0). 자세한 내용은 [img/CREDITS.md](img/CREDITS.md)
 - 아이디·비밀번호 로그인, 랭킹(Firebase): 승리 +내 남은 라이프, 패배 −상대 남은 라이프
 - 지형 속성별 3종, 전장 배경 3종
+- 공격 종류별 효과음 (sfx/)
