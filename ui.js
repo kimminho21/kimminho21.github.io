@@ -1,6 +1,6 @@
 // 화면
 const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
-const V='?v=2',art=id=>`img/${id}.webp${V}`;
+const V='?v=3',art=id=>`img/${id}.webp${V}`;
 const TYPE={land:'지형',unit:'캐릭터',magic:'마법',item:'아이템'};
 const vars=el=>`--c:${EL[el].color};--d:${EL[el].dark}`;
 // 내가 만든 덱들: [{name, ids}] (로그인하면 Firebase 계정에, 손님은 이 브라우저에만)
@@ -130,7 +130,7 @@ function home(){
     <nav class="menu">${[['ranked','⚔','랭킹배틀','컴퓨터와 겨루고 점수를 쌓아요'],['multi','👥','멀티 플레이','채팅 대기실 · 대전은 준비 중'],
       ['build','🃏','덱 만들기','나만의 덱을 2개까지 저장해요'],['rule','📜','규칙 보기','튜토리얼은 없다. 맞으면서 배우자']]
       .map(([id,icon,title,sub])=>`<button id="${id}"><i>${icon}</i><span><b>${title}</b><small>${sub}</small></span><em>›</em></button>`).join('')}</nav>
-    <div class="sub" style="margin-top:16px">그림: <a href="img/CREDITS.md" style="color:#c9b27a">The Battle for Wesnoth 작가들</a> (GPL · CC BY-SA 4.0)</div></div>`;
+    <div class="sub" style="margin-top:16px">그림: <a href="img/CREDITS.md" style="color:#c9b27a">The Battle for Wesnoth 작가들</a> (GPL · CC BY-SA 4.0) · 일부 Gemini 생성</div></div>`;
   bindSound();bgm('title');
   const u=Account.me;$('#who').textContent=u.guest?'손님 (기록 안 남아요)':`${u.id} · ${u.score}점 · ${u.win}승 ${u.lose}패`;
   $('#rank').onclick=rankView;$('#logout').onclick=()=>{Account.logout();login()};

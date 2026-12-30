@@ -172,3 +172,9 @@ Emilien Rotival (LordBob), Francisco Muñoz (fmunoz), Hogne Håskjold (frame/fre
 
 ## 효과음 (sfx/)
 The Battle for Wesnoth 효과음 (data/core/sounds, GPL v2+)을 mp3로 변환해 사용했어요. 저작자: https://www.wesnoth.org 의 Wesnoth 기여자들.
+
+## AI 생성 그림
+
+아래 카드는 Google Gemini로 만든 그림이며, 위의 Wesnoth 원작 그림이 아닙니다.
+
+fire_u3_0, fire_u6_0, water_u6_0, light_u2_4, light_u6_0, nature_u5_4
