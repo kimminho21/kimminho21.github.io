@@ -125,3 +125,19 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .field .card .cost{transform:scale(.85);transform-origin:top left}
 .field .card .nm{font-size:9px;white-space:nowrap;overflow:hidden}
 .fly.casting{box-shadow:0 0 30px 12px #c890ff!important;z-index:30}
+/* 영웅 */
+.mid{position:relative}
+.hero{position:absolute;left:50%;transform:translateX(-50%);width:74px;height:84px;pointer-events:none;text-align:center}
+.hero.foe{top:0}.hero.mine{bottom:0}
+.hero .face{position:absolute;inset:0;border:3px solid var(--c);border-radius:50% 50% 14px 14px;background-size:135%;background-position:50% 25%;box-shadow:0 0 14px var(--c),inset 0 0 12px #000}
+.hero span{position:absolute;left:-14px;right:-14px;bottom:2px;font:800 11px 'Nanum Myeongjo',serif;color:#fff;text-shadow:0 0 4px #000,0 1px 2px #000}
+.hero b{position:absolute;right:-16px;bottom:16px;min-width:38px;padding:2px 4px;border-radius:12px;background:#7a0f16;border:2px solid #ffb0a0;color:#fff;font-size:15px}
+.mfx{position:fixed;z-index:35;pointer-events:none;transform-origin:center}
+.mfx svg{display:block}
+.mid .log{max-width:calc(50% - 56px)}
+#login{display:flex;flex-direction:column;gap:10px;max-width:300px;margin:26px auto 0}
+#login input{padding:13px 14px;border-radius:10px;border:1px solid #c9a45c80;background:#0009;color:#fff;font-size:16px}
+.who{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:12px 0 0}
+#ranks{max-height:52vh;overflow:auto;text-align:left}
+#ranks div{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-bottom:1px solid #ffffff1a}
+#ranks .me{background:#c9a45c33;border-radius:8px}

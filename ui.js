@@ -47,24 +47,66 @@ const sparks=document.createElement('div');sparks.id='sparks';
 for(let i=0;i<28;i++){const s=document.createElement('i'),c=['#ff8a3a','#6ac8ff','#ffd86a','#8ae070','#c890ff'][i%5],r=Math.random;
   s.style.cssText=`left:${r()*100}%;--c:${c};--x:${(r()-.5)*90}px;width:${2+r()*4}px;animation-duration:${6+r()*9}s;animation-delay:${-r()*15}s`;sparks.append(s)}
 document.body.append(sparks);
+/* ---------- 로그인 · 랭킹 ---------- */
+function login(){
+  show0();
+  app.innerHTML=`<div class="scroll"><div style="text-align:right">${soundBtn()}</div><h1 class="title">네 개의 봉인</h1><div class="sub">어두운 판타지 카드 대전 · 베타</div>
+    <form id="login"><input id="uid" maxlength="10" placeholder="아이디 (2~10자)" autocomplete="username" autocapitalize="off">
+    <input id="upw" type="password" maxlength="20" placeholder="비밀번호 (4자 이상)" autocomplete="current-password">
+    <button class="wide" id="go">들어가기</button><p id="msg" class="sub">처음이면 적은 아이디와 비밀번호로 바로 만들어져요</p></form></div>`;
+  bindSound();bgm('title');$('#uid').value=Account.last();
+  $('#login').onsubmit=async e=>{
+    e.preventDefault();
+    const id=$('#uid').value.trim(),pw=$('#upw').value,msg=t=>{const m=$('#msg');if(m)m.textContent=t};
+    if(!/^[가-힣a-zA-Z0-9_]{2,10}$/.test(id))return msg('아이디는 한글, 영문, 숫자, _ 로 2~10자예요');
+    if(pw.length<4)return msg('비밀번호는 4자 이상이에요');
+    $('#go').disabled=true;msg('확인 중…');
+    try{await Account.login(id,pw);home()}
+    catch(err){
+      if(!$('#go'))return;$('#go').disabled=false;
+      if(err instanceof Account.WrongPassword)return msg('비밀번호가 달라요 (이미 있는 아이디예요)');
+      msg(`서버에 연결하지 못했어요 (${err.message})`);
+      if(!$('#guest')){const b=document.createElement('button');b.type='button';b.id='guest';b.className='wide';b.textContent='기록 없이 연습하기';b.onclick=()=>{Account.guest();home()};$('#login').append(b)}
+    }
+  };
+}
+async function rankView(){
+  show('<h2>랭킹</h2><div id="ranks">불러오는 중…</div><p class="sub">승리 +내 남은 라이프 · 패배 −상대 남은 라이프</p><div class="row"></div>',[['닫기',()=>{}]]);
+  const box=$('#ranks');let rows;
+  try{rows=await Account.ranking()}catch(e){box.textContent='랭킹을 불러오지 못했어요';return}
+  box.textContent=rows.length?'':'아직 기록이 없어요. 첫 승리를 남겨 보세요!';
+  const mine=rows.findIndex(r=>r.id===Account.me.id);
+  rows.forEach((r,i)=>{
+    if(i>=20&&i!==mine)return;
+    const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');
+    a.textContent=`${['🥇','🥈','🥉'][i]||i+1+'위'} ${r.id}`;b.textContent=`${r.score}점 · ${r.win||0}승 ${r.lose||0}패`;
+    if(i===mine)d.className='me';d.append(a,b);box.append(d);
+  });
+}
+// 화면을 떠날 때 대전 정리
+function show0(){sparks.classList.remove('on');app.classList.remove('battle');S=null;dropChamp();stopClock();clearTimeout(timer)}
 function home(){
+  if(!Account.me)return login();
   sparks.classList.remove('on');app.classList.remove('battle');S=null;dropChamp();clearTimeout(timer);const mine=store.get(),bad=Game.checkDeck(mine);
   app.innerHTML=`<div class="scroll"><div style="text-align:right">${soundBtn()}</div><h1 class="title">네 개의 봉인</h1><div class="sub">어두운 판타지 카드 대전 · 베타 (모든 카드 무료)</div>
+    <div class="who"><span id="who"></span><button id="rank">🏆 랭킹</button><button id="logout">로그아웃</button></div>
     <h2>덱을 골라 컴퓨터와 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 작열',water:'빙결과 되돌리기',light:'흡수와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
     <button class="wide" id="my" ${bad?'disabled':''}>⚔ 내가 만든 덱으로 대전${bad?' (먼저 덱을 저장해 주세요)':''}</button>
     <button class="wide" id="build">🃏 덱 만들기</button><button class="wide" id="rule">📜 규칙 보기</button>
     <div class="sub" style="margin-top:16px">그림: <a href="img/CREDITS.md" style="color:#c9b27a">The Battle for Wesnoth 작가들</a> (GPL · CC BY-SA 4.0)</div></div>`;
   bindSound();bgm('title');
+  const u=Account.me;$('#who').textContent=u.guest?'손님 (기록 안 남아요)':`${u.id} · ${u.score}점 · ${u.win}승 ${u.lose}패`;
+  $('#rank').onclick=rankView;$('#logout').onclick=()=>{Account.logout();login()};
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>battle(Game.autoDeck([b.dataset.e])));
   $('#my').onclick=()=>battle(mine.slice());$('#build').onclick=()=>builder();$('#rule').onclick=rules;
 }
 function rules(){
   show(`<h2>규칙</h2><p style="text-align:left">
   • 덱 30~50장, 라이프 ${Game.LIFE}. 시작 손패 5장은 <b>한 번만</b> 다시 섞을 수 있어요.<br>
-  • <b>라운드</b>마다 둘이 <b>동시에 10초</b> 동안 카드를 내고 <b>전투</b>해요.<br>
+  • <b>라운드</b>마다 둘이 <b>동시에 30초</b> 동안 카드를 내고 <b>전투</b>해요.<br>
   • 라운드마다 손패를 <b>5장까지 채워요</b>.<br>
   • 지형은 <b>라운드 수만큼</b>까지 깔 수 있어요 (최대 10장). 깔자마자 소울이 생겨요.<br>
-  • <b>🔀 셔플</b>: 라운드마다 한 번, 손패에서 무작위 1장을 버리고 새로 1장 뽑아요.<br>
+  • <b>🔀 셔플</b>: 라운드마다 한 번, 손패에서 무작위 1장을 버리고, <b>손패 전체를 새로</b> 바꿔요.<br>
   • <b>마법</b>은 캐릭터처럼 필드에 올려 둬요 (칸은 ${Game.SLOTS}개). 공격턴에는 왼쪽부터 순서가 오면, 방어턴에는 맨 앞에 있을 때 공격이 오면 발동해요.<br>
   • 깔린 지형 수만큼 소울이 생기고 라운드마다 다시 차요. 카드를 쓰려면 <b>같은 속성 지형</b>이 1장 이상 있어야 해요.<br>
   • 라운드마다 <b>공격턴 ⚔</b>과 <b>방어턴 🛡</b>이 바뀌어요. 공격턴인 쪽의 캐릭터가 <b>왼쪽부터 모두</b> 공격해요 (나온 라운드 포함). 방어하는 쪽은 반격해요.<br>
@@ -108,7 +150,7 @@ let S=null,pick=null,timer=null,logs=[],busy=false,ME=0;
 function battle(deck){
   app.classList.add('battle');sparks.classList.add('on');bgm('battle');
   const E=Object.keys(EL).sort(()=>Math.random()-.5),foe=Game.autoDeck(E.slice(0,Math.random()<.5?1:2));
-  stopClock();dropChamp();S=Game.newGame(deck,foe);pick=null;logs=[];busy=false;
+  stopClock();dropChamp();S=Game.newGame(deck,foe);S.els=[mainEl(deck),mainEl(foe)];pick=null;logs=[];busy=false;
   // 컴퓨터도 지형이 0장이거나 4장 이상이면 한 번 다시 섞어요
   const n=S.p[1].hand.filter(id=>CARDS[id].type==='land').length;if(n===0||n>3)Game.mulligan(S,1);
   mullView();
@@ -130,25 +172,30 @@ function paint(){
   if(pick&&pick.hand!==undefined)tg=Game.targets(S,ME,CARDS[me.hand[pick.hand]]).map(u=>u.uid);
   const field=(p,own)=>{let h='';for(let i=0;i<Game.SLOTS;i++){const u=p.field[i];
     h+=u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[tg.includes(u.uid)?'target':'',Game.canAttack(S,u)?'can':'',u.frozen?'frozen':''].join(' ')}):'<div class="slot"></div>'}return h};
-  app.innerHTML=`<div class="bar" id="foe"><button id="quit" style="padding:3px 9px">✕</button>${soundBtn()}상대 <b>♥${en.life}</b><span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
+  app.innerHTML=`<div class="bar" id="foe"><button id="quit" style="padding:3px 9px">✕</button>${soundBtn()}상대 <span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
     ${landRow(en,en.lands.length)}
     <div class="field">${field(en,false)}</div>
-    <div class="mid"><div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>
+    <div class="mid">${hero(1-ME)}${hero(ME)}<div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>
     <div class="field" id="mine">${field(me,true)}</div>
     ${landRow(me,mine?me.soul:me.lands.length)}
-    <div class="bar" id="me">나 <b>♥${me.life}</b><span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span><button id="shuffle" ${mine&&!busy&&!me.discarded&&me.hand.length&&me.deck.length?'':'disabled'}>🔀 셔플</button></div>
+    <div class="bar" id="me">나 <span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span><button id="shuffle" ${mine&&!busy&&!me.discarded&&me.hand.length&&me.deck.length?'':'disabled'}>🔀 셔플</button></div>
     <div class="hand">${me.hand.map((id,k)=>cardHTML(id,{attr:`data-k="${k}"`,cls:pick&&pick.hand===k?'sel':mine&&Game.canPlay(S,ME,k)?'go':mine?'dim':''})).join('')}</div>`;
   if(champ){const el=app.querySelector(`[data-uid="${champ.id}"]`);if(el)el.style.visibility='hidden'}
   bindSound();
-  $('#quit').onclick=()=>{asking=true;show('<p>대전을 그만둘까요?</p><div class="row"></div>',[['그만두기',()=>{stopClock();home()}],['계속하기',()=>{asking=false}]])};
+  $('#quit').onclick=()=>{asking=true;show('<p>대전을 그만둘까요?</p><div class="row"></div>',[['그만두기 (패배)',()=>{if(S&&S.turn&&S.winner===null)Account.record(false,0,S.p[1-ME].life);stopClock();home()}],['계속하기',()=>{asking=false}]])};
   $('#shuffle').onclick=()=>{if(myPrep()&&!busy&&Game.reshuffle(S,ME)){pick=null;after()}};
   $('#end').onclick=()=>{if(myPrep()&&!busy)finishPrep()};
   if($('#cancel'))$('#cancel').onclick=()=>{pick=null;paint()};
   app.querySelectorAll('[data-k]').forEach(d=>{const k=+d.dataset.k;d.onclick=()=>{if(!dragged)tapHand(k)};d.onpointerdown=e=>dragCard(e,k)});
   app.querySelectorAll('[data-uid]').forEach(d=>{const uid=+d.dataset.uid;d.onclick=()=>{if(!dragged)tapUnit(uid,tg)};d.onpointerdown=e=>dragUnit(e,uid)});
 }
+// 속성을 대표하는 영웅: 덱에서 가장 많은 속성을 따라가요. 라이프가 여기에 보여요
+const HEROES={fire:['화염의 군주','_u6_0'],water:['심해의 군주','_u6_0'],light:['빛의 수호자','_u6_0'],nature:['숲의 여왕','_u6_4']};
+const mainEl=d=>Object.keys(EL).sort((a,b)=>d.filter(id=>CARDS[id].el===b).length-d.filter(id=>CARDS[id].el===a).length)[0];
+function hero(i){const e=S.els[i],[name,pic]=HEROES[e];
+  return `<div class="hero ${i===ME?'mine':'foe'}" id="hero${i}" style="${vars(e)}"><div class="face" style="background-image:url(${art(e+pic)})"></div><span>${name}</span><b>♥${S.p[i].life}</b></div>`}
 let dragged=false,dragging=false,asking=false,aiTimer=null,clock=null,clockRound=0,left=0;
-const PREP=10000; // 카드를 내는 시간 10초
+const PREP=30000; // 카드를 내는 시간 30초
 const myPrep=()=>!!S&&Game.prep(S,ME);
 const secs=()=>Math.ceil(left/1000);
 const roundText=()=>`${S.turn}라운드 · ${S.first===ME?'내 공격턴 ⚔':'내 방어턴 🛡'}`;
@@ -156,12 +203,13 @@ function stopClock(){clearTimeout(aiTimer);dragging=false;clearInterval(clock);c
 function startClock(){
   if(clockRound===S.turn)return;
   clearInterval(clock);clockRound=S.turn;left=PREP;const g=S;let last=Date.now();
+  const c=$('#count');if(c){c.textContent=secs();c.parentNode.classList.remove('hurry')}
   clearTimeout(aiTimer);aiTimer=setTimeout(()=>aiMove(g,g.turn),1200); // 상대도 같은 10초 동안 카드를 내요
   clock=setInterval(()=>{
     const now=Date.now(),dt=now-last;last=now;
     if(S!==g||!myPrep()){clearInterval(clock);return}
     if(document.hidden||asking)return; // 다른 화면에 가 있거나 그만둘지 묻는 동안은 멈춰요
-    left=Math.max(0,left-dt);const c=$('#count');if(c){c.textContent=secs();c.parentNode.classList.toggle('hurry',left<=3000)}
+    left=Math.max(0,left-dt);const c=$('#count');if(c){c.textContent=secs();c.parentNode.classList.toggle('hurry',left<=5000)}
     if(left<=0&&!busy)finishPrep();
   },100);
 }
@@ -213,7 +261,7 @@ function dragCard(e,k){
       if(!at||!app.contains(at))return;
       if(c.type==='item'){const u=at.closest('[data-uid]'),uid=u&&+u.dataset.uid;
         if(uid&&Game.targets(S,ME,c).some(x=>x.uid===uid))act(()=>Game.play(S,ME,k,uid))}
-      else if(!at.closest('.hand,button,#foe')){
+      else if(!at.closest('.hand,button,#foe,#hero1')){
         const cell=at.closest('#mine>*'),pos=cell?[...cell.parentNode.children].indexOf(cell):-1; // 놓은 칸에 넣어요
         act(()=>{if(Game.play(S,ME,k)&&pos>=0&&c.type!=='land'){const f=S.p[ME].field;Game.moveUnit(S,ME,f[f.length-1].uid,pos)}})}}
   });
@@ -239,11 +287,11 @@ function tapUnit(uid,tg){
   const u=S.p[ME].field.find(u=>u.uid===uid)||S.p[1-ME].field.find(u=>u.uid===uid);
   pick=null;paint();detail(u.id,u);
 }
-const spot=(k)=>k==='life0'?$('#me b'):k==='life1'?$('#foe b'):app.querySelector(`[data-uid="${k}"]`);
+const spot=(k)=>k==='life0'?$('#hero0'):k==='life1'?$('#hero1'):app.querySelector(`[data-uid="${k}"]`);
 function float(r,text,color){const d=document.createElement('div');d.className='float';d.textContent=text;d.style.left=r.x+r.width/2+'px';d.style.top=r.y+r.height/2+'px';if(color)d.style.color=color;document.body.append(d);setTimeout(()=>d.remove(),900)}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const center=r=>[r.x+r.width/2,r.y+r.height/2];
-const move=(el,dx,dy,scale,ms,easing)=>el.animate([{transform:el.style.transform||'none'},{transform:`translate(${dx}px,${dy}px) scale(${scale})`}],{duration:ms,easing,fill:'forwards'});
+const move=(el,dx,dy,scale,ms,easing)=>el.animate([{transform:`translate(${dx}px,${dy}px) scale(${scale})`}],{duration:ms,easing,fill:'forwards'});
 function fx(cls,x,y,extra=''){const d=document.createElement('div');d.className=cls;d.style.cssText=`left:${x}px;top:${y}px;${extra}`;document.body.append(d);return d}
 // 방어 유닛은 가운데로 나와서, 쓰러지거나 전투가 끝날 때까지 공격을 다 받아요
 let champ=null;
@@ -267,35 +315,41 @@ async function act(fn,atk,to){
   const rects=rectsNow(),toKey=to==='life'?(S.p[ME].field.some(u=>u.uid===atk)?'life1':'life0'):to,b=a&&spot(toKey);
   if(!a||!b){fn();busy=false;after(rects);return}
   const r=a.getBoundingClientRect(),[x0,y0]=center(r),[mx,my]=meet(),gap=r.height*.52;
-  const dir=S.p[ME].field.some(u=>u.uid===atk)?1:-1; // 내 유닛은 가운데선 아래, 상대는 위
+  const dir=S.p[ME].field.some(u=>u.uid===atk)?1:-1; // 방어 유닛은 가운데선에서 자기 편 쪽
   // 1) 방어 유닛이 먼저 가운데로 나와요
   if(duel&&!champ){
     const t=b.getBoundingClientRect(),[tx,ty]=center(t);
-    champ={id:String(to),fly:cloneCard(b,t),x:mx,y:my-dir*gap};champ.fly.classList.add('guard');
-    move(champ.fly,mx-tx,champ.y-ty,1.18,280,'cubic-bezier(.2,.8,.3,1)');await wait(330);
+    champ={id:String(to),fly:cloneCard(b,t),x:mx,y:my-dir*gap*.4,dx:mx-tx,dy:my-dir*gap*.4-ty};champ.fly.classList.add('guard');
+    move(champ.fly,champ.dx,champ.dy,1.18,280,'cubic-bezier(.2,.8,.3,1)');await wait(330);
     if(S!==g)return dropChamp();
   }
-  // 2) 공격 유닛이 가운데로 달려들어 쾅
+  // 2) 공격 유닛이 그림에 맞는 모션으로 때려요
   const [x1,y1]=duel?[champ.x,champ.y]:center(b.getBoundingClientRect());
-  const hit=duel?[mx,my+dir*gap]:[x1,y1];
-  const mark=fx('arrow',x0,y0,`width:${Math.hypot(x1-x0,y1-y0)}px;transform:rotate(${Math.atan2(y1-y0,x1-x0)}rad)`);
-  const fly=cloneCard(a,r);
-  await wait(220);
-  move(fly,hit[0]-x0,hit[1]-y0,1.18,240,'cubic-bezier(.6,0,.9,.5)');
-  await wait(245);mark.remove();
+  const fly=cloneCard(a,r),card=id=>{const f=[...S.p[0].field,...S.p[1].field].find(u=>String(u.uid)===id);return f&&CARDS[f.id].name};
+  const me=card(String(atk)),foe=duel?card(champ.id):null;
+  await motionAttack(me,fly,[x0,y0],[x1,y1],r.height);
   if(S!==g){fly.remove();return dropChamp()}
-  const boom=fx('boom',duel?mx:x1,duel?my:y1);setTimeout(()=>boom.remove(),450);
-  if(!duel)b.animate([0,-9,8,-6,4,0].map(x=>({transform:`translateX(${x}px)`})),{duration:320});
+  if(!duel)b.animate([0,-9,8,-6,4,0].map(x=>({transform:`translateX(${x}px)`,filter:x?'brightness(2) saturate(2)':'none'})),{duration:380});
   fn();
   // 양쪽이 받은 피해 (방어력에 막히면 '막음')
-  const both=duel?[[fly,String(atk),hit],[champ.fly,champ.id,[x1,y1]]]:[];
-  for(const [el,id,[x,y]] of both){const n=S.ev.filter(e=>String(e.hit)===id).reduce((m,e)=>m+e.n,0);
-    float({x,y,width:0,height:0},n?'-'+n:'막음',n?'':'#cfd8ff');
-    el.animate([0,-6,5,-3,0].map(d=>({translate:`${d}px 0`,filter:n&&d?'brightness(2) saturate(2)':'none'})),{duration:300})}
+  const dmg=id=>S.ev.filter(e=>String(e.hit)===id).reduce((m,e)=>m+e.n,0);
+  const show1=(el,id,[x,y])=>{const n=dmg(id);float({x,y,width:0,height:0},n?'-'+n:'막음',n?'':'#cfd8ff');
+    el.animate([0,-6,5,-3,0].map(d=>({translate:`${d}px 0`,filter:n&&d?'brightness(2) saturate(2)':'none'})),{duration:300})};
+  const both=duel?[String(atk),champ.id]:[];
+  if(duel){
+    show1(champ.fly,champ.id,[x1,y1]);
+    // 3) 방어 유닛의 반격 (맞은 게 있을 때만)
+    const hurtBack=dmg(String(atk)),[fx0,fy0]=center(fly.getBoundingClientRect());
+    if(hurtBack){await wait(160);const cf=champ.fly,h=r.height;
+      const [cx,cy]=center(cf.getBoundingClientRect());await motionAttack(foe,cf,[cx,cy],[fx0,fy0],h);
+      if(S!==g){fly.remove();return dropChamp()}
+      cf.animate([{transform:`translate(${champ.dx}px,${champ.dy}px) scale(1.18)`}],{duration:200,fill:'forwards'})}
+    show1(fly,String(atk),[fx0,fy0]);
+  }
   await wait(420);
   if(S!==g){fly.remove();return dropChamp()}
-  busy=false;after(rects,both.map(q=>q[1]));busy=true;
-  // 3) 공격 유닛은 제자리로, 방어 유닛은 남은 체력을 달고 가운데에 버텨요
+  busy=false;after(rects,both);busy=true;
+  // 4) 공격 유닛은 제자리로, 방어 유닛은 남은 체력을 달고 가운데에 버텨요
   const now=champ&&app.querySelector(`[data-uid="${champ.id}"]`);if(now)champ.fly.innerHTML=now.innerHTML;
   const back=app.querySelector(`[data-uid="${atk}"]`);
   if(back){back.style.visibility='hidden';move(fly,0,0,1,250,'ease-out');await wait(255);back.style.visibility=''}
@@ -326,7 +380,9 @@ function after(rects,shown=[]){
   if(rects)for(const [k,t] of hits){if(shown.includes(String(k)))continue;const el=spot(k);const r=el?el.getBoundingClientRect():rects[k];if(r)float(r,t)}
   if(cast){const d=document.createElement('div');d.className='cast';d.innerHTML=cardHTML(cast);document.body.append(d);setTimeout(()=>d.remove(),700)}
   clearTimeout(timer);
-  if(S.winner!==null){releaseChamp();const win=S.winner===ME,g=S;timer=setTimeout(()=>{if(S!==g)return;show(`<h1 class="title">${win?'승리':'패배'}</h1><p>${win?'봉인을 지켜냈어요!':'봉인이 깨졌어요… 다시 도전해 봐요.'}</p><div class="row"></div>`,[['처음으로',home]])},700);return}
+  if(S.winner!==null){releaseChamp();const win=S.winner===ME,g=S;
+    if(!g.scored){g.scored=true;g.delta=Account.record(win,S.p[ME].life,S.p[1-ME].life)}
+    timer=setTimeout(()=>{if(S!==g)return;show(`<h1 class="title">${win?'승리':'패배'}</h1><p>${win?'봉인을 지켜냈어요!':'봉인이 깨졌어요… 다시 도전해 봐요.'}<br><b>${g.delta>0?'+':''}${g.delta}점</b> (합계 ${Account.me.score}점)</p><div class="row"></div>`,[['처음으로',home]])},700);return}
   if(S.phase==='battle')timer=setTimeout(battleStep,800);
   else if(S.turn)startClock();
 }
@@ -343,4 +399,4 @@ function battleStep(){
   act(()=>Game.autoStep(S),e&&e.atk,e&&e.to);
 }
 
-home();
+login();
