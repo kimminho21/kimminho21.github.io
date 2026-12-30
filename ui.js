@@ -25,7 +25,7 @@ function cardHTML(id,{cls='',u=null,cnt=0,attr=''}={}){
   const st=c.type==='unit'?gem('atk',u?u.atk:c.atk,u?c.atk:undefined)+gem('def',u?u.def:c.def,u?c.def:undefined)+gem('hp',u?u.hp:c.hp,u?c.hp:undefined)
     :c.type==='item'?gem('atk','+'+c.atk)+gem('def','+'+c.def)+gem('hp','+'+c.hp):'';
   const kws=u?u.kw:c.kw||[];
-  return `<div class="card t-${c.type} ${cls}" style="${vars(c.el)}" ${attr}><img class="art" src="${art(id)}" alt="" draggable="false">
+  return `<div class="card t-${c.type} ${cls}" style="${vars(c.el)}" data-c="${id}" ${attr}><img class="art" src="${art(id)}" alt="" draggable="false">
     <div class="frame"></div>${c.type==='land'?'':`<div class="cost">${c.cost}</div>`}${c.type==='magic'||c.type==='item'?`<div class="kind">${TYPE[c.type]}</div>`:''}
     ${u&&(kws.length||u.item)?`<div class="badge">${u.item?'⚔ ':''}${kws.map(k=>KW[k][0]).join(' ')}</div>`:''}
     <div class="nm">${c.name}</div><div class="st">${st}</div>${cnt?`<div class="cnt">×${cnt}</div>`:''}</div>`;
@@ -129,23 +129,43 @@ function deckPick(){
   app.querySelectorAll('[data-my]').forEach(b=>b.onclick=()=>battle(mine[b.dataset.my].ids.slice()));
 }
 function rules(){
-  show(`<h2>규칙</h2><p style="text-align:left">
-  • 덱 30~50장, 라이프 ${Game.LIFE}. 시작 손패 ${Game.HAND}장은 <b>한 번만</b> 다시 섞을 수 있어요.<br>
-  • <b>라운드</b>마다 둘이 <b>동시에 30초</b> 동안 카드를 내고 <b>전투</b>해요.<br>
-  • 라운드마다 손패를 <b>${Game.HAND}장까지 채워요</b>.<br>
-  • 지형은 <b>라운드 수만큼</b>까지 깔 수 있어요 (최대 10장). 깔자마자 소울이 생겨요.<br>
-  • <b>🔀 셔플</b>: 라운드마다 한 번, 손패에서 무작위 1장을 버리고, <b>손패 전체를 새로</b> 바꿔요.<br>
-  • <b>마법</b>은 캐릭터처럼 필드에 올려 둬요 (칸은 ${Game.SLOTS}개). 공격턴에는 왼쪽부터 순서가 오면, 방어턴에는 맨 앞에 있을 때 공격이 오면 발동해요.<br>
-  • 깔린 지형 수만큼 소울이 생기고 라운드마다 다시 차요. 카드를 쓰려면 <b>같은 속성 지형</b>이 1장 이상 있어야 해요.<br>
-  • 라운드마다 <b>공격턴 ⚔</b>과 <b>방어턴 🛡</b>이 바뀌어요. 공격턴인 쪽의 캐릭터가 <b>왼쪽부터 모두</b> 공격해요 (나온 라운드 포함). 방어하는 쪽은 반격해요.<br>
-  • 피해 = 공격력 − 상대 방어력. 때리면 반격도 받아요. <b>전투 중 받은 피해는 쌓이고</b>, 라운드가 끝나면 체력이 전부 회복돼요.<br>
-  • 싸움은 <b>서로 부딪혀요</b>. 공격한 쪽도 상대의 공격력만큼(방어력 빼고) 피해를 받아요. (선제로 쓰러뜨리면 안 받아요)<br>
-  • 카드는 <b>끌어다 놓아</b> 쓰고, 내 캐릭터도 끌어서 <b>순서를 바꿀 수</b> 있어요.<br>
-  • 공격은 상대의 <b>맨 왼쪽</b> 캐릭터를 때려요.<br>
-  • 상대 캐릭터가 하나도 없어야 라이프를 때릴 수 있고, <b>그 캐릭터의 소울만큼</b> 라이프가 줄어요.<br>
-  • 21라운드부터는 <b>봉인 붕괴</b>로 둘 다 라이프가 1, 2, 3… 씩 줄어요.<br>
-  • 상대 라이프가 0이 되거나, 상대가 뽑을 카드가 없으면 승리!</p>
-  <p style="text-align:left">${Object.values(KW).map(([n,t])=>`<b>${n}</b>: ${t}`).join('<br>')}</p><div class="row"></div>`,[['닫기',()=>{}]]);
+  const sec=(icon,title,items)=>`<section><h3><i>${icon}</i>${title}</h3><ul>${items.map(t=>`<li>${t}</li>`).join('')}</ul></section>`;
+  const flow=['카드 내기<small>둘이 동시에 30초</small>','전투<small>공격 ⚔ vs 방어 🛡</small>','회복<small>다음 라운드</small>'];
+  show(`<div class="rules"><h2>대전 방법</h2>
+    <p class="goal">상대의 <b>라이프 ${Game.LIFE}</b>을 먼저 0으로 만들면 승리!</p>
+    <div class="flow">${flow.map((t,i)=>`<div><em>${i+1}</em>${t}</div>`).join('')}</div>
+    ${sec('🃏','덱과 손패',[`덱은 <b>30~50장</b>, 같은 카드는 <b>${Game.COPIES}장</b>까지 (지형 제외)`,`라운드마다 손패를 <b>${Game.HAND}장</b>까지 채워요`,'시작 손패는 <b>한 번</b> 다시 섞을 수 있어요','<b>🔀 셔플</b> (라운드당 1번): 무작위 1장을 버리고 손패 전체를 새로 바꿔요'])}
+    ${sec('⛰','지형과 소울',['지형은 <b>라운드 수만큼</b>까지 (최대 10장)','지형 1장 = <b>소울 1</b>. 깔자마자 쓸 수 있고 라운드마다 다시 차요','카드를 내려면 <b>같은 속성 지형</b>이 1장 이상 필요해요'])}
+    ${sec('✋','카드 쓰기',['카드는 <b>끌어다 놓아요</b>',`캐릭터와 마법은 필드 <b>${Game.SLOTS}칸</b>에 올려요`,'내 캐릭터는 끌어서 <b>순서를 바꿀 수</b> 있어요','<b>마법</b>: 공격턴엔 자기 순서에, 방어턴엔 맨 앞에서 공격받을 때 발동'])}
+    ${sec('⚔','전투',['라운드마다 <b>공격턴과 방어턴</b>이 바뀌어요','공격 쪽 캐릭터가 <b>왼쪽부터 모두</b> 공격해요','상대의 <b>맨 왼쪽</b> 캐릭터가 공격을 받고 반격해요','피해 = <b>공격력 − 방어력</b>','받은 피해는 쌓이고, 라운드가 끝나면 <b>전부 회복</b>'])}
+    ${sec('🏆','승리와 패배',['막아 줄 캐릭터가 없으면 라이프를 때려요. <b>공격한 캐릭터의 소울</b>만큼 줄어요','21라운드부터 <b>봉인 붕괴</b>: 둘 다 라이프가 1, 2, 3…씩 줄어요','상대가 뽑을 카드가 없어도 승리'])}
+    <section><h3><i>✨</i>특수 능력</h3><dl>${Object.values(KW).map(([n,t])=>`<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl></section>
+    </div><div class="row"></div>`,[['닫기',()=>{}]]);
+}
+
+// PC: 카드에 마우스를 올리면 크게 보여줘요
+if(matchMedia('(hover:hover) and (pointer:fine)').matches){
+  const tip=document.createElement('div');tip.className='tip hide';document.body.append(tip);
+  let x=-1,y=-1,down=false,shown='';
+  const update=()=>{
+    const el=!down&&x>=0&&document.elementFromPoint(x,y)?.closest('.card[data-c]');
+    if(!el||el.closest('.big,.ghost,.fly,.cast')){shown='';return tip.classList.add('hide')}
+    const id=el.dataset.c,c=CARDS[id],uid=+el.dataset.uid,u=uid&&S?S.p.flatMap(p=>p.field).find(v=>v.uid===uid):null;
+    const kws=[...new Set([...(c.kw||[]),...(u?u.kw||[]:[])])].filter(k=>!(c.text||'').includes(KW[k][0]+':')).map(k=>`<b>${KW[k][0]}</b> ${KW[k][1]}`); // 카드 설명에 이미 있으면 생략
+    const lines=[c.text||'',...kws,u&&u.item?`장착: ${CARDS[u.item].name}`:'',u&&u.frozen?'❄ 빙결됨':''].filter(Boolean);
+    const stat=c.type==='unit'?`공격 ${u?u.atk:c.atk} · 방어 ${u?u.def:c.def} · 체력 ${u?u.hp:c.hp}`:c.type==='item'?`공격 +${c.atk} · 방어 +${c.def} · 체력 +${c.hp}`:'';
+    const html=`${cardHTML(id,{u:u&&!u.spell?u:null})}<div class="info" style="${vars(c.el)}"><h4>${c.name}</h4><div class="kind">${EL[c.el].name} · ${TYPE[c.type]}${c.cost?` · 소울 ${c.cost}`:''}</div>${stat?`<div class="nums">${stat}</div>`:''}${lines.map(t=>`<p>${t}</p>`).join('')}</div>`;
+    if(html!==shown){tip.innerHTML=shown=html}
+    tip.classList.remove('hide');
+    const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+    let left=r.right+12;if(left+w>innerWidth-8)left=r.left-w-12;
+    tip.style.left=Math.max(8,left)+'px';tip.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top+r.height/2-h/2))+'px';
+  };
+  addEventListener('mousemove',e=>{x=e.clientX;y=e.clientY;down=e.buttons>0;update()});
+  addEventListener('pointerdown',()=>{down=true;update()},true);
+  addEventListener('pointerup',()=>{down=false},true);
+  document.documentElement.addEventListener('mouseleave',()=>{x=-1;update()});
+  setInterval(update,250); // 화면이 다시 그려져도 따라가요
 }
 
 /* ---------- 덱 만들기 ---------- */
