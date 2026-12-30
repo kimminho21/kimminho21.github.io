@@ -80,7 +80,7 @@ for(const el in EL){
       const s=[[c+2,Math.floor((c-1)/3),c+1],[c,Math.ceil(c/3),c+3],[c+1,Math.floor(c/3),c+2],[c,Math.floor(c/4),c+1],[c+1,Math.floor((c+1)/3),c+1]][k];
       const kw=k===3?(el==='nature'&&c<3?[]:[EKW[el]]):k===0&&c>=5?['first']:[];
       if(el==='fire'&&(k===0||k===3))s[2]++; // 불의 돌격형·작열형은 덜 약하게
-      if(el==='water'){if(k<=2)s[2]++;if(k===0)s[0]++;if(k===3&&c>=2)s[0]++;if(k===4)s[0]++}
+      if(el==='water'){if(k<=1)s[2]++;if(k===3&&c>=2)s[0]++;if(k===4)s[0]++}
       if(el==='nature'&&(k===0||k===2))s[2]++;
       let enter=null,et='';
       if(k===4){

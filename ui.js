@@ -62,15 +62,18 @@ function rules(){
   show(`<h2>규칙</h2><p style="text-align:left">
   • 덱 30~50장, 라이프 ${Game.LIFE}. 시작 손패 5장은 <b>한 번만</b> 다시 섞을 수 있어요.<br>
   • <b>라운드</b>마다 둘이 <b>동시에 10초</b> 동안 카드를 내고 <b>전투</b>해요.<br>
-  • 라운드마다 손패를 <b>5장까지 채워요</b>. 라운드마다 1장은 버릴 수 있어요.<br>
-  • 지형은 <b>라운드 수만큼</b>까지 깔 수 있어요 (3라운드면 최대 3장, 최대 10장).<br>
+  • 라운드마다 손패를 <b>5장까지 채워요</b>.<br>
+  • 지형은 <b>라운드 수만큼</b>까지 깔 수 있어요 (최대 10장). 깔자마자 소울이 생겨요.<br>
+  • <b>🔀 셔플</b>: 라운드마다 한 번, 손패에서 무작위 1장을 버리고 새로 1장 뽑아요.<br>
+  • <b>마법</b>은 캐릭터처럼 필드에 올려 둬요 (칸은 ${Game.SLOTS}개). 공격턴에는 왼쪽부터 순서가 오면, 방어턴에는 맨 앞에 있을 때 공격이 오면 발동해요.<br>
   • 깔린 지형 수만큼 소울이 생기고 라운드마다 다시 차요. 카드를 쓰려면 <b>같은 속성 지형</b>이 1장 이상 있어야 해요.<br>
   • 라운드마다 <b>공격턴 ⚔</b>과 <b>방어턴 🛡</b>이 바뀌어요. 공격턴인 쪽의 캐릭터가 <b>왼쪽부터 모두</b> 공격해요 (나온 라운드 포함). 방어하는 쪽은 반격해요.<br>
-  • 피해 = 공격력 − 상대 방어력. 때리면 반격도 받아요. <b>받은 피해는 계속 남아요.</b> 버텨낸 유닛은 다음 공격을 그대로 받아요.<br>
+  • 피해 = 공격력 − 상대 방어력. 때리면 반격도 받아요. <b>전투 중 받은 피해는 쌓이고</b>, 라운드가 끝나면 체력이 전부 회복돼요.<br>
   • 싸움은 <b>서로 부딪혀요</b>. 공격한 쪽도 상대의 공격력만큼(방어력 빼고) 피해를 받아요. (선제로 쓰러뜨리면 안 받아요)<br>
   • 카드는 <b>끌어다 놓아</b> 쓰고, 내 캐릭터도 끌어서 <b>순서를 바꿀 수</b> 있어요.<br>
   • 공격은 상대의 <b>맨 왼쪽</b> 캐릭터를 때려요.<br>
   • 상대 캐릭터가 하나도 없어야 라이프를 때릴 수 있고, <b>그 캐릭터의 소울만큼</b> 라이프가 줄어요.<br>
+  • 21라운드부터는 <b>봉인 붕괴</b>로 둘 다 라이프가 1, 2, 3… 씩 줄어요.<br>
   • 상대 라이프가 0이 되거나, 상대가 뽑을 카드가 없으면 승리!</p>
   <p style="text-align:left">${Object.values(KW).map(([n,t])=>`<b>${n}</b>: ${t}`).join('<br>')}</p><div class="row"></div>`,[['닫기',()=>{}]]);
 }
@@ -133,11 +136,12 @@ function paint(){
     <div class="mid"><div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>
     <div class="field" id="mine">${field(me,true)}</div>
     ${landRow(me,mine?me.soul:me.lands.length)}
-    <div class="bar" id="me">나 <b>♥${me.life}</b><span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span></div>
+    <div class="bar" id="me">나 <b>♥${me.life}</b><span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span><button id="shuffle" ${mine&&!busy&&!me.discarded&&me.hand.length&&me.deck.length?'':'disabled'}>🔀 셔플</button></div>
     <div class="hand">${me.hand.map((id,k)=>cardHTML(id,{attr:`data-k="${k}"`,cls:pick&&pick.hand===k?'sel':mine&&Game.canPlay(S,ME,k)?'go':mine?'dim':''})).join('')}</div>`;
   if(champ){const el=app.querySelector(`[data-uid="${champ.id}"]`);if(el)el.style.visibility='hidden'}
   bindSound();
   $('#quit').onclick=()=>{asking=true;show('<p>대전을 그만둘까요?</p><div class="row"></div>',[['그만두기',()=>{stopClock();home()}],['계속하기',()=>{asking=false}]])};
+  $('#shuffle').onclick=()=>{if(myPrep()&&!busy&&Game.reshuffle(S,ME)){pick=null;after()}};
   $('#end').onclick=()=>{if(myPrep()&&!busy)finishPrep()};
   if($('#cancel'))$('#cancel').onclick=()=>{pick=null;paint()};
   app.querySelectorAll('[data-k]').forEach(d=>{const k=+d.dataset.k;d.onclick=()=>{if(!dragged)tapHand(k)};d.onpointerdown=e=>dragCard(e,k)});
@@ -203,13 +207,15 @@ function dragCard(e,k){
   const id=S.p[ME].hand[k],c=CARDS[id];
   drag(e,e.currentTarget,id,{
     onStart(){
-      if(!c.target){app.classList.add('dropping');return []}
+      if(c.type!=='item'){app.classList.add('dropping');return []}
       const els=Game.targets(S,ME,c).map(u=>app.querySelector(`[data-uid="${u.uid}"]`));els.forEach(el=>el.classList.add('target'));return els},
     onDrop(at){
       if(!at||!app.contains(at))return;
-      if(c.target){const u=at.closest('[data-uid]'),uid=u&&+u.dataset.uid;
+      if(c.type==='item'){const u=at.closest('[data-uid]'),uid=u&&+u.dataset.uid;
         if(uid&&Game.targets(S,ME,c).some(x=>x.uid===uid))act(()=>Game.play(S,ME,k,uid))}
-      else if(!at.closest('.hand,button,#foe'))act(()=>Game.play(S,ME,k))}
+      else if(!at.closest('.hand,button,#foe')){
+        const cell=at.closest('#mine>*'),pos=cell?[...cell.parentNode.children].indexOf(cell):-1; // 놓은 칸에 넣어요
+        act(()=>{if(Game.play(S,ME,k)&&pos>=0&&c.type!=='land'){const f=S.p[ME].field;Game.moveUnit(S,ME,f[f.length-1].uid,pos)}})}}
   });
 }
 // 내 유닛 순서 바꾸기: 원하는 칸에 놓아요
@@ -224,9 +230,8 @@ function dragUnit(e,uid){
 }
 function tapHand(k){
   const id=S.p[ME].hand[k],c=CARDS[id],ok=!busy&&Game.canPlay(S,ME,k);pick=null;paint();
-  detail(id,null,[[c.type==='land'?'깔기':c.target?'대상 고르기':'사용',()=>{
-    if(c.target){pick={hand:k};logs.push(`${c.name}: 빛나는 대상을 눌러요`);paint()}else act(()=>Game.play(S,ME,k))},!ok],
-    ['버리기',()=>{Game.discard(S,ME,k);after()},!myPrep()||busy||S.p[ME].discarded]]);
+  detail(id,null,[[c.type==='land'?'깔기':c.type==='item'?'대상 고르기':c.type==='magic'?'필드에 올리기':'사용',()=>{
+    if(c.type==='item'){pick={hand:k};logs.push(`${c.name}: 빛나는 대상을 눌러요`);paint()}else act(()=>Game.play(S,ME,k))},!ok]]);
 }
 function tapUnit(uid,tg){
   if(busy)return;
@@ -299,10 +304,24 @@ async function act(fn,atk,to){
   if(duel&&champ&&!app.querySelector(`[data-uid="${champ.id}"]`))await releaseChamp(); // 쓰러졌어요
   busy=false;
 }
+// 마법 카드가 가운데로 나와 빛나며 발동해요
+async function castShow(uid){
+  if(busy)return;busy=true;const g=S,el=spot(uid);if(!el){Game.autoStep(S);busy=false;return after()}
+  const rects=rectsNow(),r=el.getBoundingClientRect(),[x,y]=center(r),[mx,my]=meet();
+  const fly=cloneCard(el,r);fly.classList.add('casting');
+  move(fly,mx-x,my-y,1.7,320,'cubic-bezier(.2,.8,.3,1)');await wait(700);
+  if(S!==g)return fly.remove();
+  const boom=fx('boom',mx,my);setTimeout(()=>boom.remove(),450);
+  Game.autoStep(S);busy=false;after(rects);busy=true;
+  const now=champ&&app.querySelector(`[data-uid="${champ.id}"]`);if(now)champ.fly.innerHTML=now.innerHTML;
+  await fly.animate([{opacity:1},{opacity:0,filter:'brightness(3)'}],{duration:320,fill:'forwards'}).finished;fly.remove();
+  if(champ&&!now)await releaseChamp();
+  busy=false;
+}
 function after(rects,shown=[]){
   if(!S)return;
   let cast=null;const hits=[];
-  for(const e of S.ev){if(e.skip)hits.push([e.skip,'빙결!']);if(e.t)logs.push(e.t);if(e.card&&CARDS[e.card].type!=='land'&&CARDS[e.card].type!=='unit')cast=e.card;if(e.hit)hits.push([e.hit,'-'+e.n]);if(e.face!==undefined)hits.push(['life'+e.face,'-'+e.n])}
+  for(const e of S.ev){if(e.skip)hits.push([e.skip,'빙결!']);if(e.t)logs.push(e.t);if(e.card&&CARDS[e.card].type==='item')cast=e.card;if(e.hit)hits.push([e.hit,'-'+e.n]);if(e.face!==undefined)hits.push(['life'+e.face,'-'+e.n])}
   S.ev.length=0;paint();
   if(rects)for(const [k,t] of hits){if(shown.includes(String(k)))continue;const el=spot(k);const r=el?el.getBoundingClientRect():rects[k];if(r)float(r,t)}
   if(cast){const d=document.createElement('div');d.className='cast';d.innerHTML=cardHTML(cast);document.body.append(d);setTimeout(()=>d.remove(),700)}
@@ -318,7 +337,9 @@ function battleStep(){
   if(!Game.nextAttacker(S)){if(champ){busy=true;const g=S;releaseChamp().then(()=>{busy=false;if(S===g)battleStep()});return}Game.endTurn(S);if(S.winner===null)banner(roundText());after();return}
   // 복사본으로 미리 알아내서 돌진 모션을 보여줘요
   const copy=structuredClone(S);Game.autoStep(copy);
-  const e=copy.ev.slice(S.ev.length).find(e=>e.atk);
+  const ev=copy.ev.slice(S.ev.length),m=ev.find(e=>e.cast);
+  if(m){castShow(m.cast);return}
+  const e=ev.find(e=>e.atk);
   act(()=>Game.autoStep(S),e&&e.atk,e&&e.to);
 }
 
