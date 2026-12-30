@@ -186,3 +186,20 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .menu b{display:block;font-family:'Nanum Myeongjo',serif;font-size:20px;letter-spacing:.12em;color:#f3d98f;text-shadow:0 2px 4px #000}
 .menu small{display:block;margin-top:4px;font-size:12px;color:#a99c85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .menu em{font-style:normal;font-size:24px;color:#c9a35a}
+/* 로그인·메뉴 배경 그림 (Wesnoth) */
+body[data-bg=login]{background:linear-gradient(#07060a55,#07060a99 55%,#07060ae6),url(img/bg_login.webp) center/cover no-repeat}
+body[data-bg=home]{background:linear-gradient(#07060a66,#07060a88 50%,#07060acc),url(img/bg_home.webp) center/cover no-repeat}
+body[data-bg=login] #app,body[data-bg=home] #app{background:none}
+body[data-bg=login] .sub,body[data-bg=home] .sub{color:#e6dccb;text-shadow:0 1px 3px #000,0 0 8px #000}
+body[data-bg=login] .title,body[data-bg=home] .title{text-shadow:0 0 18px #000,0 2px 4px #000,0 0 30px #000}
+body[data-bg=home] .who{text-shadow:0 1px 3px #000,0 0 8px #000}
+.menu button{background:linear-gradient(180deg,#2a2030e0,#120e17e8) padding-box,linear-gradient(135deg,#f7e3a1,#8a6a2c 35%,#4a3818 60%,#e0bd6a) border-box}
+#login input{background:#0d0a10e0}
+/* 랭킹배틀 덱 고르기 */
+body[data-bg=rank]{background:linear-gradient(#07060a99,#07060acc),url(img/bg_rank.webp) center/cover no-repeat}
+body[data-bg=rank] #app{background:none}
+.deckinfo{font-size:12px;color:#d8cdb8;margin:-2px 0 10px;line-height:1.5;text-shadow:0 1px 3px #000}
+.mydeck{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;width:100%;height:112px;margin-bottom:10px;padding:14px 16px;text-align:left;
+  background-position:center 30%;background-size:cover;border:1px solid #c9a35a;border-radius:8px;box-shadow:0 6px 16px #000a;text-shadow:0 2px 4px #000}
+.mydeck b{font-family:'Nanum Myeongjo',serif;font-size:20px;color:#f3d98f}
+.mydeck small{font-size:12px;color:#e6dccb;margin-top:4px}

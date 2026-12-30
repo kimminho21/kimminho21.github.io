@@ -142,6 +142,11 @@ Emilien Rotival (LordBob), Francisco Muñoz (fmunoz), Hogne Håskjold (frame/fre
 - data/core/images/portraits/wolves/wolf-red.webp
 - data/core/images/portraits/woses/ancient-wose.png
 - data/core/images/portraits/woses/wose.webp
+- data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_intro_03.webp (로그인 배경 bg_login, 크기만 조정)
+- data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_02-The_Fall.jpg (메뉴 배경 bg_home, 크기만 조정)
+- data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_04-Fall_of_Eldaric.jpg (랭킹배틀 배경 bg_rank, 크기만 조정)
+- data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_03-A_Harrowing_Escape.webp (내 덱 그림 deck1, 크기만 조정)
+- data/campaigns/The_Rise_Of_Wesnoth/images/story/trow_story_01-A_Summer_of_Storms.webp (내 덱 그림 deck2, 크기만 조정)
 - data/core/images/story/bones.webp
 - data/core/images/story/grim-altar.jpg
 - data/core/images/story/horse.webp

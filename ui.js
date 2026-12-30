@@ -36,6 +36,8 @@ function detail(id,u,buttons=[]){
   show(`<div class="big">${cardHTML(id,{u})}</div><p>${EL[c.el].name} · ${TYPE[c.type]}${c.cost?` · 소울 ${c.cost}`:''}<br>${[c.text,...extra].filter(Boolean).join('<br>')}</p><div class="row"></div>`,
     [...buttons,['닫기',()=>{}]]);
 }
+// 로그인·메뉴 화면에만 판타지 배경
+new MutationObserver(()=>{document.body.dataset.bg=app.querySelector('#login')?'login':app.querySelector('.menu')?'home':app.querySelector('.decks')?'rank':''}).observe(app,{childList:true});
 function show(html,buttons){
   modal.innerHTML=`<div class="box">${html}</div>`;modal.classList.remove('hide');
   const row=modal.querySelector('.row');
@@ -120,8 +122,8 @@ function home(){
 function deckPick(){
   const mine=store.get();
   app.innerHTML=`<div class="scroll"><div class="head"><button id="back">←</button><h2>랭킹배틀</h2></div>
-    <h2>덱을 골라 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 작열',water:'빙결과 되돌리기',light:'흡수와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
-    <h2>내가 만든 덱</h2>${mine.map((d,i)=>`<button class="wide" data-my="${i}" ${Game.checkDeck(d.ids)?'disabled':''}>⚔ ${esc(d.name)} (${d.ids.length}장)</button>`).join('')||'<p class="sub">아직 없어요. 덱 만들기에서 저장해 주세요.</p>'}</div>`;
+    <h2>기본 덱</h2><p class="deckinfo">속성마다 미리 짜 둔 50장 덱이에요. 덱을 안 만들었어도 골라서 바로 대전할 수 있어요.</p><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 작열',water:'빙결과 되돌리기',light:'흡수와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
+    <h2>내가 만든 덱</h2>${mine.map((d,i)=>`<button class="mydeck" data-my="${i}" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/deck${i%2+1}.webp)" ${Game.checkDeck(d.ids)?'disabled':''}><b>⚔ ${esc(d.name)}</b><small>${d.ids.length}장 · ${[...new Set(d.ids.map(id=>EL[CARDS[id].el].name))].join(' · ')}</small></button>`).join('')||'<p class="deckinfo">아직 없어요. 덱 만들기에서 저장하면 여기에 나와요.</p>'}</div>`;
   $('#back').onclick=home;
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>battle(Game.autoDeck([b.dataset.e])));
   app.querySelectorAll('[data-my]').forEach(b=>b.onclick=()=>battle(mine[b.dataset.my].ids.slice()));
