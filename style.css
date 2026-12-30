@@ -62,7 +62,7 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .hand{display:flex;gap:6px;overflow-x:auto;padding:8px 8px calc(10px + env(safe-area-inset-bottom));min-height:132px}
 .hand .card{flex:0 0 86px}
 .hand .card:first-child{margin-left:auto}.hand .card:last-child{margin-right:auto}
-#modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+#modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:45;padding:20px}
 #modal.hide{display:none}
 .box{width:100%;max-width:340px;background:linear-gradient(#241a22,#0f0c12);border:1px solid #8a6a3a;border-radius:14px;padding:16px;text-align:center;max-height:100%;overflow-y:auto}
 .box .big{width:240px;max-width:100%;margin:0 auto 10px}
@@ -115,3 +115,9 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .card.lifted{opacity:.3}
 .ghost.touch{transform:translate(-50%,-85%) rotate(-4deg) scale(1.12)}
 #app.sorting #mine>*{outline:2px dashed #ffe070aa;outline-offset:1px}
+#count{font-size:22px}
+#end.hurry{animation:hurry .5s infinite alternate}
+@keyframes hurry{to{filter:brightness(1.7) saturate(1.6);transform:scale(1.08)}}
+.banner{position:fixed;left:0;right:0;top:42%;z-index:60;text-align:center;font-size:34px;font-weight:800;color:#ffe9a8;text-shadow:0 0 14px #c0471a,0 3px 4px #000;background:linear-gradient(90deg,transparent,#000b,transparent);padding:14px 0;pointer-events:none;animation:banner 1.1s forwards}
+@keyframes banner{0%{opacity:0;transform:scale(1.4)}20%,75%{opacity:1;transform:none}100%{opacity:0}}
+.fly.guard{box-shadow:0 0 0 3px #7fd0ff,0 0 22px #4aa8ffcc;z-index:24}
