@@ -134,7 +134,8 @@ function cast(S,i,m,attacker){
 }
 // 대상도 왼쪽부터: 상대의 맨 왼쪽 캐릭터, 아무도 없으면 라이프
 const attackTargets=S=>{if(!nextAttacker(S))return [];const f=S.p[1-S.first].field;return [f.length?f[0].uid:'life']};
-const dmgTo=(a,d)=>Math.max(0,a.atk-(a.kw.includes('pierce')?0:d.def));
+// charge(돌진)는 공격할 때만: 방어력이 공격력에 더해져요. 관통은 상대 방어를 무시
+const dmgTo=(a,d,attacking)=>Math.max(0,a.atk+(attacking&&a.kw.includes('charge')?a.def:0)-(a.kw.includes('pierce')?0:d.def));
 function attack(S,uid,tid){
   const a=nextAttacker(S);
   if(!a||a.uid!==uid||a.spell||a.frozen||!attackTargets(S).includes(tid)||S.p[1-S.first].field[0]?.spell)return false;
@@ -143,11 +144,11 @@ function attack(S,uid,tid){
   if(tid==='life'){const n=C(a.id).cost;say(S,`${C(a.id).name} → 라이프 -${n}`,{atk:uid,to:'life'});face(S,1-S.cur,n);if(a.kw.includes('drain'))me.life++;return true}
   const d=S.p[1-S.cur].field.find(u=>u.uid===tid);
   say(S,`${C(a.id).name} ⚔ ${C(d.id).name}`,{atk:uid,to:tid});
-  const give=hurt(S,d,dmgTo(a,d));
+  const give=hurt(S,d,dmgTo(a,d,true));
   if(a.kw.includes('burn'))hurt(S,d,2);
   if(give&&a.kw.includes('freeze'))freeze(S,d);
   if(give&&a.kw.includes('drain'))me.life++;
-  if(!(a.kw.includes('first')&&d.hp<=0)){
+  if(d.hp>0){ // 체력이 남아야 반격해요
     const back=d.frozen&&!a.kw.includes('freeze')?0:hurt(S,a,dmgTo(d,a)); // 얼어 있으면 반격 못 해요
     if(back&&d.kw.includes('freeze'))freeze(S,a)}
   sweep(S);return true;

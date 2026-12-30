@@ -6,8 +6,8 @@ const EL={
   light:{name:'빛',  color:'#ffd45a', dark:'#33260a', land:'무너진 성채'},
   nature:{name:'자연',color:'#72d65a', dark:'#0d2a0b', land:'뒤틀린 숲'}
 };
-const KW={burn:['작열','공격할 때 방어를 무시하는 피해 2를 더 줘요'],freeze:['빙결','맞은 적은 얼어서 반격을 못 하고, 다음 공격 차례를 쉬어요'],pierce:['관통','상대의 방어력을 무시해요'],
-  first:['선제','먼저 때려요. 처치하면 반격을 안 받아요'],drain:['흡수','공격으로 피해를 주면 내 라이프 +1']};
+const KW={burn:['작열','공격할 때 방어를 무시하는 피해 2를 더 줘요'],freeze:['빙결','맞은 적은 얼어서 반격을 못 하고, 다음 공격 차례를 쉬어요'],pierce:['관통','상대의 방어력을 무시하고 체력을 깎아요'],
+  charge:['돌진','공격할 때 내 방어력만큼 공격력이 더해져요'],drain:['흡수','공격으로 피해를 주면 내 라이프 +1']};
 
 // 캐릭터: 속성마다 소울 1~6, 레벨마다 5종 [이름, 아이콘]
 // 순서: 돌격형, 방패형, 균형형, 속성 능력, 정예(나올 때 효과)
@@ -66,11 +66,12 @@ nature:[['가시 덩굴','aunit',[['buff',1,0,2]],'내 캐릭터 하나 공격 +
 };
 const I={ // [이름, 공, 방, 체, 능력]
 fire:[['그을린 단검',2,0,0],['화염 도끼',3,0,0],['용암 망치',3,0,2],['지옥불 쇠뇌',4,0,2,'burn'],['재앙의 낫',5,1,2,'pierce'],['마왕의 곡도',7,1,3,'burn']],
-water:[['청동 방패',0,1,1],['산호 지팡이',1,1,1],['서리 검',2,1,1,'freeze'],['심해의 갑옷',1,2,4],['빙각 껍질',2,2,5,'freeze'],['해왕의 삼지창',5,2,5,'freeze']],
-light:[['성스러운 지팡이',0,0,3],['은 철퇴',1,1,1],['수호자의 방패',0,2,4],['성기사 갑주',1,2,6],['여명의 성검',4,2,4,'drain'],['천마의 날개',5,3,6,'first']],
-nature:[['짐승 송곳니',1,0,1],['사냥꾼의 가죽옷',1,0,3],['가시 곤봉',2,0,3],['고목의 방패',0,1,7],['맹수의 발톱',4,0,3,'pierce'],['세계수의 지팡이',4,1,6,'drain']]
+water:[['청동 방패',0,1,1],['산호 지팡이',1,1,1],['서리 검',2,1,1,'freeze'],['심해의 갑옷',1,2,4,'charge'],['빙각 껍질',2,2,5,'freeze'],['해왕의 삼지창',5,2,5,['freeze','pierce']]],
+light:[['성스러운 지팡이',0,0,3],['은 철퇴',1,1,1,'pierce'],['수호자의 방패',0,2,4],['성기사 갑주',1,2,6,'charge'],['여명의 성검',4,2,4,'drain'],['천마의 날개',5,3,6,'charge']],
+nature:[['짐승 송곳니',1,0,1],['사냥꾼의 가죽옷',1,0,3],['가시 곤봉',2,0,3],['고목의 방패',0,1,7,'charge'],['맹수의 발톱',4,0,3,'pierce'],['세계수의 지팡이',4,1,6,'drain']]
 };
 
+const PIERCE=['fire_u3_1','fire_u4_2','water_u1_2','water_u4_0','light_u1_2','light_u4_0','nature_u1_2','nature_u4_0'];
 const EKW={fire:'burn',water:'freeze',light:'drain',nature:'pierce'};
 const MORE_LANDS={fire:['검은 봉우리','불타는 폐허'],water:['폭풍의 해안','안개 낀 강'],light:['새벽의 다리','성스러운 산'],nature:['엘프의 구릉','이끼 늪']};
 const CARDS={},add=c=>(CARDS[c.id]=c);
@@ -80,10 +81,15 @@ for(const el in EL){
   U[el].forEach((row,i)=>{const c=i+1,half=Math.ceil(c/2);
     row.forEach((name,k)=>{
       const s=[[c+2,Math.floor((c-1)/3),c+1],[c,Math.ceil(c/3),c+3],[c+1,Math.floor(c/3),c+2],[c,Math.floor(c/4),c+1],[c+1,Math.floor((c+1)/3),c+1]][k];
-      const kw=k===3?(el==='nature'&&c<3?[]:[EKW[el]]):k===0&&c>=5?['first']:[];
+      const kw=k===3?(el==='nature'&&c<3?[]:[EKW[el]]):[];
+      // 돌진: 정예 돌격형(소울 5·6)과 소울 3·6의 창·기수 / 관통: 궁수·총병 등
+      if((k===0&&c>=5)||(k===2&&(c===3||c===6)))kw.push('charge');
+      if(PIERCE.includes(`${el}_u${c}_${k}`))kw.push('pierce');
       if(el==='fire'&&(k===0||k===3))s[2]++; // 불의 돌격형·작열형은 덜 약하게
+      if(el==='fire'&&(k===2||k===4||k===1))s[2]++;
       if(el==='water'){if(k<=1)s[2]++;if(k===3&&c>=2)s[0]++;if(k===4)s[0]++}
       if(el==='nature'&&(k===0||k===2))s[2]++;
+      if(k===0&&c>=5)s[1]++; // 돌진하는 정예는 방어를 1 올려요
       let enter=null,et='';
       if(k===4){
         if(el==='fire'){enter=['ping',half];et=`등장: 적 캐릭터 하나에게 피해 ${half}`}
@@ -96,8 +102,8 @@ for(const el in EL){
     });
   });
   M[el].forEach(([name,target,fx,text],i)=>add({id:`${el}_m${i+1}`,type:'magic',el,cost:i+1,name,target,fx,text}));
-  I[el].forEach(([name,atk,def,hp,k],i)=>add({id:`${el}_i${i+1}`,type:'item',el,cost:i+1,name,atk,def,hp,kw:k?[k]:[],target:'aunit',
-    text:`내 캐릭터에 장착: 공격 +${atk}, 방어 +${def}, 체력 +${hp}${k?` · ${KW[k][0]}`:''}`}));
+  I[el].forEach(([name,atk,def,hp,k],i)=>{const kw=[].concat(k||[]);add({id:`${el}_i${i+1}`,type:'item',el,cost:i+1,name,atk,def,hp,kw,target:'aunit',
+    text:`내 캐릭터에 장착: 공격 +${atk}, 방어 +${def}, 체력 +${hp}${kw.map(w=>` · ${KW[w][0]}`).join('')}`})});
 }
 g.EL=EL;g.KW=KW;g.CARDS=CARDS;
 })(typeof window!=='undefined'?window:globalThis);
