@@ -3,7 +3,13 @@ const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
 const V='?v=2',art=id=>`img/${id}.webp${V}`;
 const TYPE={land:'지형',unit:'캐릭터',magic:'마법',item:'아이템'};
 const vars=el=>`--c:${EL[el].color};--d:${EL[el].dark}`;
-const store={get(){try{return JSON.parse(localStorage.getItem('seal_deck'))||[]}catch(e){return []}},set(d){try{localStorage.setItem('seal_deck',JSON.stringify(d))}catch(e){}}};
+// 내가 만든 덱들: [{name, ids}] (이 브라우저에 저장)
+const MAXDECKS=10;
+const store={
+  get(){try{const l=JSON.parse(localStorage.getItem('seal_decks'));if(Array.isArray(l))return l;
+    const old=JSON.parse(localStorage.getItem('seal_deck'));return Array.isArray(old)&&old.length?[{name:'내 덱',ids:old}]:[]}catch(e){return []}},
+  set(l){try{localStorage.setItem('seal_decks',JSON.stringify(l))}catch(e){}}};
+const esc=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 
 // u: 필드에 나온 캐릭터(지금 능력치)
 function cardHTML(id,{cls='',u=null,cnt=0,attr=''}={}){
@@ -104,13 +110,13 @@ function home(){
 }
 // 랭킹배틀: 덱은 여기에 들어와서 골라요
 function deckPick(){
-  const mine=store.get(),bad=Game.checkDeck(mine);
+  const mine=store.get();
   app.innerHTML=`<div class="scroll"><div class="head"><button id="back">←</button><h2>랭킹배틀</h2></div>
     <h2>덱을 골라 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 작열',water:'빙결과 되돌리기',light:'흡수와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
-    <button class="wide" id="my" ${bad?'disabled':''}>⚔ 내가 만든 덱으로 대전${bad?' (먼저 덱을 저장해 주세요)':''}</button></div>`;
+    <h2>내가 만든 덱</h2>${mine.map((d,i)=>`<button class="wide" data-my="${i}" ${Game.checkDeck(d.ids)?'disabled':''}>⚔ ${esc(d.name)} (${d.ids.length}장)</button>`).join('')||'<p class="sub">아직 없어요. 덱 만들기에서 저장해 주세요.</p>'}</div>`;
   $('#back').onclick=home;
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>battle(Game.autoDeck([b.dataset.e])));
-  $('#my').onclick=()=>battle(mine.slice());
+  app.querySelectorAll('[data-my]').forEach(b=>b.onclick=()=>battle(mine[b.dataset.my].ids.slice()));
 }
 function rules(){
   show(`<h2>규칙</h2><p style="text-align:left">
@@ -134,13 +140,43 @@ function rules(){
 
 /* ---------- 덱 만들기 ---------- */
 function builder(){
-  let deck=store.get(),el='fire';
+  const first=store.get()[0];
+  // editing: 지금 고치는 저장된 덱의 이름 (새 덱이면 '')
+  let editing,name,deck,el='fire';
+  const freeName=()=>{const used=store.get().map(d=>d.name);let i=1;while(used.includes('내 덱 '+i))i++;return '내 덱 '+i};
+  const load=d=>{editing=d?d.name:'';name=d?d.name:freeName();deck=d?d.ids.slice():[]};
+  load(first);
+  const notice=text=>show(`<p>${text}</p><div class="row"></div>`,[['확인',()=>{}]]);
+  const openCard=id=>{
+    const c=CARDS[id],k=deck.filter(x=>x===id).length,land=c.type==='land';
+    detail(id,null,[[`빼기`,()=>{deck.splice(deck.indexOf(id),1);paint();openCard(id)},!k],
+      [land?`넣기 (${k}장)`:`넣기 (${k}/${Game.COPIES})`,()=>{deck.push(id);paint();openCard(id)},deck.length>=Game.DECKMAX||(!land&&k>=Game.COPIES)]]);
+  };
+  const write=replace=>{
+    const list=store.get(),entry={name,ids:deck.slice()},at=list.findIndex(d=>d.name===replace);
+    if(at>=0)list[at]=entry;else{if(list.length>=MAXDECKS)return notice(`덱은 ${MAXDECKS}개까지 저장할 수 있어요. 하나를 지워 주세요.`);list.push(entry)}
+    store.set(list);home();
+  };
+  const save=()=>{
+    const bad=Game.checkDeck(deck);if(bad)return notice(bad);
+    name=name.trim();if(!name)return notice('덱 이름을 적어 주세요');
+    const taken=store.get().some(d=>d.name===name);
+    if(name===editing)return write(editing);
+    if(taken)return show(`<p>'${esc(name)}' 덱이 이미 있어요. 덮어쓸까요?</p><div class="row"></div>`,[['덮어쓰기',()=>write(name)],['취소',()=>{}]]);
+    if(editing)return show(`<p>이름이 바뀌었어요.</p><div class="row"></div>`,[['이름 바꾸기',()=>write(editing)],['새 덱으로 저장',()=>write(null)]]);
+    write(null);
+  };
+  const pickDeck=()=>show(`<h2>내 덱</h2><p>불러올 덱을 골라 주세요</p><div class="row col"></div>`,
+    [...store.get().map(d=>[`${d.name} (${d.ids.length}장)`,()=>{load(d);paint()}]),['+ 새 덱',()=>{load(null);paint()}],['닫기',()=>{}]]);
+  const remove=()=>show(`<p>'${esc(editing)}' 덱을 지울까요?</p><div class="row"></div>`,
+    [['지우기',()=>{store.set(store.get().filter(d=>d.name!==editing));load(store.get()[0]);paint()}],['취소',()=>{}]]);
   const order={land:0,unit:1,magic:2,item:3};
   const paint=()=>{
     const top=$('.scroll')?$('.scroll').scrollTop:0,n={};deck.forEach(id=>n[id]=(n[id]||0)+1);
     const list=Object.values(CARDS).filter(c=>c.el===el).sort((a,b)=>order[a.type]-order[b.type]||a.cost-b.cost);
     const count=t=>deck.filter(id=>CARDS[id].type===t).length;
-    app.innerHTML=`<div class="head"><button id="back">←</button><h2>덱 ${deck.length}/50</h2><button id="auto">자동</button><button id="clear">비우기</button><button id="save">저장</button></div>
+    app.innerHTML=`<div class="head"><button id="back">←</button><h2>덱 ${deck.length}/${Game.DECKMAX}</h2><button id="auto">자동</button><button id="clear">비우기</button><button id="save">저장</button></div>
+      <div class="dname"><input id="dname" maxlength="12" placeholder="덱 이름" value="${esc(name)}"><button id="list">내 덱</button><button id="del" ${editing?'':'disabled'}>삭제</button></div>
       <div class="sub" style="margin:6px 0 0">30~50장 · 지형 ${count('land')} · 캐릭터 ${count('unit')} · 마법 ${count('magic')} · 아이템 ${count('item')}</div>
       <div class="tabs">${Object.keys(EL).map(e=>`<button data-e="${e}" class="${e===el?'on':''}" style="${vars(e)}">${EL[e].name} ${deck.filter(id=>CARDS[id].el===e).length||''}</button>`).join('')}</div>
       <div class="scroll"><div class="grid">${list.map(c=>cardHTML(c.id,{cnt:n[c.id],attr:`data-id="${c.id}"`})).join('')}</div></div>`;
@@ -148,11 +184,10 @@ function builder(){
     $('#back').onclick=home;
     $('#auto').onclick=()=>{const els=[...new Set(deck.map(id=>CARDS[id].el))].slice(0,2);deck=Game.autoDeck(els.length?els:[el]);paint()};
     $('#clear').onclick=()=>{deck=[];paint()};
-    $('#save').onclick=()=>{const bad=Game.checkDeck(deck);if(bad)return show(`<p>${bad}</p><div class="row"></div>`,[['확인',()=>{}]]);store.set(deck);home()};
+    $('#save').onclick=save;$('#list').onclick=pickDeck;$('#del').onclick=remove;
+    $('#dname').oninput=e=>{name=e.target.value};
     app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{el=b.dataset.e;$('.scroll').scrollTop=0;paint()});
-    app.querySelectorAll('[data-id]').forEach(d=>d.onclick=()=>{const id=d.dataset.id,c=CARDS[id],k=deck.filter(x=>x===id).length;
-      detail(id,null,[[`빼기 (${k})`,()=>{const j=deck.indexOf(id);deck.splice(j,1);paint()},!k],
-        ['넣기',()=>{deck.push(id);paint()},deck.length>=Game.DECKMAX||(c.type!=='land'&&k>=3)]])});
+    app.querySelectorAll('[data-id]').forEach(d=>d.onclick=()=>openCard(d.dataset.id));
   };
   paint();
 }

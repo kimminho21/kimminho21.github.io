@@ -166,3 +166,10 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .llog p.mine b{color:#f0cf7a}
 .lform{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
 .lform input{flex:1;min-width:0;font-size:16px;padding:12px;border-radius:8px;border:1px solid #6b5335;background:#17121a;color:#eee;user-select:text}
+/* 덱 이름 줄 */
+.dname{display:flex;gap:6px;padding:8px 12px 0}
+.dname input{flex:1;min-width:0;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid #6b5335;background:#17121a;color:#eee;user-select:text}
+#modal .row{flex-wrap:wrap}
+#modal .row.col{flex-direction:column}
+#modal .row.col button{flex:none;width:100%}
+#modal .box{max-height:92vh;overflow-y:auto}

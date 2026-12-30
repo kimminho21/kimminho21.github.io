@@ -1,6 +1,6 @@
 // 대전 규칙과 컴퓨터 상대 (화면과 분리: 나중에 사람 대 사람에 그대로 써요)
 (function(g){
-const DECK=30,DECKMAX=50,COPIES=3,LIFE=20,HAND=8,HANDMAX=10,SLOTS=6,LANDMAX=10;
+const DECK=30,DECKMAX=50,COPIES=4,LIFE=20,HAND=8,HANDMAX=10,SLOTS=6,LANDMAX=10;
 const C=id=>g.CARDS[id];
 const shuffle=(a,r=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
