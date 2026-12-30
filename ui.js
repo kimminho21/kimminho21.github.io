@@ -251,7 +251,7 @@ function paint(){
   if(pick&&pick.hand!==undefined)tg=Game.targets(S,ME,CARDS[me.hand[pick.hand]]).map(u=>u.uid);
   const field=(p,own)=>{let h='';for(let i=0;i<Game.SLOTS;i++){const u=p.field[i];
     h+=u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[tg.includes(u.uid)?'target':'',Game.canAttack(S,u)?'can':'',u.frozen?'frozen':''].join(' ')}):'<div class="slot"></div>'}return h};
-  app.innerHTML=`<div class="bar" id="foe"><button id="quit" style="padding:3px 9px">✕</button>${soundBtn()}상대 <span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
+  app.innerHTML=`<div class="bar" id="foe"><button id="quit">🏳 패배 인정</button>${soundBtn()}상대 <span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
     ${landRow(en,en.lands.length)}
     <div class="field">${field(en,false)}</div>
     <div class="mid">${hero(1-ME)}${hero(ME)}<div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>
@@ -261,18 +261,41 @@ function paint(){
     <div class="hand">${me.hand.map((id,k)=>cardHTML(id,{attr:`data-k="${k}"`,cls:pick&&pick.hand===k?'sel':mine&&Game.canPlay(S,ME,k)?'go':mine?'dim':''})).join('')}</div>`;
   for(const q of champ?[champ,...line]:line){const el=app.querySelector(`[data-uid="${q.id}"]`);if(el)el.style.visibility='hidden'}
   bindSound();
-  $('#quit').onclick=()=>{asking=true;show('<p>대전을 그만둘까요?</p><div class="row"></div>',[['그만두기 (패배)',()=>{if(S&&S.turn&&S.winner===null)Account.record(false,0,S.p[1-ME].life);stopClock();home()}],['계속하기',()=>{asking=false}]])};
+  $('#quit').onclick=()=>{asking=true;const lose=S.p[1-ME].life;
+    show(`<p>패배를 인정하고 나갈까요?<br>랭킹 점수가 <b>-${lose}점</b> 돼요 (상대 남은 라이프)</p><div class="row"></div>`,[['패배 인정',surrender],['계속 싸우기',()=>{asking=false}]])};
   $('#shuffle').onclick=()=>{if(myPrep()&&!busy&&Game.reshuffle(S,ME)){pick=null;after()}};
   $('#end').onclick=()=>{if(myPrep()&&!busy)finishPrep()};
   if($('#cancel'))$('#cancel').onclick=()=>{pick=null;paint()};
   app.querySelectorAll('[data-k]').forEach(d=>{const k=+d.dataset.k;d.onclick=()=>{if(!dragged)tapHand(k)};d.onpointerdown=e=>dragCard(e,k)});
   app.querySelectorAll('[data-uid]').forEach(d=>{const uid=+d.dataset.uid;d.onclick=()=>{if(!dragged)tapUnit(uid,tg)};d.onpointerdown=e=>dragUnit(e,uid)});
 }
-// 속성을 대표하는 영웅: 덱에서 가장 많은 속성을 따라가요. 라이프가 여기에 보여요
-const HEROES={fire:['화염의 군주','_u6_0'],water:['심해의 군주','_u6_0'],light:['빛의 수호자','_u6_0'],nature:['숲의 여왕','_u6_4']};
+// 양쪽의 라이프는 '봉인석'에 보여요. 색은 덱에서 가장 많은 속성을 따라가요
 const mainEl=d=>Object.keys(EL).sort((a,b)=>d.filter(id=>CARDS[id].el===b).length-d.filter(id=>CARDS[id].el===a).length)[0];
-function hero(i){const e=S.els[i],[name,pic]=HEROES[e];
-  return `<div class="hero ${i===ME?'mine':'foe'}" id="hero${i}" style="${vars(e)}"><div class="face" style="background-image:url(${art(e+pic)})"></div><span>${name}</span><b>♥${S.p[i].life}</b></div>`}
+function hero(i){const life=S.p[i].life,p=Math.min(100,life/Game.LIFE*100),spin=`animation-delay:-${performance.now()%8000|0}ms`;
+  return `<div class="core ${i===ME?'mine':'foe'}${life<=5?' low':''}" id="hero${i}" style="${vars(S.els[i])};--p:${p}">
+    <i class="c-base"></i><i class="c-gauge"></i><i class="c-ring r1" style="${spin}"></i><i class="c-orb"></i><i class="c-ring r2" style="${spin}"></i><b>${life}</b><span>${i===ME?'내':'상대'} 라이프</span></div>`}
+// 봉인석이 맞을 때: 충격파, 빛기둥, 3D로 튀는 파편
+function coreImpact(el,n){
+  const [x,y]=center(el.getBoundingClientRect()),big=Math.min(1.8,.9+n*.12),color=el.style.getPropertyValue('--c')||'#ffb060';
+  const box=fx('impact',x,y,`--c:${color}`);
+  const piece=(cls,frames,ms,delay=0)=>{const d=document.createElement('i');d.className=cls;box.append(d);d.animate(frames,{duration:ms,delay,easing:'cubic-bezier(.1,.7,.3,1)',fill:'both'});return d};
+  piece('x-flash',[{transform:'scale(.2)',opacity:1},{transform:`scale(${3.2*big})`,opacity:0}],380);
+  piece('x-pillar',[{transform:'scale(.2,0)',opacity:1},{transform:`scale(${big},1)`,opacity:.9,offset:.3},{transform:'scale(.05,1.25)',opacity:0}],620);
+  for(let k=0;k<3;k++)piece('x-wave',[{transform:'rotateX(68deg) scale(.2)',opacity:1},{transform:`rotateX(68deg) scale(${(3.4+k*1.3)*big})`,opacity:0}],640,k*90);
+  piece('x-dome',[{transform:'scale(.4)',opacity:.95},{transform:`scale(${2.4*big})`,opacity:0}],480,40);
+  for(let k=0;k<34;k++){const a=Math.random()*Math.PI*2,v=(50+Math.random()*130)*big,z=Math.random()*360-120,rot=Math.random()*900-450;
+    const d=piece('x-shard',[{transform:'translate3d(0,0,0) rotate3d(1,1,0,0deg) scale(1.3)',opacity:1},
+      {transform:`translate3d(${Math.cos(a)*v*.75}px,${Math.sin(a)*v*.6-30}px,${z*.7}px) rotate3d(${Math.random()},${Math.random()},${Math.random()},${rot*.6}deg) scale(1)`,opacity:1,offset:.55},
+      {transform:`translate3d(${Math.cos(a)*v}px,${Math.sin(a)*v+50}px,${z}px) rotate3d(1,.6,.3,${rot}deg) scale(.2)`,opacity:0}],700+Math.random()*300);
+    const w=5+Math.random()*11;d.style.width=w+'px';d.style.height=w*1.5+'px';d.style.margin=`${-w*.75}px 0 0 ${-w/2}px`}
+  el.animate([{transform:'translateX(-50%) perspective(300px) rotateX(0) scale(1)',filter:'brightness(3)'},
+    {transform:'translateX(-50%) perspective(300px) rotateX(35deg) rotateY(-28deg) scale(1.45)',filter:'brightness(2) saturate(2)',offset:.2},
+    {transform:'translateX(-50%) perspective(300px) rotateX(-18deg) rotateY(16deg) scale(.9)',offset:.5},
+    {transform:'translateX(-50%) perspective(300px) rotateX(0) scale(1)',filter:'none'}],{duration:560});
+  app.animate([0,-10,9,-7,5,-3,0].map((v,k)=>({transform:`translate(${v*big}px,${(k%2?-1:1)*v*.4*big}px)`})),{duration:420});
+  sfx('smash');
+  setTimeout(()=>box.remove(),1200);
+}
 let dragged=false,dragging=false,asking=false,aiTimer=null,clock=null,clockRound=0,left=0;
 const PREP=30000; // 카드를 내는 시간 30초
 const myPrep=()=>!!S&&Game.prep(S,ME);
@@ -306,6 +329,13 @@ function finishPrep(){
   after(r);
 }
 function banner(text){const d=document.createElement('div');d.className='banner';d.textContent=text;document.body.append(d);setTimeout(()=>d.remove(),1100)}
+// 패배 인정: 상대의 남은 라이프만큼 점수를 잃고 나가요
+function surrender(){
+  if(!S||S.winner!==null)return;
+  const delta=Account.record(false,0,S.p[1-ME].life);
+  S=null;stopClock();clearTimeout(timer);dropChamp();
+  show(`<h1 class="title">패배</h1><p>패배를 인정했어요.<br><b>${delta}점</b> (합계 ${Account.me.score}점)</p><div class="row"></div>`,[['처음으로',home]]);
+}
 // 손가락과 마우스 모두: 끄는 동안에는 화면을 다시 그리지 않아요
 function drag(e,src,id,{onStart,onDrop}){
   dragged=false;
@@ -426,7 +456,6 @@ async function act(fn,atk,to){
   if(S!==g)return dropChamp();
   await motionAttack(me,fly,stand,[x1,y1],r.height);
   if(S!==g)return dropChamp();
-  if(!duel)b.animate([0,-9,8,-6,4,0].map(x=>({transform:`translateX(${x}px)`,filter:x?'brightness(2) saturate(2)':'none'})),{duration:380});
   fn();
   // 양쪽이 받은 피해 (방어력에 막히면 '막음')
   const dmg=id=>S.ev.filter(e=>String(e.hit)===id).reduce((m,e)=>m+e.n,0);
@@ -472,7 +501,8 @@ function after(rects,shown=[]){
   let cast=null;const hits=[];
   for(const e of S.ev){if(e.skip)hits.push([e.skip,'빙결!']);if(e.t)logs.push(e.t);if(e.card&&CARDS[e.card].type==='item')cast=e.card;if(e.hit)hits.push([e.hit,'-'+e.n]);if(e.face!==undefined)hits.push(['life'+e.face,'-'+e.n])}
   S.ev.length=0;paint();
-  if(rects)for(const [k,t] of hits){if(shown.includes(String(k)))continue;const el=spot(k);const r=el?el.getBoundingClientRect():rects[k];if(r)float(r,t)}
+  if(rects)for(const [k,t] of hits){if(shown.includes(String(k)))continue;const el=spot(k);const r=el?el.getBoundingClientRect():rects[k];if(r)float(r,t);
+    if(el&&String(k).startsWith('life'))coreImpact(el,-parseInt(t)||1)}
   if(cast){const d=document.createElement('div');d.className='cast';d.innerHTML=cardHTML(cast);document.body.append(d);setTimeout(()=>d.remove(),700)}
   clearTimeout(timer);
   if(S.winner!==null){releaseLine();const win=S.winner===ME,g=S;

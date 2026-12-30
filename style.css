@@ -127,11 +127,6 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .fly.casting{box-shadow:0 0 30px 12px #c890ff!important;z-index:30}
 /* 영웅 */
 .mid{position:relative}
-.hero{position:absolute;left:50%;transform:translateX(-50%);width:74px;height:84px;pointer-events:none;text-align:center}
-.hero.foe{top:0}.hero.mine{bottom:0}
-.hero .face{position:absolute;inset:0;border:3px solid var(--c);border-radius:50% 50% 14px 14px;background-size:135%;background-position:50% 25%;box-shadow:0 0 14px var(--c),inset 0 0 12px #000}
-.hero span{position:absolute;left:-14px;right:-14px;bottom:2px;font:800 11px 'Nanum Myeongjo',serif;color:#fff;text-shadow:0 0 4px #000,0 1px 2px #000}
-.hero b{position:absolute;right:-16px;bottom:16px;min-width:38px;padding:2px 4px;border-radius:12px;background:#7a0f16;border:2px solid #ffb0a0;color:#fff;font-size:15px}
 .mfx{position:fixed;z-index:35;pointer-events:none;transform-origin:center}
 .mfx svg{display:block}
 .mid .log{max-width:calc(50% - 56px)}
@@ -237,3 +232,30 @@ body[data-bg=rank] #app{background:none}
 .rules .nottu{text-align:center;margin:0 0 12px;padding:14px 10px;border:2px dashed #e0533a;border-radius:10px;background:#3a0f0a80;transform:rotate(-1deg)}
 .rules .nottu b{display:block;font-family:'Nanum Myeongjo',serif;font-size:21px;color:#ff8a66}
 .rules .nottu span{display:block;font-size:13px;margin-top:4px}
+/* 라이프 봉인석 */
+#quit{padding:3px 9px;font-size:12px;white-space:nowrap;border-color:#a0483a}
+.core{position:absolute;left:50%;transform:translateX(-50%);width:76px;height:76px;pointer-events:none}
+.core.foe{top:6px}.core.mine{bottom:14px}
+.core i{position:absolute;border-radius:50%}
+.core .c-base{left:4px;right:4px;bottom:-9px;height:18px;background:radial-gradient(ellipse,var(--c),#0000 70%);opacity:.85}
+.core .c-gauge{inset:0;background:conic-gradient(#ff5a5a calc(var(--p)*1%),#2a1418 0);box-shadow:0 0 16px var(--c),0 6px 14px #000c;
+  -webkit-mask:radial-gradient(circle,#0000 31px,#000 32px);mask:radial-gradient(circle,#0000 31px,#000 32px)}
+.core .c-orb{inset:7px;background:radial-gradient(circle at 33% 27%,#ffffffee 0,#fff0 17%),radial-gradient(circle at 70% 82%,var(--c),#0000 45%),radial-gradient(circle at 45% 40%,var(--c) 0,var(--d) 62%,#050308 100%);
+  box-shadow:inset -7px -10px 16px #000c,inset 4px 5px 10px #ffffff55,0 0 20px var(--c)}
+.core .c-ring{inset:-7px;border:2px solid #ffe6a8aa;border-left-color:#0000;box-shadow:0 0 8px var(--c);animation:orbit 8s linear infinite}
+.core .r2{inset:-2px;border-width:1px;border-left-color:#ffe6a8aa;border-right-color:#0000;animation-name:orbit2;animation-duration:4s}
+@keyframes orbit{from{transform:perspective(200px) rotateX(72deg) rotate(0)}to{transform:perspective(200px) rotateX(72deg) rotate(360deg)}}
+@keyframes orbit2{from{transform:perspective(200px) rotateY(68deg) rotateX(20deg) rotate(0)}to{transform:perspective(200px) rotateY(68deg) rotateX(20deg) rotate(360deg)}}
+.core b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 30px 'Nanum Myeongjo',serif;color:#fff;text-shadow:0 0 8px #000,0 2px 0 #000,0 0 3px #000}
+.core span{position:absolute;left:100%;margin-left:10px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;border:1px solid var(--c);background:#000b;color:#fff}
+.core.low .c-orb{animation:beat .9s ease-in-out infinite}
+.core.low b{color:#ffb0a0}
+@keyframes beat{50%{box-shadow:inset -7px -10px 16px #000c,0 0 30px 10px #ff3030}}
+.impact{position:fixed;z-index:60;width:0;height:0;pointer-events:none;perspective:500px;transform-style:preserve-3d}
+.impact i{position:absolute;left:0;top:0}
+.impact .x-flash{width:80px;height:80px;margin:-40px;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--c) 35%,#0000 70%);mix-blend-mode:screen}
+.impact .x-pillar{width:44px;height:420px;margin:-390px 0 0 -22px;transform-origin:50% 93%;background:linear-gradient(90deg,#0000,var(--c) 30%,#fff 50%,var(--c) 70%,#0000);mix-blend-mode:screen;
+  -webkit-mask:linear-gradient(#0000,#000 55%);mask:linear-gradient(#0000,#000 55%)}
+.impact .x-wave{width:80px;height:80px;margin:-40px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 18px 6px var(--c),inset 0 0 14px 4px var(--c)}
+.impact .x-dome{width:90px;height:90px;margin:-45px;border-radius:50%;background:radial-gradient(circle,#0000 52%,var(--c) 66%,#fff 70%,#0000 72%);mix-blend-mode:screen}
+.impact .x-shard{clip-path:polygon(50% 0,100% 62%,60% 100%,0 70%);background:linear-gradient(135deg,#fff,var(--c) 45%,#3a1020);filter:drop-shadow(0 0 5px var(--c))}
