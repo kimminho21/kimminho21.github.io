@@ -54,13 +54,13 @@ function home(){
 }
 function rules(){
   show(`<h2>규칙</h2><p style="text-align:left">
-  • 덱 30장, 라이프 ${Game.LIFE}. 시작 손패 5장은 <b>한 번만</b> 다시 섞을 수 있어요.<br>
+  • 덱 30~50장, 라이프 ${Game.LIFE}. 시작 손패 5장은 <b>한 번만</b> 다시 섞을 수 있어요.<br>
   • 차례마다 손패를 <b>5장까지 채워요</b>. 차례마다 1장은 버릴 수 있어요.<br>
   • 차례마다 <b>지형은 1장</b> 깔 수 있어요.<br>
   • 깔린 지형 수만큼 소울이 생기고 차례마다 다시 차요. 카드를 쓰려면 <b>같은 속성 지형</b>이 1장 이상 있어야 해요.<br>
   • 캐릭터는 나온 다음 차례부터 공격해요. (첫 번째 차례에는 누구도 공격 못 해요)<br>
   • 피해 = 공격력 − 상대 방어력. 때리면 반격도 받아요. 살아남으면 차례가 끝날 때 체력이 회복돼요.<br>
-  • 공격은 <b>왼쪽 캐릭터부터</b> 순서대로 해요. 공격하기 싫으면 "넘기기"를 눌러요.<br>
+  • 차례를 끝낼 때 내 캐릭터가 <b>왼쪽부터 자동으로</b> 공격해요. 상대의 <b>맨 왼쪽</b> 캐릭터(수호가 있으면 수호)를 때려요.<br>
   • 상대 캐릭터가 하나도 없어야 라이프를 때릴 수 있고, <b>그 캐릭터의 소울만큼</b> 라이프가 줄어요.<br>
   • 상대 라이프가 0이 되거나, 상대가 뽑을 카드가 없으면 승리!</p>
   <p style="text-align:left">${Object.values(KW).map(([n,t])=>`<b>${n}</b>: ${t}`).join('<br>')}</p><div class="row"></div>`,[['닫기',()=>{}]]);
@@ -74,8 +74,8 @@ function builder(){
     const top=$('.scroll')?$('.scroll').scrollTop:0,n={};deck.forEach(id=>n[id]=(n[id]||0)+1);
     const list=Object.values(CARDS).filter(c=>c.el===el).sort((a,b)=>order[a.type]-order[b.type]||a.cost-b.cost);
     const count=t=>deck.filter(id=>CARDS[id].type===t).length;
-    app.innerHTML=`<div class="head"><button id="back">←</button><h2>덱 ${deck.length}/30</h2><button id="auto">자동</button><button id="clear">비우기</button><button id="save">저장</button></div>
-      <div class="sub" style="margin:6px 0 0">지형 ${count('land')} · 캐릭터 ${count('unit')} · 마법 ${count('magic')} · 아이템 ${count('item')}</div>
+    app.innerHTML=`<div class="head"><button id="back">←</button><h2>덱 ${deck.length}/50</h2><button id="auto">자동</button><button id="clear">비우기</button><button id="save">저장</button></div>
+      <div class="sub" style="margin:6px 0 0">30~50장 · 지형 ${count('land')} · 캐릭터 ${count('unit')} · 마법 ${count('magic')} · 아이템 ${count('item')}</div>
       <div class="tabs">${Object.keys(EL).map(e=>`<button data-e="${e}" class="${e===el?'on':''}" style="${vars(e)}">${EL[e].name} ${deck.filter(id=>CARDS[id].el===e).length||''}</button>`).join('')}</div>
       <div class="scroll"><div class="grid">${list.map(c=>cardHTML(c.id,{cnt:n[c.id],attr:`data-id="${c.id}"`})).join('')}</div></div>`;
     $('.scroll').scrollTop=top;
@@ -86,7 +86,7 @@ function builder(){
     app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{el=b.dataset.e;$('.scroll').scrollTop=0;paint()});
     app.querySelectorAll('[data-id]').forEach(d=>d.onclick=()=>{const id=d.dataset.id,c=CARDS[id],k=deck.filter(x=>x===id).length;
       detail(id,null,[[`빼기 (${k})`,()=>{const j=deck.indexOf(id);deck.splice(j,1);paint()},!k],
-        ['넣기',()=>{deck.push(id);paint()},deck.length>=30||(c.type!=='land'&&k>=3)]])});
+        ['넣기',()=>{deck.push(id);paint()},deck.length>=Game.DECKMAX||(c.type!=='land'&&k>=3)]])});
   };
   paint();
 }
@@ -96,7 +96,7 @@ let S=null,pick=null,timer=null,logs=[],busy=false,ME=0;
 function battle(deck){
   app.classList.add('battle');bgm('battle');
   const E=Object.keys(EL).sort(()=>Math.random()-.5),foe=Game.autoDeck(E.slice(0,Math.random()<.5?1:2));
-  S=Game.newGame(deck,foe);pick=null;logs=[];busy=false;
+  S=Game.newGame(deck,foe);pick=null;logs=[];busy=fighting=false;
   // 컴퓨터도 지형이 0장이거나 4장 이상이면 한 번 다시 섞어요
   const n=S.p[1].hand.filter(id=>CARDS[id].type==='land').length;if(n===0||n>3)Game.mulligan(S,1);
   mullView();
@@ -116,30 +116,35 @@ function paint(){
   const me=S.p[ME],en=S.p[1-ME],mine=S.cur===ME&&S.turn>0&&S.winner===null;
   let tg=[];
   if(pick&&pick.hand!==undefined)tg=Game.targets(S,ME,CARDS[me.hand[pick.hand]]).map(u=>u.uid);
-  else if(pick)tg=Game.attackTargets(S);
   const field=(p,own)=>{let h='';for(let i=0;i<Game.SLOTS;i++){const u=p.field[i];
-    h+=u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[pick&&pick.uid===u.uid?'sel':'',tg.includes(u.uid)?'target':'',own&&mine&&!pick&&Game.canAttack(S,u)?'can':'',u.frozen?'frozen':'',own&&u.sick&&!u.kw.includes('rush')?'sick':''].join(' ')}):'<div class="slot"></div>'}return h};
-  app.innerHTML=`<div class="bar ${tg.includes('life')?'target':''}" id="foe"><button id="quit" style="padding:3px 9px">✕</button>${soundBtn()}상대 <b>♥${en.life}</b><span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
+    h+=u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[tg.includes(u.uid)?'target':'',own&&mine&&!pick&&Game.canAttack(S,u)?'can':'',u.frozen?'frozen':'',own&&u.sick&&!u.kw.includes('rush')?'sick':''].join(' ')}):'<div class="slot"></div>'}return h};
+  app.innerHTML=`<div class="bar" id="foe"><button id="quit" style="padding:3px 9px">✕</button>${soundBtn()}상대 <b>♥${en.life}</b><span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
     ${landRow(en,en.lands.length)}
     <div class="field">${field(en,false)}</div>
-    <div class="mid"><div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick&&pick.uid?'<button id="skip">넘기기</button>':''}${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy?'':'disabled'}>${mine?'차례<br>끝내기':'상대<br>차례'}</button></div>
+    <div class="mid"><div class="log">${logs.slice(-3).map(l=>`<div>${l}</div>`).join('')}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy&&!fighting?'':'disabled'}>${!mine?'상대<br>차례':Game.nextAttacker(S)?'⚔ 공격하고<br>차례 끝':'차례<br>끝내기'}</button></div>
     <div class="field">${field(me,true)}</div>
     ${landRow(me,mine?me.soul:me.lands.length)}
     <div class="bar" id="me">나 <b>♥${me.life}</b><span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span></div>
     <div class="hand">${me.hand.map((id,k)=>cardHTML(id,{attr:`data-k="${k}"`,cls:pick&&pick.hand===k?'sel':mine&&Game.canPlay(S,ME,k)?'go':mine?'dim':''})).join('')}</div>`;
   bindSound();
   $('#quit').onclick=()=>show('<p>대전을 그만둘까요?</p><div class="row"></div>',[['그만두기',home],['계속하기',()=>{}]]);
-  $('#end').onclick=()=>{if(!mine||busy)return;pick=null;Game.endTurn(S);after()};
-  if($('#skip'))$('#skip').onclick=()=>{Game.skip(S,pick.uid);pick=null;paint()};
+  $('#end').onclick=()=>{if(mine&&!busy&&!fighting)fight()};
   if($('#cancel'))$('#cancel').onclick=()=>{pick=null;paint()};
-  $('#foe').onclick=e=>{if(!e.target.closest('button')&&tg.includes('life'))act(()=>Game.attack(S,pick.uid,'life'),pick.uid,'life')};
   app.querySelectorAll('[data-k]').forEach(d=>{const k=+d.dataset.k;d.onclick=()=>{if(!dragged)tapHand(k)};d.onpointerdown=e=>dragStart(e,k)});
   app.querySelectorAll('[data-uid]').forEach(d=>d.onclick=()=>tapUnit(+d.dataset.uid,tg));
 }
-let dragged=false;
+let dragged=false,fighting=false;
+// 내 차례 끝: 왼쪽 캐릭터부터 차례로 자동 공격한 뒤 넘겨요
+async function fight(){
+  const g=S;fighting=true;pick=null;
+  for(let a;S===g&&S.winner===null&&(a=Game.nextAttacker(S));){await act(()=>Game.autoStep(g),a.uid,Game.attackTargets(S)[0]);await wait(120)}
+  fighting=false;
+  if(S!==g||S.winner!==null)return;
+  Game.endTurn(S);after();
+}
 function dragStart(e,k){
   dragged=false;
-  if(e.pointerType!=='mouse'||e.button!==0||busy||S.cur!==ME||!Game.canPlay(S,ME,k))return;
+  if(e.pointerType!=='mouse'||e.button!==0||busy||fighting||S.cur!==ME||!Game.canPlay(S,ME,k))return;
   const g=S,id=S.p[ME].hand[k],c=CARDS[id],src=e.currentTarget,sx=e.clientX,sy=e.clientY,w=src.offsetWidth;let ghost=null;
   const onMove=m=>{
     if(!ghost){if(Math.hypot(m.clientX-sx,m.clientY-sy)<7)return;
@@ -163,19 +168,15 @@ function dragStart(e,k){
   document.addEventListener('pointermove',onMove);document.addEventListener('pointerup',onUp);document.addEventListener('pointercancel',onUp);
 }
 function tapHand(k){
-  const id=S.p[ME].hand[k],c=CARDS[id],ok=S.cur===ME&&!busy&&Game.canPlay(S,ME,k);pick=null;paint();
+  const id=S.p[ME].hand[k],c=CARDS[id],ok=S.cur===ME&&!busy&&!fighting&&Game.canPlay(S,ME,k);pick=null;paint();
   detail(id,null,[[c.type==='land'?'깔기':c.target?'대상 고르기':'사용',()=>{
     if(c.target){pick={hand:k};logs.push(`${c.name}: 빛나는 대상을 눌러요`);paint()}else act(()=>Game.play(S,ME,k))},!ok],
-    ['버리기',()=>{Game.discard(S,ME,k);after()},S.cur!==ME||busy||S.p[ME].discarded]]);
+    ['버리기',()=>{Game.discard(S,ME,k);after()},S.cur!==ME||busy||fighting||S.p[ME].discarded]]);
 }
 function tapUnit(uid,tg){
-  if(busy)return;
-  if(pick&&tg.includes(uid)){
-    if(pick.hand!==undefined){const k=pick.hand;act(()=>Game.play(S,ME,k,uid))}else{const a=pick.uid;act(()=>Game.attack(S,a,uid),a,uid)}
-    return;
-  }
-  const own=S.p[ME].field.find(u=>u.uid===uid),u=own||S.p[1-ME].field.find(u=>u.uid===uid);
-  if(own&&S.cur===ME&&Game.canAttack(S,own)&&!(pick&&pick.uid===uid)){pick={uid};paint();return}
+  if(busy||fighting)return;
+  if(pick&&tg.includes(uid)){const k=pick.hand;act(()=>Game.play(S,ME,k,uid));return}
+  const u=S.p[ME].field.find(u=>u.uid===uid)||S.p[1-ME].field.find(u=>u.uid===uid);
   pick=null;paint();detail(u.id,u);
 }
 const spot=(k)=>k==='life0'?$('#me b'):k==='life1'?$('#foe b'):app.querySelector(`[data-uid="${k}"]`);

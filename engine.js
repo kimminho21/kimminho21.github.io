@@ -1,21 +1,21 @@
 // 대전 규칙과 컴퓨터 상대 (화면과 분리: 나중에 사람 대 사람에 그대로 써요)
 (function(g){
-const DECK=30,COPIES=3,LIFE=20,HAND=5,HANDMAX=9,SLOTS=5,LANDMAX=10;
+const DECK=30,DECKMAX=50,COPIES=3,LIFE=20,HAND=5,HANDMAX=9,SLOTS=5,LANDMAX=10;
 const C=id=>g.CARDS[id];
 const shuffle=(a,r=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-// 덱 자동 구성: 지형 12, 캐릭터 12, 마법 3, 아이템 3. 두 속성이면 반반
+// 덱 자동 구성(50장): 지형 20, 캐릭터 20, 마법 5, 아이템 5. 두 속성이면 반반
 function autoDeck(els,r=Math.random){
   const d=[],n=els.length;
-  els.forEach((el,e)=>{for(let i=0;i<12/n;i++)d.push(el+'_land')});
+  for(let i=0;i<20;i++)d.push(els[i%n]+'_land');
   const count={},put=id=>{if((count[id]||0)>=2)return false;count[id]=(count[id]||0)+1;d.push(id);return true};
-  [1,1,2,2,2,3,3,3,4,4,5,6].forEach((c,i)=>{const el=els[i%n];while(!put(`${el}_u${c}_${Math.floor(r()*5)}`));});
-  [1,3,5].forEach((c,i)=>put(`${els[i%n]}_m${c}`));
-  [2,3,4].forEach((c,i)=>put(`${els[(i+1)%n]}_i${c}`));
+  [1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,5,5,5,6,6].forEach((c,i)=>{while(!put(`${els[i%n]}_u${c}_${Math.floor(r()*5)}`));});
+  [1,2,3,4,5].forEach((c,i)=>put(`${els[i%n]}_m${c}`));
+  [1,2,3,4,5].forEach((c,i)=>put(`${els[(i+1)%n]}_i${c}`));
   return d;
 }
 function checkDeck(d){
-  if(d.length!==DECK)return `덱은 ${DECK}장이어야 해요 (지금 ${d.length}장)`;
+  if(d.length<DECK||d.length>DECKMAX)return `덱은 ${DECK}~${DECKMAX}장이어야 해요 (지금 ${d.length}장)`;
   if(!d.some(id=>C(id).type==='land'))return '지형이 최소 1장 필요해요';
   const n={};for(const id of d){n[id]=(n[id]||0)+1;if(C(id).type!=='land'&&n[id]>COPIES)return `${C(id).name}: 같은 카드는 ${COPIES}장까지예요`}
   return '';
@@ -110,9 +110,8 @@ const ready=(S,u)=>!u.attacked&&!u.frozen&&(!u.sick||u.kw.includes('rush'));
 // 공격은 왼쪽부터: 지금 공격할 수 있는 건 준비된 캐릭터 중 맨 왼쪽 하나예요
 const nextAttacker=S=>S.winner===null&&S.turn>1?S.p[S.cur].field.find(u=>ready(S,u))||null:null;
 const canAttack=(S,u)=>nextAttacker(S)===u;
-const skip=(S,uid)=>{const u=nextAttacker(S);if(!u||u.uid!==uid)return false;u.attacked=true;return true};
-// 상대 캐릭터가 있으면 캐릭터부터, 없어야 라이프를 때려요
-function attackTargets(S){const f=S.p[1-S.cur].field;if(!f.length)return ['life'];const gd=f.filter(u=>u.kw.includes('guard'));return (gd.length?gd:f).map(u=>u.uid)}
+// 대상도 왼쪽부터: 수호가 있으면 수호 중 맨 왼쪽, 없으면 맨 왼쪽 캐릭터, 아무도 없으면 라이프
+function attackTargets(S){const f=S.p[1-S.cur].field;if(!f.length)return ['life'];return [(f.find(u=>u.kw.includes('guard'))||f[0]).uid]}
 const dmgTo=(a,d)=>Math.max(0,a.atk-(a.kw.includes('pierce')?0:d.def));
 function attack(S,uid,tid){
   const me=S.p[S.cur],a=me.field.find(u=>u.uid===uid);
@@ -130,6 +129,8 @@ function attack(S,uid,tid){
 
 /* ---------- 컴퓨터 상대: 한 번에 행동 하나 ---------- */
 const power=u=>u.atk*1.2+u.def*1.5+u.hp*.8+u.kw.length;
+// 자동 공격 한 번 (나와 컴퓨터가 똑같이 써요)
+function autoStep(S){const a=nextAttacker(S);return !!a&&attack(S,a.uid,attackTargets(S)[0])}
 function aiStep(S){
   if(S.winner!==null)return false;
   const i=S.cur,p=S.p[i],en=S.p[1-i];
@@ -155,23 +156,13 @@ function aiStep(S){
     if(!best||score>best.score)best={k,uid,score};
   });
   if(best)return play(S,i,best.k,best.uid);
-  // 3) 공격
-  for(let a;(a=nextAttacker(S));a.attacked=true){ // 마땅한 상대가 없으면 넘기고 다음 캐릭터
-    const ts=attackTargets(S);
-    if(ts[0]==='life')return attack(S,a.uid,'life');
-    let pick=null;
-    for(const tid of ts){const d=en.field.find(u=>u.uid===tid),give=dmgTo(a,d),kill=give>=d.hp,
-      die=dmgTo(d,a)>=a.hp&&!(kill&&a.kw.includes('first'));
-      let v=(kill?power(d)+4:give*.8)-(die?power(a):dmgTo(d,a)*.2);
-      if(p.field.length>en.field.length+1)v+=power(a)*.6; // 숫자가 앞서면 밀어붙여요
-      if(give>0&&(!pick||v>pick.v))pick={tid,v};}
-    if(pick&&pick.v>0)return attack(S,a.uid,pick.tid);
-  }
+  // 3) 공격: 왼쪽부터 차례로
+  if(autoStep(S))return true;
   // 4) 손이 꽉 찼으면 당장 못 쓰는 카드를 한 장 버려요
   if(p.hand.length>=HAND&&!p.discarded){
     const worth=id=>{const c=C(id);return c.type==='land'?(p.lands.length>=6?20:0):p.lands.includes(c.el)?c.cost-p.lands.length:10};
     let k=0;p.hand.forEach((id,j)=>{if(worth(id)>worth(p.hand[k]))k=j});return discard(S,i,k)}
   return false;
 }
-g.Game={DECK,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,discard,canPlay,targets,play,canAttack,nextAttacker,skip,attackTargets,attack,aiStep};
+g.Game={DECK,DECKMAX,autoStep,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,discard,canPlay,targets,play,canAttack,nextAttacker,attackTargets,attack,aiStep};
 })(typeof window!=='undefined'?window:globalThis);
