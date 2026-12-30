@@ -107,3 +107,11 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 #sparks.on{display:block}
 #sparks i{position:absolute;bottom:-10px;aspect-ratio:1;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);opacity:0;animation:rise linear infinite}
 @keyframes rise{10%{opacity:.9}70%{opacity:.6}to{transform:translate(var(--x),-105vh);opacity:0}}
+/* 손가락 끌어다 놓기: 손패는 스크롤 없이 모두 보이게 */
+.hand{overflow:visible;gap:4px;padding-left:6px;padding-right:6px;align-items:flex-end}
+.hand .card{flex:1 1 0;max-width:86px;min-width:0;touch-action:none}
+#mine .card{touch-action:none}
+.card{-webkit-touch-callout:none}
+.card.lifted{opacity:.3}
+.ghost.touch{transform:translate(-50%,-85%) rotate(-4deg) scale(1.12)}
+#app.sorting #mine>*{outline:2px dashed #ffe070aa;outline-offset:1px}

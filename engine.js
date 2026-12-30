@@ -43,6 +43,9 @@ const start=S=>startTurn(S);
 // 손이 막히지 않게: 차례마다 한 장은 버릴 수 있어요 (다음 차례에 새로 채워져요)
 function discard(S,i,k){const p=S.p[i];if(S.winner!==null||S.cur!==i||!S.turn||p.discarded||!p.hand[k])return false;
   p.discarded=true;p.grave.push(...p.hand.splice(k,1));say(S,`${i?'상대':'나'}: 카드 1장 버림`);return true}
+// 내 차례에는 유닛 순서를 바꿀 수 있어요 (왼쪽부터 싸워요)
+function moveUnit(S,i,uid,to){const f=S.p[i].field,j=f.findIndex(u=>u.uid===uid);if(S.winner!==null||S.cur!==i||!S.turn||j<0)return false;
+  to=Math.max(0,Math.min(f.length-1,to));f.splice(to,0,...f.splice(j,1));return true}
 function endTurn(S){
   if(S.winner!==null)return;
   for(const u of S.p[S.cur].field)if(u.frozen>0)u.frozen--;
@@ -165,5 +168,5 @@ function aiStep(S){
     let k=0;p.hand.forEach((id,j)=>{if(worth(id)>worth(p.hand[k]))k=j});return discard(S,i,k)}
   return false;
 }
-g.Game={DECK,DECKMAX,autoStep,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,discard,canPlay,targets,play,canAttack,nextAttacker,attackTargets,attack,aiStep};
+g.Game={moveUnit,DECK,DECKMAX,autoStep,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,discard,canPlay,targets,play,canAttack,nextAttacker,attackTargets,attack,aiStep};
 })(typeof window!=='undefined'?window:globalThis);
