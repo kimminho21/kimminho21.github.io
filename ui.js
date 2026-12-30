@@ -1,19 +1,19 @@
 // 화면
 const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
-const svg=id=>`<svg viewBox="0 0 512 512">${ART[CARDS[id].icon]}</svg>`;
-const icon=n=>`<svg viewBox="0 0 512 512">${ART[n]}</svg>`;
+const V='?v=2',art=id=>`img/${id}.webp${V}`;
 const TYPE={land:'지형',unit:'캐릭터',magic:'마법',item:'아이템'};
 const vars=el=>`--c:${EL[el].color};--d:${EL[el].dark}`;
 const store={get(){try{return JSON.parse(localStorage.getItem('seal_deck'))||[]}catch(e){return []}},set(d){try{localStorage.setItem('seal_deck',JSON.stringify(d))}catch(e){}}};
 
 // u: 필드에 나온 캐릭터(지금 능력치)
 function cardHTML(id,{cls='',u=null,cnt=0,attr=''}={}){
-  const c=CARDS[id];
-  const st=c.type==='unit'?`<span class="atk">⚔${u?u.atk:c.atk}</span><span class="def">🛡${u?u.def:c.def}</span><span class="hp">♥${u?u.hp:c.hp}</span>`
-    :c.type==='item'?`<span class="atk">+${c.atk}</span><span class="def">+${c.def}</span><span class="hp">+${c.hp}</span>`:`<span>${TYPE[c.type]}</span>`;
+  const c=CARDS[id],gem=(k,v,b)=>`<i class="g ${k}${b!==undefined&&v>b?' up':''}${b!==undefined&&v<b?' low':''}">${v}</i>`;
+  const st=c.type==='unit'?gem('atk',u?u.atk:c.atk,u?c.atk:undefined)+gem('def',u?u.def:c.def,u?c.def:undefined)+gem('hp',u?u.hp:c.hp,u?c.hp:undefined)
+    :c.type==='item'?gem('atk','+'+c.atk)+gem('def','+'+c.def)+gem('hp','+'+c.hp):'';
   const kws=u?u.kw:c.kw||[];
-  return `<div class="card ${cls}" style="${vars(c.el)}" ${attr}><div class="art">${svg(id)}</div>${c.type==='land'?'':`<div class="cost">${c.cost}</div>`}
-    <div class="kind">${u?'':TYPE[c.type]}</div>${u&&(kws.length||u.item)?`<div class="badge">${u.item?'🗡':''}${kws.map(k=>KW[k][0]).join(' ')}</div>`:''}
+  return `<div class="card t-${c.type} ${cls}" style="${vars(c.el)}" ${attr}><img class="art" src="${art(id)}" alt="" draggable="false">
+    <div class="frame"></div>${c.type==='land'?'':`<div class="cost">${c.cost}</div>`}${c.type==='magic'||c.type==='item'?`<div class="kind">${TYPE[c.type]}</div>`:''}
+    ${u&&(kws.length||u.item)?`<div class="badge">${u.item?'⚔ ':''}${kws.map(k=>KW[k][0]).join(' ')}</div>`:''}
     <div class="nm">${c.name}</div><div class="st">${st}</div>${cnt?`<div class="cnt">×${cnt}</div>`:''}</div>`;
 }
 function detail(id,u,buttons=[]){
@@ -30,13 +30,14 @@ function show(html,buttons){
 
 /* ---------- 처음 화면 ---------- */
 const STARTERS=[['fire'],['water'],['light'],['nature']];
+const HERO={fire:'_u6_0',water:'_u6_0',light:'_u6_0',nature:'_u6_4'};
 function home(){
-  S=null;clearTimeout(timer);const mine=store.get(),bad=Game.checkDeck(mine);
+  app.classList.remove('battle');S=null;clearTimeout(timer);const mine=store.get(),bad=Game.checkDeck(mine);
   app.innerHTML=`<div class="scroll"><h1 class="title">네 개의 봉인</h1><div class="sub">어두운 판타지 카드 대전 · 베타 (모든 카드 무료)</div>
-    <h2>덱을 골라 컴퓨터와 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)}">${icon(EL[e].land[1])}<b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 돌진',water:'빙결과 되돌리기',light:'수호와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
+    <h2>덱을 골라 컴퓨터와 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 돌진',water:'빙결과 되돌리기',light:'수호와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
     <button class="wide" id="my" ${bad?'disabled':''}>⚔ 내가 만든 덱으로 대전${bad?' (먼저 덱을 저장해 주세요)':''}</button>
     <button class="wide" id="build">🃏 덱 만들기</button><button class="wide" id="rule">📜 규칙 보기</button>
-    <div class="sub" style="margin-top:16px">그림: game-icons.net (CC BY 3.0)</div></div>`;
+    <div class="sub" style="margin-top:16px">그림: <a href="img/CREDITS.md" style="color:#c9b27a">The Battle for Wesnoth 작가들</a> (GPL · CC BY-SA 4.0)</div></div>`;
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>battle(Game.autoDeck([b.dataset.e])));
   $('#my').onclick=()=>battle(mine.slice());$('#build').onclick=()=>builder();$('#rule').onclick=rules;
 }
@@ -80,6 +81,7 @@ function builder(){
 /* ---------- 대전 ---------- */
 let S=null,pick=null,timer=null,logs=[],busy=false,ME=0;
 function battle(deck){
+  app.classList.add('battle');
   const E=Object.keys(EL).sort(()=>Math.random()-.5),foe=Game.autoDeck(E.slice(0,Math.random()<.5?1:2));
   S=Game.newGame(deck,foe);pick=null;logs=[];busy=false;
   // 컴퓨터도 지형이 0장이거나 4장 이상이면 한 번 다시 섞어요

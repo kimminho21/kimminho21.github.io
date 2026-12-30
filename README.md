@@ -9,7 +9,7 @@
 - 라이프를 때리면 그 캐릭터의 소울만큼 감소
 - 현재는 컴퓨터 대전 (사람 대 사람은 나중에)
 
-파일: `cards.js` 카드, `engine.js` 규칙·컴퓨터, `ui.js` 화면, `art.js` 그림
+파일: `cards.js` 카드, `engine.js` 규칙·컴퓨터, `ui.js` 화면, `img/` 카드 그림
 
 ## 출처
-카드 그림: [game-icons.net](https://game-icons.net) (Lorc, Delapouite 및 기여자), CC BY 3.0
+카드 그림: [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth)의 일러스트를 합성 (GPL v2+ / CC BY-SA 4.0). 자세한 내용은 [img/CREDITS.md](img/CREDITS.md)
