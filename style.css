@@ -276,3 +276,7 @@ body[data-bg=rank] #app{background:none}
 /* 상대 카드 뒷면 */
 .field .back{aspect-ratio:5/7;border-radius:8px;border:2px solid #c9a35a;box-shadow:0 3px 9px #000c,inset 0 0 0 3px #120c18,inset 0 0 0 4px #c9a35a66;
   background:radial-gradient(circle,#f3d98f 0 6%,#3a2a14 7% 14%,#c9a35a 15% 17%,transparent 18%),repeating-linear-gradient(45deg,#ffffff0a 0 3px,transparent 3px 8px),linear-gradient(160deg,#32233f,#120c18)}
+.land.hidden{border:2px solid #c9a35a;background:linear-gradient(160deg,#32233f,#120c18);box-shadow:none}
+.field .back{animation:putdown .35s ease-out}
+#app.battle .field .back.still{animation:none}
+@keyframes putdown{from{transform:translateY(-14px) scale(1.15);opacity:0}}
