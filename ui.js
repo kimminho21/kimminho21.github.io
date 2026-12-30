@@ -18,7 +18,7 @@ function cardHTML(id,{cls='',u=null,cnt=0,attr=''}={}){
 }
 function detail(id,u,buttons=[]){
   const c=CARDS[id];
-  const extra=u?[...u.kw.filter(k=>!c.kw.includes(k)).map(k=>`${KW[k][0]}: ${KW[k][1]}`),u.item?`장착: ${CARDS[u.item].name}`:'',u.frozen?'❄ 빙결됨':'',u.sick?'막 나와서 다음 차례부터 공격해요':''].filter(Boolean):[];
+  const extra=u?[...u.kw.filter(k=>!c.kw.includes(k)).map(k=>`${KW[k][0]}: ${KW[k][1]}`),u.item?`장착: ${CARDS[u.item].name}`:'',u.frozen?'❄ 빙결됨':''].filter(Boolean):[];
   show(`<div class="big">${cardHTML(id,{u})}</div><p>${EL[c.el].name} · ${TYPE[c.type]}${c.cost?` · 소울 ${c.cost}`:''}<br>${[c.text,...extra].filter(Boolean).join('<br>')}</p><div class="row"></div>`,
     [...buttons,['닫기',()=>{}]]);
 }
@@ -41,10 +41,15 @@ document.addEventListener('visibilitychange',()=>document.hidden?music.pause():!
 /* ---------- 처음 화면 ---------- */
 const STARTERS=[['fire'],['water'],['light'],['nature']];
 const HERO={fire:'_u6_0',water:'_u6_0',light:'_u6_0',nature:'_u6_4'};
+// 전장 위로 떠오르는 불씨 (화면을 다시 그려도 끊기지 않게 따로 둬요)
+const sparks=document.createElement('div');sparks.id='sparks';
+for(let i=0;i<28;i++){const s=document.createElement('i'),c=['#ff8a3a','#6ac8ff','#ffd86a','#8ae070','#c890ff'][i%5],r=Math.random;
+  s.style.cssText=`left:${r()*100}%;--c:${c};--x:${(r()-.5)*90}px;width:${2+r()*4}px;animation-duration:${6+r()*9}s;animation-delay:${-r()*15}s`;sparks.append(s)}
+document.body.append(sparks);
 function home(){
-  app.classList.remove('battle');S=null;clearTimeout(timer);const mine=store.get(),bad=Game.checkDeck(mine);
+  sparks.classList.remove('on');app.classList.remove('battle');S=null;clearTimeout(timer);const mine=store.get(),bad=Game.checkDeck(mine);
   app.innerHTML=`<div class="scroll"><div style="text-align:right">${soundBtn()}</div><h1 class="title">네 개의 봉인</h1><div class="sub">어두운 판타지 카드 대전 · 베타 (모든 카드 무료)</div>
-    <h2>덱을 골라 컴퓨터와 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 돌진',water:'빙결과 되돌리기',light:'흡수와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
+    <h2>덱을 골라 컴퓨터와 대전</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'피해 마법과 작열',water:'빙결과 되돌리기',light:'흡수와 회복·정화',nature:'관통과 강화'}[e]}</small></button>`).join('')}</div>
     <button class="wide" id="my" ${bad?'disabled':''}>⚔ 내가 만든 덱으로 대전${bad?' (먼저 덱을 저장해 주세요)':''}</button>
     <button class="wide" id="build">🃏 덱 만들기</button><button class="wide" id="rule">📜 규칙 보기</button>
     <div class="sub" style="margin-top:16px">그림: <a href="img/CREDITS.md" style="color:#c9b27a">The Battle for Wesnoth 작가들</a> (GPL · CC BY-SA 4.0)</div></div>`;
@@ -58,7 +63,7 @@ function rules(){
   • 차례마다 손패를 <b>5장까지 채워요</b>. 차례마다 1장은 버릴 수 있어요.<br>
   • 차례마다 <b>지형은 1장</b> 깔 수 있어요.<br>
   • 깔린 지형 수만큼 소울이 생기고 차례마다 다시 차요. 카드를 쓰려면 <b>같은 속성 지형</b>이 1장 이상 있어야 해요.<br>
-  • 캐릭터는 나온 다음 차례부터 공격해요. (첫 번째 차례에는 누구도 공격 못 해요)<br>
+  • 캐릭터는 <b>나온 턴에도 바로</b> 공격해요.<br>
   • 피해 = 공격력 − 상대 방어력. 때리면 반격도 받아요. 살아남으면 차례가 끝날 때 체력이 회복돼요.<br>
   • 싸움은 <b>서로 부딪혀요</b>. 공격한 쪽도 상대의 공격력만큼(방어력 빼고) 피해를 받아요. (선제로 쓰러뜨리면 안 받아요)<br>
   • 차례를 끝낼 때 내 캐릭터가 <b>왼쪽부터 자동으로</b> 공격해요. 상대의 <b>맨 왼쪽</b> 캐릭터를 때려요.<br>
@@ -95,7 +100,7 @@ function builder(){
 /* ---------- 대전 ---------- */
 let S=null,pick=null,timer=null,logs=[],busy=false,ME=0;
 function battle(deck){
-  app.classList.add('battle');bgm('battle');
+  app.classList.add('battle');sparks.classList.add('on');bgm('battle');
   const E=Object.keys(EL).sort(()=>Math.random()-.5),foe=Game.autoDeck(E.slice(0,Math.random()<.5?1:2));
   S=Game.newGame(deck,foe);pick=null;logs=[];busy=fighting=false;
   // 컴퓨터도 지형이 0장이거나 4장 이상이면 한 번 다시 섞어요
@@ -118,7 +123,7 @@ function paint(){
   let tg=[];
   if(pick&&pick.hand!==undefined)tg=Game.targets(S,ME,CARDS[me.hand[pick.hand]]).map(u=>u.uid);
   const field=(p,own)=>{let h='';for(let i=0;i<Game.SLOTS;i++){const u=p.field[i];
-    h+=u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[tg.includes(u.uid)?'target':'',own&&mine&&!pick&&Game.canAttack(S,u)?'can':'',u.frozen?'frozen':'',own&&u.sick&&!u.kw.includes('rush')?'sick':''].join(' ')}):'<div class="slot"></div>'}return h};
+    h+=u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[tg.includes(u.uid)?'target':'',own&&mine&&!pick&&Game.canAttack(S,u)?'can':'',u.frozen?'frozen':''].join(' ')}):'<div class="slot"></div>'}return h};
   app.innerHTML=`<div class="bar" id="foe"><button id="quit" style="padding:3px 9px">✕</button>${soundBtn()}상대 <b>♥${en.life}</b><span>덱 ${en.deck.length}</span><span>손 ${en.hand.length}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
     ${landRow(en,en.lands.length)}
     <div class="field">${field(en,false)}</div>
@@ -197,7 +202,7 @@ async function act(fn,atk,to){
   const r=a.getBoundingClientRect(),t=b.getBoundingClientRect(),[x0,y0]=center(r),[x1,y1]=center(t),len=Math.hypot(x1-x0,y1-y0);
   const duel=to!=='life',ux=(x1-x0)/len,uy=(y1-y0)/len,ang=Math.atan2(y1-y0,x1-x0);
   const marks=[fx('arrow',x0,y0,`width:${duel?len/2:len}px;transform:rotate(${ang}rad)`),duel?fx('arrow',x1,y1,`width:${len/2}px;transform:rotate(${ang+Math.PI}rad)`):fx('ring',x1,y1)];
-  const clone=(el,rc)=>{const c=el.cloneNode(true);c.classList.remove('can','sel','sick');c.classList.add('fly');
+  const clone=(el,rc)=>{const c=el.cloneNode(true);c.classList.remove('can','sel');c.classList.add('fly');
     c.style.cssText+=`;left:${rc.x}px;top:${rc.y}px;width:${rc.width}px;height:${rc.height}px`;document.body.append(c);el.style.visibility='hidden';return c};
   // 싸우는 카드들: 캐릭터끼리는 가운데에서 만나고, 라이프 공격은 라이프까지 날아가요
   const gap=r.height*.5,mx=(x0+x1)/2,my=(y0+y1)/2;

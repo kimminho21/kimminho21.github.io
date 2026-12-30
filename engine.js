@@ -35,7 +35,7 @@ function draw(S,i,n=1){const p=S.p[i];for(let k=0;k<n&&S.winner===null;k++){
   const c=p.deck.shift();if(p.hand.length<HANDMAX)p.hand.push(c);else p.grave.push(c)}}
 function startTurn(S){
   S.turn++;const p=S.p[S.cur];p.landPlayed=p.discarded=false;
-  for(const u of p.field)u.sick=u.attacked=false;
+  for(const u of p.field)u.attacked=false;
   p.soul=p.lands.length;
   draw(S,S.cur,Math.max(0,HAND-p.hand.length)); // 손패는 차례마다 5장까지 채워요
 }
@@ -61,7 +61,7 @@ function canPlay(S,i,k){
   return true;
 }
 const targets=(S,i,c)=>c.target==='eunit'?S.p[1-i].field:c.target==='aunit'?S.p[i].field.filter(u=>c.type!=='item'||!u.item):[];
-function makeUnit(S,id){const c=C(id);return {uid:S.uid++,id,atk:c.atk,def:c.def,hp:c.hp,max:c.hp,kw:c.kw.slice(),item:null,sick:true,attacked:false,frozen:0}}
+function makeUnit(S,id){const c=C(id);return {uid:S.uid++,id,atk:c.atk,def:c.def,hp:c.hp,max:c.hp,kw:c.kw.slice(),item:null,attacked:false,frozen:0}}
 function hurt(S,u,n){if(n<=0)return 0;u.hp-=n;say(S,'',{hit:u.uid,n});return n}
 function sweep(S){S.p.forEach((p,i)=>{p.field=p.field.filter(u=>{if(u.hp>0)return true;p.grave.push(u.id);if(u.item)p.grave.push(u.item);say(S,`${C(u.id).name} 쓰러짐`,{dead:u.uid});return false})})}
 function face(S,i,n){S.p[i].life=Math.max(0,S.p[i].life-n);say(S,'',{face:i,n});if(S.p[i].life<=0&&S.winner===null)S.winner=1-i}
@@ -106,9 +106,9 @@ function play(S,i,k,uid){
   sweep(S);return true;
 }
 
-const ready=(S,u)=>!u.attacked&&!u.frozen&&(!u.sick||u.kw.includes('rush'));
+const ready=(S,u)=>!u.attacked&&!u.frozen; // 나온 턴에도 바로 공격해요
 // 공격은 왼쪽부터: 지금 공격할 수 있는 건 준비된 캐릭터 중 맨 왼쪽 하나예요
-const nextAttacker=S=>S.winner===null&&S.turn>1?S.p[S.cur].field.find(u=>ready(S,u))||null:null;
+const nextAttacker=S=>S.winner===null&&S.turn>0?S.p[S.cur].field.find(u=>ready(S,u))||null:null;
 const canAttack=(S,u)=>nextAttacker(S)===u;
 // 대상도 왼쪽부터: 상대의 맨 왼쪽 캐릭터, 아무도 없으면 라이프
 const attackTargets=S=>{const f=S.p[1-S.cur].field;return [f.length?f[0].uid:'life']};
@@ -121,6 +121,7 @@ function attack(S,uid,tid){
   const d=S.p[1-S.cur].field.find(u=>u.uid===tid);
   say(S,`${C(a.id).name} ⚔ ${C(d.id).name}`,{atk:uid,to:tid});
   const give=hurt(S,d,dmgTo(a,d));
+  if(a.kw.includes('burn'))hurt(S,d,2);
   if(give&&a.kw.includes('freeze'))freeze(S,d);
   if(give&&a.kw.includes('drain'))me.life++;
   if(!(a.kw.includes('first')&&d.hp<=0)){const back=hurt(S,a,dmgTo(d,a));if(back&&d.kw.includes('freeze'))freeze(S,a)}

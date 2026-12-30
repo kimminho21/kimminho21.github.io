@@ -93,3 +93,17 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 #app.dropping .field:nth-of-type(n),#app.dropping .mid{background:#ffe07012}
 @media (hover:hover) and (pointer:fine){.hand .card.go{cursor:grab}.hand .card.go:hover{transform:translateY(-6px)}}
 .float{font-size:34px;-webkit-text-stroke:5px #180404;paint-order:stroke fill}
+/* 화려한 전장 */
+#app.battle{background:url(img/board.webp?v=3) center/cover}
+#app.battle .slot{border:1px solid #c9a45c40;background:radial-gradient(ellipse at 50% 78%,#b080ff38,transparent 62%);box-shadow:inset 0 0 12px #0006}
+#app.battle .field .card{box-shadow:0 8px 12px #000d,0 0 10px var(--c)}
+#app.battle .field .card.can{box-shadow:0 0 12px 3px #7dff8a}
+#app.battle .field .card.target{box-shadow:0 0 14px 4px #ff3a3a}
+#app.battle .bar{background:linear-gradient(#1c1222e8,#0b0810e8);border-block:1px solid #c9a45c66}
+#app.battle .lands{background:#0006}
+#app.battle button#end{background:linear-gradient(#a8481e,#4a1408);border-color:#ffd27a;box-shadow:0 0 14px #ff6a2a99;font-weight:800}
+#app.battle button#end:disabled{box-shadow:none}
+#sparks{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden;display:none}
+#sparks.on{display:block}
+#sparks i{position:absolute;bottom:-10px;aspect-ratio:1;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);opacity:0;animation:rise linear infinite}
+@keyframes rise{10%{opacity:.9}70%{opacity:.6}to{transform:translate(var(--x),-105vh);opacity:0}}
