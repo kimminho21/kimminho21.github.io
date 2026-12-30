@@ -109,17 +109,14 @@ const strike={
       [{transform:`translateY(70px) rotate(${s*40}deg) scale(.3)`,opacity:0},{transform:`translateY(0) rotate(${-s*8}deg) scale(1)`,opacity:1,offset:.6},{transform:`rotate(${-s*14}deg)`,opacity:0}],{duration:480,delay:s>0?70:0});
     await wait(330);sparks(b[0],b[1],'#70c8ff',14,70)}
 };
-// 유닛의 공격 모션 하나. el: 날아가는 카드, from: 카드 가운데, to: 맞는 곳, h: 카드 높이. 맞는 순간에 돌아와요
+// 유닛의 공격 모션 하나. 카드는 마주 선 자리에 그대로 있고 한 번만 살짝 내지르며, 무기·마법이 날아가요.
+// el: 카드, from: 카드 가운데, to: 맞는 곳, h: 카드 높이. 맞는 순간에 돌아와요
 async function motionAttack(name,el,from,to,h){
   const kind=MOTION[name]||'sword',dx=to[0]-from[0],dy=to[1]-from[1],len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
-  const go=(d,s,ms,easing='ease-out')=>el.animate([{transform:`translate(${ux*d}px,${uy*d}px) scale(${s})`}],{duration:ms,easing,fill:'forwards'});
-  if(RANGED.includes(kind)){
-    go(-14,1.22,170);await wait(190);go(16,1.18,110,'ease-in');
-    await shoot[kind]([from[0]+ux*h*.45,from[1]+uy*h*.45],to);
-  }else{
-    const reach=Math.max(0,len-h*.85);go(-16,1.2,140);await wait(150);go(reach,1.18,200,'cubic-bezier(.6,0,.9,.6)');await wait(190);
-    await strike[kind](to,from);go(reach+10,1.18,70);
-  }
+  const lunge=RANGED.includes(kind)?8:16;
+  el.animate([{translate:'0px 0px'},{translate:`${ux*lunge}px ${uy*lunge}px`,offset:.4},{translate:'0px 0px'}],{duration:360,easing:'ease-in-out'});
+  if(RANGED.includes(kind)){await wait(90);await shoot[kind]([from[0]+ux*h*.45,from[1]+uy*h*.45],to)}
+  else await strike[kind](to,from);
 }
 g.MOTION=MOTION;g.motionAttack=motionAttack;
 })(window);

@@ -1,6 +1,6 @@
 // 대전 규칙과 컴퓨터 상대 (화면과 분리: 나중에 사람 대 사람에 그대로 써요)
 (function(g){
-const DECK=30,DECKMAX=50,COPIES=3,LIFE=20,HAND=5,HANDMAX=9,SLOTS=6,LANDMAX=10;
+const DECK=30,DECKMAX=50,COPIES=3,LIFE=20,HAND=8,HANDMAX=10,SLOTS=6,LANDMAX=10;
 const C=id=>g.CARDS[id];
 const shuffle=(a,r=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -39,7 +39,7 @@ function startRound(S){
   for(const i of [S.first,1-S.first]){const p=S.p[i];p.discarded=false;
     for(const u of p.field)u.attacked=false;
     p.soul=p.lands.length;
-    draw(S,i,Math.max(0,HAND-p.hand.length))} // 손패는 라운드마다 5장까지 채워요
+    draw(S,i,Math.max(0,HAND-p.hand.length))} // 손패는 라운드마다 8장까지 채워요
   // 21라운드부터는 봉인이 무너져요: 게임이 끝없이 이어지지 않게 둘 다 라이프가 점점 크게 줄어요
   const n=S.turn-20;
   if(n>0&&S.winner===null){const [a,b]=S.p.map(p=>p.life-n);say(S,`봉인 붕괴! 둘 다 라이프 -${n}`);face(S,0,n);
@@ -192,5 +192,5 @@ function aiStep(S,i=S.first){
   if(p.hand.length>=HAND&&!p.discarded&&p.hand.filter(id=>{const c=C(id);return c.type!=='land'&&p.lands.includes(c.el)&&c.cost<=p.lands.length+1}).length<2)return reshuffle(S,i);
   return false;
 }
-g.Game={prep,moveUnit,DECK,DECKMAX,autoStep,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,reshuffle,units,cast,canPlay,targets,play,canAttack,nextAttacker,attackTargets,attack,aiStep};
+g.Game={HAND,prep,moveUnit,DECK,DECKMAX,autoStep,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,reshuffle,units,cast,canPlay,targets,play,canAttack,nextAttacker,attackTargets,attack,aiStep};
 })(typeof window!=='undefined'?window:globalThis);

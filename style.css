@@ -143,3 +143,11 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 #ranks .me{background:#c9a45c33;border-radius:8px}
 #app.battle[data-board="2"]{background-image:url(img/board2.webp?v=3)}
 #app.battle[data-board="3"]{background-image:url(img/board3.webp?v=3)}
+/* 손패 8장 */
+.hand{gap:2px;padding-left:3px;padding-right:3px}
+.hand .card .nm{font-size:8px;white-space:nowrap;overflow:hidden}
+.hand .card .cost{transform:scale(.75);transform-origin:top left}
+.hand .card .kind{display:none}
+.hand .card .st{transform:scale(.8);transform-origin:bottom center}
+.mull{flex-wrap:wrap;justify-content:center}
+.mull .card{flex:0 0 22%}

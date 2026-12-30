@@ -102,9 +102,9 @@ function home(){
 }
 function rules(){
   show(`<h2>규칙</h2><p style="text-align:left">
-  • 덱 30~50장, 라이프 ${Game.LIFE}. 시작 손패 5장은 <b>한 번만</b> 다시 섞을 수 있어요.<br>
+  • 덱 30~50장, 라이프 ${Game.LIFE}. 시작 손패 ${Game.HAND}장은 <b>한 번만</b> 다시 섞을 수 있어요.<br>
   • <b>라운드</b>마다 둘이 <b>동시에 30초</b> 동안 카드를 내고 <b>전투</b>해요.<br>
-  • 라운드마다 손패를 <b>5장까지 채워요</b>.<br>
+  • 라운드마다 손패를 <b>${Game.HAND}장까지 채워요</b>.<br>
   • 지형은 <b>라운드 수만큼</b>까지 깔 수 있어요 (최대 10장). 깔자마자 소울이 생겨요.<br>
   • <b>🔀 셔플</b>: 라운드마다 한 번, 손패에서 무작위 1장을 버리고, <b>손패 전체를 새로</b> 바꿔요.<br>
   • <b>마법</b>은 캐릭터처럼 필드에 올려 둬요 (칸은 ${Game.SLOTS}개). 공격턴에는 왼쪽부터 순서가 오면, 방어턴에는 맨 앞에 있을 때 공격이 오면 발동해요.<br>
@@ -152,7 +152,7 @@ function battle(deck){
   const E=Object.keys(EL).sort(()=>Math.random()-.5),foe=Game.autoDeck(E.slice(0,Math.random()<.5?1:2));
   stopClock();dropChamp();S=Game.newGame(deck,foe);S.els=[mainEl(deck),mainEl(foe)];pick=null;logs=[];busy=false;
   // 컴퓨터도 지형이 0장이거나 4장 이상이면 한 번 다시 섞어요
-  const n=S.p[1].hand.filter(id=>CARDS[id].type==='land').length;if(n===0||n>3)Game.mulligan(S,1);
+  const n=S.p[1].hand.filter(id=>CARDS[id].type==='land').length;if(n<2||n>5)Game.mulligan(S,1);
   mullView();
 }
 function mullView(){
@@ -314,20 +314,23 @@ async function act(fn,atk,to){
   if(S!==g)return;
   const rects=rectsNow(),toKey=to==='life'?(S.p[ME].field.some(u=>u.uid===atk)?'life1':'life0'):to,b=a&&spot(toKey);
   if(!a||!b){fn();busy=false;after(rects);return}
-  const r=a.getBoundingClientRect(),[x0,y0]=center(r),[mx,my]=meet(),gap=r.height*.52;
+  const r=a.getBoundingClientRect(),[x0,y0]=center(r),[mx,my]=meet(),gap=r.height*.68;
   const dir=S.p[ME].field.some(u=>u.uid===atk)?1:-1; // 방어 유닛은 가운데선에서 자기 편 쪽
   // 1) 방어 유닛이 먼저 가운데로 나와요
   if(duel&&!champ){
     const t=b.getBoundingClientRect(),[tx,ty]=center(t);
-    champ={id:String(to),fly:cloneCard(b,t),x:mx,y:my-dir*gap*.4,dx:mx-tx,dy:my-dir*gap*.4-ty};champ.fly.classList.add('guard');
-    move(champ.fly,champ.dx,champ.dy,1.18,280,'cubic-bezier(.2,.8,.3,1)');await wait(330);
+    champ={id:String(to),fly:cloneCard(b,t),x:mx,y:my-dir*gap,dx:mx-tx,dy:my-dir*gap-ty};champ.fly.classList.add('guard');
+    move(champ.fly,champ.dx,champ.dy,1.15,280,'cubic-bezier(.2,.8,.3,1)');await wait(330);
     if(S!==g)return dropChamp();
   }
-  // 2) 공격 유닛이 그림에 맞는 모션으로 때려요
+  // 2) 공격 유닛이 마주 서고, 서로 한 번씩 주고받아요
   const [x1,y1]=duel?[champ.x,champ.y]:center(b.getBoundingClientRect());
-  const fly=cloneCard(a,r),card=id=>{const f=[...S.p[0].field,...S.p[1].field].find(u=>String(u.uid)===id);return f&&CARDS[f.id].name};
+  const stand=[mx,my+dir*gap],fly=cloneCard(a,r);
+  const card=id=>{const f=[...S.p[0].field,...S.p[1].field].find(u=>String(u.uid)===id);return f&&CARDS[f.id].name};
   const me=card(String(atk)),foe=duel?card(champ.id):null;
-  await motionAttack(me,fly,[x0,y0],[x1,y1],r.height);
+  move(fly,stand[0]-x0,stand[1]-y0,1.15,300,'cubic-bezier(.2,.8,.3,1)');await wait(360);
+  if(S!==g){fly.remove();return dropChamp()}
+  await motionAttack(me,fly,stand,[x1,y1],r.height);
   if(S!==g){fly.remove();return dropChamp()}
   if(!duel)b.animate([0,-9,8,-6,4,0].map(x=>({transform:`translateX(${x}px)`,filter:x?'brightness(2) saturate(2)':'none'})),{duration:380});
   fn();
@@ -339,14 +342,12 @@ async function act(fn,atk,to){
   if(duel){
     show1(champ.fly,champ.id,[x1,y1]);
     // 3) 방어 유닛의 반격 (맞은 게 있을 때만)
-    const hurtBack=dmg(String(atk)),[fx0,fy0]=center(fly.getBoundingClientRect());
-    if(hurtBack){await wait(160);const cf=champ.fly,h=r.height;
-      const [cx,cy]=center(cf.getBoundingClientRect());await motionAttack(foe,cf,[cx,cy],[fx0,fy0],h);
+    if(dmg(String(atk))){await wait(320);await motionAttack(foe,champ.fly,[x1,y1],stand,r.height);
       if(S!==g){fly.remove();return dropChamp()}
-      cf.animate([{transform:`translate(${champ.dx}px,${champ.dy}px) scale(1.18)`}],{duration:200,fill:'forwards'})}
-    show1(fly,String(atk),[fx0,fy0]);
+      show1(fly,String(atk),stand)}
+    else float({x:stand[0],y:stand[1],width:0,height:0},'막음','#cfd8ff');
   }
-  await wait(420);
+  await wait(450);
   if(S!==g){fly.remove();return dropChamp()}
   busy=false;after(rects,both);busy=true;
   // 4) 공격 유닛은 제자리로, 방어 유닛은 남은 체력을 달고 가운데에 버텨요
