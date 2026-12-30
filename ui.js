@@ -108,7 +108,7 @@ function home(){
   app.innerHTML=`<div class="scroll"><div style="text-align:right">${soundBtn()}</div><h1 class="title">네 개의 봉인</h1><div class="sub">어두운 판타지 카드 대전 · 베타 (모든 카드 무료)</div>
     <div class="who"><span id="who"></span><button id="rank">🏆 랭킹</button><button id="logout">로그아웃</button></div>
     <nav class="menu">${[['ranked','⚔','랭킹배틀','컴퓨터와 겨루고 점수를 쌓아요'],['multi','👥','멀티 플레이','채팅 대기실 · 대전은 준비 중'],
-      ['build','🃏','덱 만들기','나만의 덱을 2개까지 저장해요'],['rule','📜','규칙 보기','대전 방법을 알아봐요']]
+      ['build','🃏','덱 만들기','나만의 덱을 2개까지 저장해요'],['rule','📜','규칙 보기','튜토리얼은 없다. 맞으면서 배우자']]
       .map(([id,icon,title,sub])=>`<button id="${id}"><i>${icon}</i><span><b>${title}</b><small>${sub}</small></span><em>›</em></button>`).join('')}</nav>
     <div class="sub" style="margin-top:16px">그림: <a href="img/CREDITS.md" style="color:#c9b27a">The Battle for Wesnoth 작가들</a> (GPL · CC BY-SA 4.0)</div></div>`;
   bindSound();bgm('title');
@@ -132,6 +132,7 @@ function rules(){
   const sec=(icon,title,items)=>`<section><h3><i>${icon}</i>${title}</h3><ul>${items.map(t=>`<li>${t}</li>`).join('')}</ul></section>`;
   const flow=['카드 내기<small>둘이 동시에 30초</small>','전투<small>공격 ⚔ vs 방어 🛡</small>','회복<small>다음 라운드</small>'];
   show(`<div class="rules"><h2>대전 방법</h2>
+    <div class="nottu"><b>튜토리얼 따위는 없다!</b><span>맞으면서 배우는 거야 👊</span></div>
     <p class="goal">상대의 <b>라이프 ${Game.LIFE}</b>을 먼저 0으로 만들면 승리!</p>
     <div class="flow">${flow.map((t,i)=>`<div><em>${i+1}</em>${t}</div>`).join('')}</div>
     ${sec('🃏','덱과 손패',[`덱은 <b>30~50장</b>, 같은 카드는 <b>${Game.COPIES}장</b>까지 (지형 제외)`,`라운드마다 손패를 <b>${Game.HAND}장</b>까지 채워요`,'시작 손패는 <b>한 번</b> 다시 섞을 수 있어요','<b>🔀 셔플</b> (라운드당 1번): 무작위 1장을 버리고 손패 전체를 새로 바꿔요'])}

@@ -234,3 +234,6 @@ body[data-bg=rank] #app{background:none}
 .tip p{font-size:12.5px;line-height:1.45;margin-top:5px;color:#e6dccb;word-break:keep-all}
 .tip p b{color:#ffe7a8;margin-right:4px}
 @media (max-height:620px){.tip{width:192px}.tip .card{width:170px}}
+.rules .nottu{text-align:center;margin:0 0 12px;padding:14px 10px;border:2px dashed #e0533a;border-radius:10px;background:#3a0f0a80;transform:rotate(-1deg)}
+.rules .nottu b{display:block;font-family:'Nanum Myeongjo',serif;font-size:21px;color:#ff8a66}
+.rules .nottu span{display:block;font-size:13px;margin-top:4px}
