@@ -29,7 +29,7 @@ function open(app,name,back){
       const [online,chat]=await Promise.all([req('online'),req('chat',{},'?orderBy=%22%24key%22&limitToLast=50')]);
       if(room!==me){req('online/'+sid,{method:'DELETE'}).catch(()=>{});return}
       const now=me.now+(Date.now()-me.beat);
-      const users=Object.entries(online||{}).filter(([k,u])=>u&&now-u.t<20000);
+      const users=Object.entries(online||{}).filter(([k,u])=>u&&now-u.t<20000).sort(([a,x],[b,y])=>(b===sid)-(a===sid)||String(x.id).localeCompare(String(y.id))||a.localeCompare(b)); // 나를 맨 위에
       q('#state').textContent=`접속 중 ${users.length}명`+(users.length<2?' · 상대를 기다리는 중…':'');
       q('#users').replaceChildren(...users.map(([k,u])=>Object.assign(document.createElement('span'),{textContent:String(u.id)+(k===sid?' (나)':''),className:k===sid?'mine':''})));
       const list=Object.entries(chat||{}).filter(([k,m])=>m&&typeof m.m==='string'&&now-m.t<86400000).sort((a,b)=>a[1].t-b[1].t);
