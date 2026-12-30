@@ -81,3 +81,14 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .land b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 13px 'Nanum Myeongjo',serif;color:#fff;text-shadow:0 0 4px var(--d),0 1px 2px #000,0 0 6px #000}
 .land.used{filter:brightness(.4) grayscale(.7);box-shadow:none}
 .land.none{border:1px dashed #ffffff26;box-shadow:none}
+/* 공격 연출과 끌어다 놓기 */
+.fly{position:fixed!important;z-index:25;pointer-events:none;margin:0;box-shadow:0 0 18px 6px #ffd36a}
+.arrow{position:fixed;height:6px;margin-top:-3px;transform-origin:0 50%;z-index:24;pointer-events:none;border-radius:3px;background:linear-gradient(90deg,#ff3a3a00,#ff5a3a 60%,#ffe070);box-shadow:0 0 10px #ff3a3a}
+.arrow::after{content:'';position:absolute;right:-6px;top:-7px;border:10px solid transparent;border-left-color:#ffe070}
+.ring{position:fixed;width:74px;height:74px;margin:-37px 0 0 -37px;border:4px solid #ff3a3a;border-radius:50%;z-index:24;pointer-events:none;box-shadow:0 0 14px #ff3a3a,inset 0 0 14px #ff3a3a;animation:lock .36s ease-out}
+@keyframes lock{from{transform:scale(2);opacity:0}}
+.boom{position:fixed;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;z-index:26;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle,#fff 0,#ffd36a 25%,#ff4a1a 48%,transparent 70%);animation:boom .42s ease-out forwards}
+@keyframes boom{from{transform:scale(.2)}to{transform:scale(1.5);opacity:0}}
+.ghost{position:fixed!important;z-index:28;pointer-events:none;transform:translate(-50%,-50%) rotate(-4deg) scale(1.08);box-shadow:0 10px 24px #000,0 0 14px var(--c)}
+#app.dropping .field:nth-of-type(n),#app.dropping .mid{background:#ffe07012}
+@media (hover:hover) and (pointer:fine){.hand .card.go{cursor:grab}.hand .card.go:hover{transform:translateY(-6px)}}

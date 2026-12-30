@@ -82,6 +82,7 @@ for(const el in EL){
       const kw=k===3?(el==='nature'&&c<3?[]:[EKW[el]]):k===1&&c>=3?['guard']:k===0&&c>=5?['first']:[];
       if(el==='light'&&(k===1||k===3))s[0]++; // 빛의 방패형·수호형은 조금 더 세요
       if(el==='fire'&&(k===0||k===3))s[2]++; // 불의 돌격형·돌진형은 덜 약하게
+      if(el==='water'){if(k<=2)s[2]++;if(k===3&&c>=2)s[0]++;if(k===2||k===4)s[0]++}
       let enter=null,et='';
       if(k===4){
         if(el==='fire'){enter=['ping',half];et=`등장: 적 캐릭터 하나에게 피해 ${half}`}

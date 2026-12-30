@@ -34,12 +34,15 @@ function draw(S,i,n=1){const p=S.p[i];for(let k=0;k<n&&S.winner===null;k++){
   if(!p.deck.length){say(S,`${i?'상대':'내'} 덱이 바닥났어요`);S.winner=1-i;return}
   const c=p.deck.shift();if(p.hand.length<HANDMAX)p.hand.push(c);else p.grave.push(c)}}
 function startTurn(S){
-  S.turn++;const p=S.p[S.cur];p.landPlayed=false;
+  S.turn++;const p=S.p[S.cur];p.landPlayed=p.discarded=false;
   for(const u of p.field)u.sick=u.attacked=false;
   p.soul=p.lands.length;
-  if(S.turn>1)draw(S,S.cur);
+  draw(S,S.cur,Math.max(0,HAND-p.hand.length)); // 손패는 차례마다 5장까지 채워요
 }
 const start=S=>startTurn(S);
+// 손이 막히지 않게: 차례마다 한 장은 버릴 수 있어요 (다음 차례에 새로 채워져요)
+function discard(S,i,k){const p=S.p[i];if(S.winner!==null||S.cur!==i||!S.turn||p.discarded||!p.hand[k])return false;
+  p.discarded=true;p.grave.push(...p.hand.splice(k,1));say(S,`${i?'상대':'나'}: 카드 1장 버림`);return true}
 function endTurn(S){
   if(S.winner!==null)return;
   for(const u of S.p[S.cur].field)if(u.frozen>0)u.frozen--;
@@ -164,7 +167,11 @@ function aiStep(S){
       if(give>0&&(!pick||v>pick.v))pick={tid,v};}
     if(pick&&pick.v>0)return attack(S,a.uid,pick.tid);
   }
+  // 4) 손이 꽉 찼으면 당장 못 쓰는 카드를 한 장 버려요
+  if(p.hand.length>=HAND&&!p.discarded){
+    const worth=id=>{const c=C(id);return c.type==='land'?(p.lands.length>=6?20:0):p.lands.includes(c.el)?c.cost-p.lands.length:10};
+    let k=0;p.hand.forEach((id,j)=>{if(worth(id)>worth(p.hand[k]))k=j});return discard(S,i,k)}
   return false;
 }
-g.Game={DECK,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,canPlay,targets,play,canAttack,nextAttacker,skip,attackTargets,attack,aiStep};
+g.Game={DECK,COPIES,LIFE,SLOTS,LANDMAX,autoDeck,checkDeck,newGame,start,mulligan,endTurn,discard,canPlay,targets,play,canAttack,nextAttacker,skip,attackTargets,attack,aiStep};
 })(typeof window!=='undefined'?window:globalThis);
