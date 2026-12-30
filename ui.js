@@ -1,6 +1,6 @@
 // 화면
 const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
-const V='?v=3',art=id=>`img/${id}.webp${V}`;
+const V='?v=4',art=id=>`img/${id}.webp${V}`;
 const TYPE={land:'지형',unit:'캐릭터',magic:'마법',item:'아이템'};
 const vars=el=>`--c:${EL[el].color};--d:${EL[el].dark}`;
 // 내가 만든 덱들: [{name, ids}] (로그인하면 Firebase 계정에, 손님은 이 브라우저에만)

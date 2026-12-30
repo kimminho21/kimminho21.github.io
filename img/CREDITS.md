@@ -177,4 +177,4 @@ The Battle for Wesnoth 효과음 (data/core/sounds, GPL v2+)을 mp3로 변환해
 
 아래 카드는 Google Gemini로 만든 그림이며, 위의 Wesnoth 원작 그림이 아닙니다.
 
-fire_u3_0, fire_u6_0, water_u6_0, light_u2_4, light_u6_0, nature_u5_4
+fire_u3_0, fire_u6_0, water_u6_0, light_u2_4, light_u6_0, nature_u5_4, fire_u1_0, fire_u1_1, fire_u1_2, fire_u1_3, fire_u1_4, fire_u2_0, fire_u2_1, fire_u2_2
