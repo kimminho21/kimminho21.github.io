@@ -76,7 +76,7 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .cast{position:fixed;left:50%;top:45%;width:130px;z-index:15;pointer-events:none;animation:cast .7s forwards}
 @keyframes cast{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}25%{transform:translate(-50%,-50%) scale(1.05);opacity:1}75%{opacity:1}to{transform:translate(-50%,-50%) scale(1.15);opacity:0}}
 .card.t-magic .st,.card.t-land .st{display:none}
-#app.battle{background:url(img/board.webp) center/cover}
+#app.battle{background:url(img/board.webp?v=9) center/cover}
 /* 지형 칸 */
 .lands{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;padding:3px 6px;background:#0007}
 .land{position:relative;aspect-ratio:1;border-radius:5px;background-size:cover;background-position:center;border:2px solid var(--c);box-shadow:0 0 5px var(--c)}
@@ -96,7 +96,7 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 @media (hover:hover) and (pointer:fine){.hand .card.go{cursor:grab}.hand .card.go:hover{transform:translateY(-6px)}}
 .float{font-size:34px;-webkit-text-stroke:5px #180404;paint-order:stroke fill}
 /* 화려한 전장 */
-#app.battle{background:url(img/board.webp?v=3) center/cover}
+#app.battle{background:url(img/board.webp?v=9) center/cover}
 #app.battle .slot{border:1px solid #c9a45c40;background:radial-gradient(ellipse at 50% 78%,#b080ff38,transparent 62%);box-shadow:inset 0 0 12px #0006}
 #app.battle .field .card{box-shadow:0 8px 12px #000d,0 0 10px var(--c)}
 #app.battle .field .card.can{box-shadow:0 0 12px 3px #7dff8a}
@@ -138,8 +138,8 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 #ranks{max-height:52vh;overflow:auto;text-align:left}
 #ranks div{display:flex;justify-content:space-between;gap:12px;padding:6px 8px;border-bottom:1px solid #ffffff1a}
 #ranks .me{background:#c9a45c33;border-radius:8px}
-#app.battle[data-board="2"]{background-image:url(img/board2.webp?v=3)}
-#app.battle[data-board="3"]{background-image:url(img/board3.webp?v=3)}
+#app.battle[data-board="2"]{background-image:url(img/board2.webp?v=9)}
+#app.battle[data-board="3"]{background-image:url(img/board3.webp?v=9)}
 /* 손패 8장 */
 .hand{gap:2px;padding-left:3px;padding-right:3px}
 .hand .card .nm{font-size:8px;white-space:nowrap;overflow:hidden}
@@ -184,8 +184,8 @@ h2{font-size:17px;color:#e9c77a;margin:14px 0 8px}
 .menu small{display:block;margin-top:4px;font-size:12px;color:#a99c85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .menu em{font-style:normal;font-size:24px;color:#c9a35a}
 /* 로그인·메뉴 배경 그림 (Wesnoth) */
-body[data-bg=login]{background:linear-gradient(#07060a55,#07060a99 55%,#07060ae6),url(img/bg_login.webp) center/cover no-repeat}
-body[data-bg=home]{background:linear-gradient(#07060a66,#07060a88 50%,#07060acc),url(img/bg_home.webp) center/cover no-repeat}
+body[data-bg=login]{background:linear-gradient(#07060a55,#07060a99 55%,#07060ae6),url(img/bg_login.webp?v=9) center/cover no-repeat}
+body[data-bg=home]{background:linear-gradient(#07060a66,#07060a88 50%,#07060acc),url(img/bg_home.webp?v=9) center/cover no-repeat}
 body[data-bg=login] #app,body[data-bg=home] #app{background:none}
 body[data-bg=login] .sub,body[data-bg=home] .sub{color:#e6dccb;text-shadow:0 1px 3px #000,0 0 8px #000}
 body[data-bg=login] .title,body[data-bg=home] .title{text-shadow:0 0 18px #000,0 2px 4px #000,0 0 30px #000}
@@ -193,7 +193,7 @@ body[data-bg=home] .who{text-shadow:0 1px 3px #000,0 0 8px #000}
 .menu button{background:linear-gradient(180deg,#2a2030e0,#120e17e8) padding-box,linear-gradient(135deg,#f7e3a1,#8a6a2c 35%,#4a3818 60%,#e0bd6a) border-box}
 #login input{background:#0d0a10e0}
 /* 랭킹배틀 덱 고르기 */
-body[data-bg=rank]{background:linear-gradient(#07060a99,#07060acc),url(img/bg_rank.webp) center/cover no-repeat}
+body[data-bg=rank]{background:linear-gradient(#07060a99,#07060acc),url(img/bg_rank.webp?v=9) center/cover no-repeat}
 body[data-bg=rank] #app{background:none}
 .deckinfo{font-size:12px;color:#d8cdb8;margin:-2px 0 10px;line-height:1.5;text-shadow:0 1px 3px #000}
 .mydeck{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;width:100%;height:112px;margin-bottom:10px;padding:14px 16px;text-align:left;
@@ -262,8 +262,8 @@ body[data-bg=rank] #app{background:none}
 #app.battle .mid button#cancel{position:absolute;left:10px;top:50%;translate:0 -50%;z-index:5}
 @media (max-width:600px){.core span{left:auto;right:100%;margin:0 10px 0 0}.mid .log{max-width:calc(50% - 116px);font-size:11px;word-break:keep-all}}
 /* 상대 카드 뒷면 */
-.field .back{aspect-ratio:5/7;border-radius:8px;background:url(img/back.webp) center/100% 100% #120c18;box-shadow:0 4px 10px #000e,0 0 0 1px #6a6a72}
-.land.hidden{border:1px solid #6a6a72;background:url(img/back.webp) center/cover #120c18;box-shadow:0 0 6px #000}
+.field .back{aspect-ratio:5/7;border-radius:8px;background:url(img/back.webp?v=9) center/100% 100% #120c18;box-shadow:0 4px 10px #000e,0 0 0 1px #6a6a72}
+.land.hidden{border:1px solid #6a6a72;background:url(img/back.webp?v=9) center/cover #120c18;box-shadow:0 0 6px #000}
 .land.hidden b{display:none}
 .field .back{animation:putdown .35s ease-out}
 #app.battle .field .back.still{animation:none}
@@ -287,3 +287,13 @@ body[data-bg=rank] #app{background:none}
 .orb{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 8%,var(--c) 42%,var(--d) 100%);box-shadow:0 0 8px var(--c),inset 0 -2px 4px #0008}
 .orb.spent{opacity:.22;box-shadow:none}
 .bar .ready{color:#9dffac;font-weight:700}
+/* 춘추전국: 옻칠한 주홍 판과 금장 */
+body{background:#0d0605}
+#app{background:radial-gradient(ellipse at 50% 0,#4a1a12 0,#22100c 45%,#0d0605 100%)}
+button{background:linear-gradient(#6e1f16,#330d09);border:1px solid #c9a45c;box-shadow:inset 0 0 0 1px #0008,inset 0 0 0 2px #c9a45c40;border-radius:5px;color:#fbeccb}
+.menu button{border-radius:4px;border-width:2px}
+.box{background:linear-gradient(#35150f,#140807);border:2px solid #c9a45c;box-shadow:0 0 0 4px #1a0806,0 0 0 5px #8a6a3a,0 14px 40px #000;border-radius:6px}
+.title{font-size:44px;letter-spacing:6px;color:#f3d99a;text-shadow:0 0 18px #a02a14,0 3px 0 #2a0604}
+h2{color:#f0d28c}
+.head{border-bottom:2px solid #8a6a3a}
+.mid button#end,#app.battle button#end{background:linear-gradient(#b3301c,#551007)}

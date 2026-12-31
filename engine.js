@@ -42,7 +42,7 @@ function startRound(S){
     draw(S,i,Math.max(0,HAND-p.hand.length))} // 손패는 라운드마다 8장까지 채워요
   // 21라운드부터는 봉인이 무너져요: 게임이 끝없이 이어지지 않게 둘 다 라이프가 점점 크게 줄어요
   const n=S.turn-20;
-  if(n>0&&S.winner===null){const [a,b]=S.p.map(p=>p.life-n);say(S,`봉인 붕괴! 둘 다 라이프 -${n}`);face(S,0,n);
+  if(n>0&&S.winner===null){const [a,b]=S.p.map(p=>p.life-n);say(S,`천하대란! 둘 다 라이프 -${n}`);face(S,0,n);
     if(S.winner===null)face(S,1,n);if(a<=0||b<=0)S.winner=a>b?0:b>a?1:S.first}
 }
 const start=S=>startRound(S);
@@ -167,7 +167,7 @@ function autoStep(S){
   if(a.spell){cast(S,S.first,a);return true}
   const front=S.p[1-S.first].field[0];
   if(front&&front.spell){cast(S,1-S.first,front,a);return true} // 방어 마법이 먼저
-  if(a.frozen){a.frozen=0;a.attacked=true;say(S,`${C(a.id).name}: 빙결로 쉼`,{skip:a.uid});return true}
+  if(a.frozen){a.frozen=0;a.attacked=true;say(S,`${C(a.id).name}: 발이 묶여 쉼`,{skip:a.uid});return true}
   return attack(S,a.uid,attackTargets(S)[0]);
 }
 function aiStep(S,i=S.first){
