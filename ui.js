@@ -1,6 +1,6 @@
 // 화면
 const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
-const V='?v=8',art=id=>`img/han/${id}.webp${V}`;
+const V='?v=9',art=id=>`img/han/${id}.webp${V}`;
 const TYPE={land:'지형',unit:'장병',magic:'계책',item:'병장기'};
 const vars=el=>`--c:${EL[el].color};--d:${EL[el].dark}`;
 // 내가 만든 덱들: [{name, ids}] (로그인하면 Firebase 계정에, 손님은 이 브라우저에만)
@@ -76,8 +76,8 @@ document.addEventListener('contextmenu',e=>e.preventDefault()); // 길게 눌러
 document.addEventListener('visibilitychange',()=>document.hidden?music.pause():!muted&&bgm(track));
 
 /* ---------- 처음 화면 ---------- */
-const STARTERS=[['fire'],['water'],['light'],['nature']];
-const HERO={fire:'_u6_4',water:'_u6_4',light:'_u6_4',nature:'_u6_4'}; // 나라의 임금
+const STARTERS=[['fire'],['water'],['light'],['nature'],['yan'],['wei'],['han']];
+const HERO={fire:'_u6_4',water:'_u6_4',light:'_u6_4',nature:'_u6_4',yan:'_u6_4',wei:'_u6_4',han:'_u6_4'}; // 나라의 임금
 // 전장 위로 떠오르는 불씨 (화면을 다시 그려도 끊기지 않게 따로 둬요)
 const sparks=document.createElement('div');sparks.id='sparks';
 for(let i=0;i<28;i++){const s=document.createElement('i'),c=['#ff8a3a','#6ac8ff','#ffd86a','#8ae070','#c890ff'][i%5],r=Math.random;
@@ -143,15 +143,15 @@ function deckPick(){
   const mine=store.get();
   app.innerHTML=`<div class="scroll"><div class="head"><button id="back">←</button><h2>랭킹배틀</h2></div>
     <h2>기본 덱</h2><p class="deckinfo">나라마다 미리 짜 둔 50장 덱이에요. 덱을 안 만들었어도 골라서 바로 대전할 수 있어요.</p>
-    <button class="mydeck" id="basic" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/bg_login.webp?v=2)"><b>기본 덱 고르기</b><small>진 · 초 · 제 · 조</small></button>
-    <h2>내가 만든 덱</h2>${mine.map((d,i)=>`<button class="mydeck" data-my="${i}" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/deck${i%2+1}.webp?v=2)" ${Game.checkDeck(d.ids)?'disabled':''}><b>${esc(d.name)}</b><small>${d.ids.length}장 · ${[...new Set(d.ids.map(id=>EL[CARDS[id].el].name))].join(' · ')}</small></button>`).join('')||'<p class="deckinfo">아직 없어요. 덱 만들기에서 저장하면 여기에 나와요.</p>'}</div>`;
+    <button class="mydeck" id="basic" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/bg_login.webp?v=3)"><b>기본 덱 고르기</b><small>전국칠웅 · 진 초 제 조 연 위 한</small></button>
+    <h2>내가 만든 덱</h2>${mine.map((d,i)=>`<button class="mydeck" data-my="${i}" style="background-image:linear-gradient(90deg,#08060be8,#08060b66 55%,#08060b11),url(img/deck${i%2+1}.webp?v=3)" ${Game.checkDeck(d.ids)?'disabled':''}><b>${esc(d.name)}</b><small>${d.ids.length}장 · ${[...new Set(d.ids.map(id=>EL[CARDS[id].el].name))].join(' · ')}</small></button>`).join('')||'<p class="deckinfo">아직 없어요. 덱 만들기에서 저장하면 여기에 나와요.</p>'}</div>`;
   $('#back').onclick=home;
   $('#basic').onclick=basicPick;
   app.querySelectorAll('[data-my]').forEach(b=>b.onclick=()=>battle(mine[b.dataset.my].ids.slice()));
 }
 // 기본 덱 4개는 팝업에서 골라요
 function basicPick(){
-  show(`<h2>기본 덱 고르기</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'화공과 피해 계책',water:'수공과 되돌리기',light:'인덕과 회복·이간',nature:'관통과 기병 강화'}[e]}</small></button>`).join('')}</div><div class="row"></div>`,[['닫기',()=>{}]]);
+  show(`<h2>기본 덱 고르기</h2><div class="decks">${STARTERS.map(([e])=>`<button data-e="${e}" style="${vars(e)};background-image:linear-gradient(transparent 30%,#000e 85%),url(${art(e+HERO[e])})"><b>${EL[e].name} 덱</b><small>${{fire:'화공과 피해 계책',water:'수공과 되돌리기',light:'인덕과 회복·이간',nature:'관통과 기병 강화',yan:'자객의 암살',wei:'철갑 무졸',han:'강노와 저격'}[e]}</small></button>`).join('')}</div><div class="row"></div>`,[['닫기',()=>{}]]);
   modal.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{modal.classList.add('hide');battle(Game.autoDeck([b.dataset.e]))});
 }
 function rules(){

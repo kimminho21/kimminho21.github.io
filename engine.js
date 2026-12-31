@@ -140,7 +140,7 @@ function cast(S,i,m,attacker){
 // 대상도 왼쪽부터: 상대의 맨 왼쪽 캐릭터, 아무도 없으면 라이프
 const attackTargets=S=>{if(!nextAttacker(S))return [];const f=S.p[1-S.first].field;return [f.length?f[0].uid:'life']};
 // charge(돌진)는 공격할 때만: 방어력이 공격력에 더해져요. 관통은 상대 방어를 무시
-const dmgTo=(a,d,attacking)=>Math.max(0,a.atk+(attacking&&a.kw.includes('charge')?a.def:0)-(a.kw.includes('pierce')?0:d.def));
+const dmgTo=(a,d,attacking)=>Math.max(0,a.atk+(attacking&&a.kw.includes('charge')?a.def:0)-(a.kw.includes('pierce')?0:d.def)-(d.kw.includes('armor')?1:0));
 function attack(S,uid,tid){
   const a=nextAttacker(S);
   if(!a||a.uid!==uid||a.spell||a.frozen||!attackTargets(S).includes(tid)||S.p[1-S.first].field[0]?.spell)return false;
@@ -153,7 +153,8 @@ function attack(S,uid,tid){
   if(a.kw.includes('burn'))hurt(S,d,2);
   if(give&&a.kw.includes('freeze'))freeze(S,d);
   if(give&&a.kw.includes('drain'))me.life++;
-  if(d.hp>0){ // 체력이 남아야 반격해요
+  if(give&&a.kw.includes('assassin'))d.hp=0;
+  if(d.hp>0&&!a.kw.includes('range')){ // 체력이 남아야 반격해요 (강노는 멀리서 쏴서 반격 없음)
     const back=d.frozen&&!a.kw.includes('freeze')?0:hurt(S,a,dmgTo(d,a)); // 얼어 있으면 반격 못 해요
     if(back&&d.kw.includes('freeze'))freeze(S,a)}
   sweep(S);return true;
