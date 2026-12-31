@@ -271,3 +271,20 @@ body[data-bg=rank] #app{background:none}
 #trash{position:fixed;z-index:29;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;border:2px dashed #ff6a5a;background:#2a0808cc;color:#ffb0a4;text-align:center}
 #trash b{font:800 18px 'Nanum Myeongjo',serif}#trash small{font-size:11px;opacity:.8}
 #trash.over{background:#8a1c10d0;color:#fff;border-style:solid;scale:1.12;box-shadow:0 0 20px #ff4a3a}
+/* 지형은 유닛 뒤에 두 줄로 흐리게 */
+.side{position:relative}
+.side .lands,#app.battle .side .lands{position:absolute;inset:0;grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr;gap:4px;padding:3px 6px;background:none;pointer-events:none}
+.side .land{aspect-ratio:auto;min-height:0;opacity:.42;box-shadow:none}
+.side .land.used{opacity:.25}
+.side .land.none{opacity:.5}
+.side .land b{align-items:flex-start;justify-content:flex-start;padding:2px 4px;font-size:11px}
+.side .field{position:relative;padding:24px 6px;pointer-events:none}
+.side .field>*{pointer-events:auto}
+/* 소울 구슬 */
+.orbs{display:flex;flex-direction:column;gap:3px;align-self:center}
+.orbs>div{display:grid;grid-template-columns:repeat(5,18px);gap:4px;min-height:18px}
+.orbs small{font-size:11px;color:#b8adc4}.orbs small b{color:#fff;font-size:13px}
+.orb{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 8%,var(--c) 42%,var(--d) 100%);box-shadow:0 0 8px var(--c),inset 0 -2px 4px #0008}
+.orb.spent{animation:spent .45s forwards}
+@keyframes spent{40%{transform:scale(1.5);filter:brightness(2)}to{transform:scale(0);opacity:0}}
+.bar .ready{color:#9dffac;font-weight:700}

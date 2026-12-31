@@ -270,6 +270,12 @@ function landRow(p,avail,unknown=0){let h='';for(let i=0;i<Game.LANDMAX;i++){con
   h+=!e&&i<p.lands.length+unknown?'<div class="land hidden"><b>?</b></div>':e?`<div class="land ${i>=avail?'used':''}" style="${vars(e)};background-image:url(${art(p.landIds[i])})"><b>${EL[e].name}</b></div>`:'<div class="land none"></div>'}
   return `<div class="lands">${h}</div>`}
 const chips=p=>Object.keys(EL).map(e=>{const n=p.lands.filter(x=>x===e).length;return n?`<span class="chip" style="${vars(e)}">${EL[e].name} ${n}</span>`:''}).join('');
+// 내 소울: 남은 수만큼 구슬. 방금 쓴 구슬은 터지듯 사라져요
+let lastOrbs={turn:0,n:0};
+function orbs(p,n){
+  const gone=lastOrbs.turn===S.turn?Math.max(0,lastOrbs.n-n):0;lastOrbs={turn:S.turn,n};
+  let h='';for(let i=0;i<n+gone;i++)h+=`<i class="orb${i<n?'':' spent'}" style="${vars(p.lands[i]||p.lands[0])}"></i>`;
+  return `<div class="orbs" aria-label="남은 소울 ${n}"><div>${h}</div><small>소울 <b>${n}</b></small></div>`}
 function paint(){
   if(!S)return;
   const me=S.p[ME],en=S.p[1-ME],mine=myPrep();
@@ -280,12 +286,10 @@ function paint(){
     h+=!own&&mine?(i<(hid?hid.field:p.field.length)?`<div class="back${i<seen?' still':''}"></div>`:'<div class="slot"></div>'):u?cardHTML(u.id,{u,attr:`data-uid="${u.uid}"`,cls:[tg.includes(u.uid)?'target':'',Game.canAttack(S,u)?'can':'',u.frozen?'frozen':''].join(' ')}):'<div class="slot"></div>'}return h};
   const hid=mine&&peek&&peek.turn===S.turn?peek:null;
   const seen=app.querySelectorAll('.field:not(#mine) .back').length;
-  app.innerHTML=`<div class="bar" id="foe"><button id="quit">패배 인정</button>${soundBtn()}상대 <span>덱 ${en.deck.length}</span><span>손 ${en.hand.length-(hid?hid.n:0)}</span><span>지형 ${en.lands.length}</span><span class="souls">${chips(en)}</span></div>
-    ${landRow(en,en.lands.length,hid?hid.lands-en.lands.length:0)}
-    <div class="field">${field(en,false)}</div>
-    <div class="mid">${hero(1-ME)}${hero(ME)}<div class="log">${(mine?logs.filter(l=>l.startsWith('나')):logs).slice(-3).map(l=>`<div>${l}</div>`).join('')}${hid&&hid.n?`<div>상대가 ${hid.n}장 냈어요</div>`:''}${hid&&hid.ready?'<div>상대 준비 완료!</div>':''}</div>${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy&&!done?'':'disabled'}>${mine&&done?`상대 준비 중<br><b id="count">${secs()}</b>초<br><small>잠시만요</small>`:mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>
-    <div class="field" id="mine">${field(me,true)}</div>
-    ${landRow(me,mine?me.soul:me.lands.length)}
+  app.innerHTML=`<div class="bar" id="foe"><button id="quit">패배 인정</button>${soundBtn()}상대 <span>덱 ${en.deck.length}</span><span>손 ${en.hand.length-(hid?hid.n:0)}</span><span>지형 ${en.lands.length}</span>${hid&&hid.ready?'<span class="ready">준비 완료</span>':''}<span class="souls">${chips(en)}</span></div>
+    <div class="side">${landRow(en,en.lands.length,hid?hid.lands-en.lands.length:0)}<div class="field">${field(en,false)}</div></div>
+    <div class="mid">${orbs(me,mine?me.soul:me.lands.length)}${hero(1-ME)}${hero(ME)}${pick?'<button id="cancel">취소</button>':''}<button id="end" ${mine&&!busy&&!done?'':'disabled'}>${mine&&done?`상대 준비 중<br><b id="count">${secs()}</b>초<br><small>잠시만요</small>`:mine?`${S.first===ME?'⚔ 공격턴':'🛡 방어턴'}<br><b id="count">${secs()}</b>초<br><small>준비 완료</small>`:!S.turn?'준비':S.first===ME?'⚔<br>내 공격':'🛡<br>내 방어'}</button></div>
+    <div class="side">${landRow(me,mine?me.soul:me.lands.length)}<div class="field" id="mine">${field(me,true)}</div></div>
     <div class="bar" id="me">나 <span>덱 ${me.deck.length}</span><span>🔮 ${mine?me.soul:me.lands.length}/${me.lands.length}</span><span class="souls">${chips(me)}</span><button id="shuffle" ${mine&&!busy&&!done&&!me.discarded&&me.hand.length&&me.deck.length?'':'disabled'}>🔀 셔플</button></div>
     <div class="hand">${me.hand.map((id,k)=>cardHTML(id,{attr:`data-k="${k}"`,cls:pick&&pick.hand===k?'sel':mine&&Game.canPlay(S,ME,k)?'go':mine?'dim':''})).join('')}</div>`;
   for(const q of champ?[champ,...line]:line){const el=app.querySelector(`[data-uid="${q.id}"]`);if(el)el.style.visibility='hidden'}
