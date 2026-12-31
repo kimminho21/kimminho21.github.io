@@ -300,9 +300,8 @@ function paint(){
 }
 // 양쪽의 라이프는 '봉인석'에 보여요. 색은 덱에서 가장 많은 속성을 따라가요
 const mainEl=d=>Object.keys(EL).sort((a,b)=>d.filter(id=>CARDS[id].el===b).length-d.filter(id=>CARDS[id].el===a).length)[0];
-function hero(i){const life=S.p[i].life,p=Math.min(100,life/Game.LIFE*100),spin=`animation-delay:-${performance.now()%8000|0}ms`;
-  return `<div class="core ${i===ME?'mine':'foe'}${life<=5?' low':''}" id="hero${i}" style="${vars(S.els[i])};--p:${p}">
-    <i class="c-base"></i><i class="c-gauge"></i><i class="c-ring r1" style="${spin}"></i><i class="c-orb"></i><i class="c-ring r2" style="${spin}"></i><b>${life}</b><span>${i===ME?'내':'상대'} 라이프</span></div>`}
+function hero(i){const life=S.p[i].life;
+  return `<div class="core ${i===ME?'mine':'foe'}${life<=5?' low':''}" id="hero${i}" style="${vars(S.els[i])}"><b>${life}</b><span>${i===ME?'내':'상대'} 라이프</span></div>`}
 // 봉인석이 맞을 때: 충격파, 빛기둥, 3D로 튀는 파편
 function coreImpact(el,n){
   const [x,y]=center(el.getBoundingClientRect()),big=Math.min(1.8,.9+n*.12),color=el.style.getPropertyValue('--c')||'#ffb060';
