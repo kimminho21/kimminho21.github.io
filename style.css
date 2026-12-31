@@ -285,6 +285,5 @@ body[data-bg=rank] #app{background:none}
 .orbs>div{display:grid;grid-template-columns:repeat(5,18px);gap:4px;min-height:18px}
 .orbs small{font-size:11px;color:#b8adc4}.orbs small b{color:#fff;font-size:13px}
 .orb{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 8%,var(--c) 42%,var(--d) 100%);box-shadow:0 0 8px var(--c),inset 0 -2px 4px #0008}
-.orb.spent{animation:spent .45s forwards}
-@keyframes spent{40%{transform:scale(1.5);filter:brightness(2)}to{transform:scale(0);opacity:0}}
+.orb.spent{opacity:.22;box-shadow:none}
 .bar .ready{color:#9dffac;font-weight:700}

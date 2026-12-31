@@ -270,12 +270,10 @@ function landRow(p,avail,unknown=0){let h='';for(let i=0;i<Game.LANDMAX;i++){con
   h+=!e&&i<p.lands.length+unknown?'<div class="land hidden"><b>?</b></div>':e?`<div class="land ${i>=avail?'used':''}" style="${vars(e)};background-image:url(${art(p.landIds[i])})"><b>${EL[e].name}</b></div>`:'<div class="land none"></div>'}
   return `<div class="lands">${h}</div>`}
 const chips=p=>Object.keys(EL).map(e=>{const n=p.lands.filter(x=>x===e).length;return n?`<span class="chip" style="${vars(e)}">${EL[e].name} ${n}</span>`:''}).join('');
-// 내 소울: 남은 수만큼 구슬. 방금 쓴 구슬은 터지듯 사라져요
-let lastOrbs={turn:0,n:0};
+// 내 소울: 구슬은 지형 수만큼, 쓴 만큼 투명해져요
 function orbs(p,n){
-  const gone=lastOrbs.turn===S.turn?Math.max(0,lastOrbs.n-n):0;lastOrbs={turn:S.turn,n};
-  let h='';for(let i=0;i<n+gone;i++)h+=`<i class="orb${i<n?'':' spent'}" style="${vars(p.lands[i]||p.lands[0])}"></i>`;
-  return `<div class="orbs" aria-label="남은 소울 ${n}"><div>${h}</div><small>소울 <b>${n}</b></small></div>`}
+  const max=Math.max(n,p.lands.length);let h='';for(let i=0;i<max;i++)h+=`<i class="orb${i<n?'':' spent'}" style="${vars(p.lands[i]||p.lands[0])}"></i>`;
+  return `<div class="orbs" aria-label="남은 소울 ${n}"><div>${h}</div><small>소울 <b>${n}</b>/${p.lands.length}</small></div>`}
 function paint(){
   if(!S)return;
   const me=S.p[ME],en=S.p[1-ME],mine=myPrep();
